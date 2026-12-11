@@ -115,12 +115,13 @@ interface CategoryListProps {
   categoryId: string | null;
   onChoose(id: string | null): void;
   navUp: View | undefined;
-  /** All live channels (loaded once), used to compute category counts client-side. */
-  allChannels: LiveChannel[];
-  favoriteChannelIds: Set<string>;
+  /** Channel counts per category ID, populated lazily as categories are loaded. */
+  categoryCounts: Map<string, number>;
+  /** Total favorite channels count (loaded separately). */
+  favoritesCount: number;
 }
 
-function CategoryList({ categories, categoryId, onChoose, navUp, allChannels, favoriteChannelIds }: CategoryListProps) {
+function CategoryList({ categories, categoryId, onChoose, navUp, categoryCounts, favoritesCount }: CategoryListProps) {
   const host = useScreenHost();
   const useRemote = host.useRemote ?? noRemote;
   const grid = useFocusGrid();
@@ -134,20 +135,6 @@ function CategoryList({ categories, categoryId, onChoose, navUp, allChannels, fa
     [categories],
   );
   const last = items.length - 1;
-
-  // Compute category counts client-side from allChannels (memoized)
-  const categoryCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    // Count per category
-    for (const channel of allChannels) {
-      const catId = channel.categoryId ?? 'uncategorized';
-      counts.set(catId, (counts.get(catId) ?? 0) + 1);
-    }
-    // Add "favorites"
-    const favCount = allChannels.filter((c) => favoriteChannelIds.has(c.id)).length;
-    counts.set('favorites', favCount);
-    return counts;
-  }, [allChannels, favoriteChannelIds]);
 
   useRemote(({ key, action }) => {
     if ((key !== 'channelUp' && key !== 'channelDown') || action === 'up' || focused.current === null) return;
@@ -164,7 +151,12 @@ function CategoryList({ categories, categoryId, onChoose, navUp, allChannels, fa
       testID="live-categories"
     >
       {items.map((item, index) => {
-        const count = categoryCounts.get(item.id === 'all' ? 'all' : item.id === 'favorites' ? 'favorites' : item.id) ?? 0;
+        let count: number;
+        if (item.id === 'favorites') {
+          count = favoritesCount;
+        } else {
+          count = categoryCounts.get(item.id) ?? 0;
+        }
         const active = categoryId === (item.id === 'favorites' ? 'favorites' : item.id);
         return (
           <CategoryItem
@@ -768,7 +760,12 @@ export function LiveScreen() {
   const channelSelectionInitialized = useRef(false);
   const [previewPrimed, setPreviewPrimed] = useState(false);
   const [channelList, setChannelList] = useState<LiveChannel[]>([]);
-  const [allChannels, setAllChannels] = useState<LiveChannel[]>([]);
+  // Lazy-loaded category counts: populated when a category's channels are loaded
+  const [categoryCounts, setCategoryCounts] = useState<Map<string, number>>(new Map());
+  // Favorites count: loaded when Favorites category is first selected
+  const [favoritesCount, setFavoritesCount] = useState(0);
+  // Track if favorites channels have been loaded
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
   const sizes = useSizes();
   const navH = useNavHeight();
   const { height: windowHeight } = useWindowDimensions();
@@ -781,33 +778,62 @@ export function LiveScreen() {
   // Load EPG guide for selected category (3 pages = ~150 channels)
   const guide = useEpgGuide(host.stores.epg, { categoryId, from, hours: HOURS }, pages);
 
-  // Load ALL channels once, then filter by category client-side
-  // This avoids N+1 loading (one request per category)
+  // Load channels for the selected category only (lazy loading)
   useEffect(() => {
     let cancelled = false;
     const loadChannels = async () => {
-      // Load all channels for the selected category (middle column)
-      const catChannels = await host.stores.catalog.getState().loadLiveChannels(categoryId);
-      if (!cancelled && catChannels) {
-        setChannelList(catChannels);
-        // Auto-select first channel for EPG, but don't prime preview until user presses OK
-        if (catChannels.length > 0 && !channelSelectionInitialized.current) {
-          channelSelectionInitialized.current = true;
-          setSelectedChannel(catChannels[0]!);
+      if (categoryId === 'favorites') {
+        // Load favorites channels only when Favorites is selected
+        if (!favoritesLoaded) {
+          const allChannelsAll = await host.stores.catalog.getState().loadLiveChannels(null);
+          if (!cancelled && allChannelsAll) {
+            const favChannels = allChannelsAll.filter((c) => favoriteChannels.some((fc) => fc.id === c.id));
+            setChannelList(favChannels);
+            setFavoritesCount(favChannels.length);
+            setFavoritesLoaded(true);
+            // Auto-select first channel for EPG
+            if (favChannels.length > 0 && !channelSelectionInitialized.current) {
+              channelSelectionInitialized.current = true;
+              setSelectedChannel(favChannels[0]!);
+            }
+          }
+        } else {
+          // Already loaded, just filter from favoriteChannels
+          const allChannelsAll = await host.stores.catalog.getState().loadLiveChannels(null);
+          if (!cancelled && allChannelsAll) {
+            const favChannels = allChannelsAll.filter((c) => favoriteChannels.some((fc) => fc.id === c.id));
+            setChannelList(favChannels);
+            setFavoritesCount(favChannels.length);
+            if (favChannels.length > 0 && !channelSelectionInitialized.current) {
+              channelSelectionInitialized.current = true;
+              setSelectedChannel(favChannels[0]!);
+            }
+          }
         }
-      }
-
-      // Load ALL channels once for category counts and favorites
-      const allChannelsAll = await host.stores.catalog.getState().loadLiveChannels(null);
-      if (!cancelled && allChannelsAll) {
-        setAllChannels(allChannelsAll);
+      } else {
+        // Load channels for the selected category only
+        const catChannels = await host.stores.catalog.getState().loadLiveChannels(categoryId);
+        if (!cancelled && catChannels) {
+          setChannelList(catChannels);
+          // Update category count for this category
+          setCategoryCounts((prev) => {
+            const next = new Map(prev);
+            next.set(categoryId!, catChannels.length);
+            return next;
+          });
+          // Auto-select first channel for EPG, but don't prime preview until user presses OK
+          if (catChannels.length > 0 && !channelSelectionInitialized.current) {
+            channelSelectionInitialized.current = true;
+            setSelectedChannel(catChannels[0]!);
+          }
+        }
       }
     };
     loadChannels();
     return () => {
       cancelled = true;
     };
-  }, [categoryId, host, favoriteChannels]);
+  }, [categoryId, host, favoriteChannels, favoritesLoaded]);
 
   // Load categories on mount
   useEffect(() => {
@@ -830,16 +856,8 @@ export function LiveScreen() {
   const activeCategory = categories.find((c) => c.id === categoryId);
   const categoryName = categoryId === 'favorites' ? t('Favorites') : (activeCategory?.name ?? t('Live TV'));
 
-  // Memoize favorite channel IDs for CategoryList
-  const favoriteChannelIds = useMemo(() => new Set(favoriteChannels.map((c) => c.id)), [favoriteChannels]);
-
-  // Filter channel list for "favorites" category
-  const filteredChannelList = useMemo(() => {
-    if (categoryId === 'favorites') {
-      return allChannels.filter((c) => favoriteChannelIds.has(c.id));
-    }
-    return channelList;
-  }, [categoryId, channelList, allChannels, favoriteChannelIds]);
+  // Channel list is already filtered by category in the loader above
+  const filteredChannelList = channelList;
 
   // Channel number entry via remote number keys (0-9)
   const typedNumberRef = useRef<string>('');
@@ -922,8 +940,8 @@ export function LiveScreen() {
           categoryId={categoryId}
           onChoose={chooseCategory}
           navUp={navFocusTarget}
-          allChannels={allChannels}
-          favoriteChannelIds={favoriteChannelIds}
+          categoryCounts={categoryCounts}
+          favoritesCount={favoritesCount}
         />
       </View>
 
