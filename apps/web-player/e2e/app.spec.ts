@@ -206,13 +206,20 @@ test("catch-up: a past programme plays from the channel's recording, with seekin
   const epgSchedule = guide.getByTestId('epg-schedule');
   const recorded = epgSchedule.getByTestId(/^epg-programme-/).filter({ hasText: '↺' });
   await expect(recorded.first()).toBeVisible();
-  const title = (await recorded.first().getAttribute('aria-label'))!.split(',')[0]!;
-  await recorded.first().click();
+  const recordedEl = recorded.first();
+  const title = (await recordedEl.getAttribute('aria-label'))!.split(',')[0]!;
+  const programmeTestId = await recordedEl.getAttribute('data-testid');
+  await recordedEl.click();
+  // Wait for the programme card to show as selected (blue border) - confirms state propagated
+  if (programmeTestId) {
+    await expect(page.getByTestId(programmeTestId)).toHaveCSS('border-color', 'rgb(30, 136, 229)');
+  }
   // In the new layout, selecting a past programme with catchup shows it in the preview;
   // the VideoPreview shows a "Watch recording" button when there's a playable catchup source.
-  await expect(page.getByTestId('preview-catchup-overlay')).toBeVisible();
-  await expect(page.getByTestId('preview-catchup-button')).toBeVisible();
-  await page.getByTestId('preview-catchup-button').click();
+  // Check for the catchup button in the video overlay (bottom bar)
+  const button = page.getByTestId('preview-catchup-button');
+  await expect(button).toBeVisible();
+  await button.click();
   await expect(page.getByTestId('player-title')).toHaveText(title);
   await expectPlaying(page, 1);
   await expect(page.getByTestId('player-live')).toHaveCount(0);

@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **Live TV loads channels lazily** (2026-12-10): on the TV and on phones, Live TV no longer loads all channels on startup. Categories now show their channel count, and channels load only when you open a category. Favorites load when you first open the Favorites category. The app starts faster and uses less memory with large channel lists.
 - **Watch recording before the preview loads** (2026-11-24, issue #358): in Live TV, choosing an ended programme on a channel with recordings showed no Watch recording button until you had loaded the channel's preview with OK. The button now shows straight away, without loading the live stream.
 - **Back goes to Home first** (2026-11-22, D-248): on the TV and on phones, Back on Live TV, Movies, Series, Search, My List or My Downloads used to close the app. It now goes to Home, and only Back on Home closes the app.
 - **D-pad between the tabs and Save** (2026-11-22, D-247): in Categories shown and Kids categories, Right from the last tab (Live TV) now goes to Save, and Left from Save comes back to the tab you were on, also after moving down to the filter. In the other settings boxes, Right from the end of a row of buttons goes to Save too, instead of doing nothing.
@@ -163,6 +164,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 
 #### Latest
 
+- **Live TV loads channels lazily** (2026-12-10): in Live TV, categories now show their channel count, and channels load only when you open a category. Favorites load when you first open the Favorites category. The app starts faster and uses less memory with large channel lists.
 - **Watch recording before the preview loads** (2026-11-24, issue #358): in Live TV, choosing an ended programme on a channel with recordings showed no Watch recording button until you had loaded the channel's preview with OK. The button now shows straight away, without loading the live stream.
 - **One Continue Watching card per series** (2026-11-22, D-246): a series watched in two versions (two languages, say) showed two cards in Home's Continue Watching row, each with a different next episode. It now shows one card, from the episode you watched last, and skips episodes you finished in the other version.
 - **Next episode in Continue Watching** (2026-11-21, D-245): when you finish an episode, its series now stays in Home's Continue Watching row as "Next S1:E5" and plays that episode; after the last episode the series leaves the row. Opening the next episode for a few seconds (the countdown starting it, say) no longer hides the series either. Removing a next-episode card keeps it away until you watch the series again.
