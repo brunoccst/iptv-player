@@ -22,7 +22,6 @@ import { CenteringScrollView, CenterFocus, useCenterFocus, useCenterPage, type M
 import { Loading } from './ui/Feedback';
 import { VideoPreview } from './VideoPreview';
 import { moveFocus, useFocusGrid } from './ui/focusGrid';
-import { RowFocus } from './ui/FocusRow';
 import { colors, fonts, radius, useCompact, useNavHeight, useSizes, spacing } from './ui/theme';
 
 /** Same 3-hour window as the web guide (DECISIONS.md#d-088). */
@@ -43,7 +42,8 @@ function play(host: ScreenHost, target: PlayTarget) {
 interface CategoryItemProps {
   testID?: string;
   label: string;
-  count: number;
+  /** Unknown until counted: no total is shown then (not a misleading 0). */
+  count: number | undefined;
   active: boolean;
   onPress(): void;
   focusRef?: (view: View | null) => void;
@@ -103,7 +103,9 @@ function CategoryItem({
           {isFavorites && <Text style={styles.favoritesIcon}>♥</Text>}
           <Text style={[styles.categoryItemLabel, active && styles.categoryItemLabelActive]}>{label}</Text>
         </View>
-        <Text style={[styles.categoryItemCount, active && styles.categoryItemCountActive]}>{t('Total: {count}', { count })}</Text>
+        {count !== undefined && (
+          <Text style={[styles.categoryItemCount, active && styles.categoryItemCountActive]}>{t('Total: {count}', { count })}</Text>
+        )}
       </View>
     </Pressable>
   );
@@ -115,9 +117,9 @@ interface CategoryListProps {
   categoryId: string | null;
   onChoose(id: string | null): void;
   navUp: View | undefined;
-  /** Channel counts per category ID, populated lazily as categories are loaded. */
+  /** Channel counts per category ID: counted in one query when the screen opens, or learned as categories load. */
   categoryCounts: Map<string, number>;
-  /** Total favorite channels count (loaded separately). */
+  /** How many favourite channels the profile has. */
   favoritesCount: number;
 }
 
@@ -151,12 +153,7 @@ function CategoryList({ categories, categoryId, onChoose, navUp, categoryCounts,
       testID="live-categories"
     >
       {items.map((item, index) => {
-        let count: number;
-        if (item.id === 'favorites') {
-          count = favoritesCount;
-        } else {
-          count = categoryCounts.get(item.id) ?? 0;
-        }
+        const count = item.id === 'favorites' ? favoritesCount : categoryCounts.get(item.id);
         const active = categoryId === (item.id === 'favorites' ? 'favorites' : item.id);
         return (
           <CategoryItem
@@ -345,6 +342,8 @@ function TvChannelLines({
               }}
               onFocus={() => {
                 setFocusedIndex(index);
+                // Moves the mounted window and scrolls the list along with the focus.
+                focusLine(index);
                 onFocus(index, channel);
               }}
               onBlur={() => {
@@ -354,7 +353,8 @@ function TvChannelLines({
               ref={grid.ref(String(index))}
               nextFocusUp={index === 0 ? navUp : grid.at(String(index - 1))}
               nextFocusDown={grid.at(String(Math.min(index + 1, count - 1)))}
-              style={[styles.channelItem, active && styles.channelItemActive, focused && styles.channelItemFocused]}
+              // The line is a row: without flex the item shrinks to its content and the name (flex: 1) gets no width.
+              style={[styles.channelItem, styles.channelLineItem, active && styles.channelItemActive, focused && styles.channelItemFocused]}
             >
               {channel.logoUrl ? (
                 <Image source={{ uri: channel.logoUrl }} style={styles.channelLogo} resizeMode="contain" />
@@ -374,7 +374,7 @@ function TvChannelLines({
         })}
       </View>
     ),
-    [selectedChannelId, previewPrimed, onPlayChannel, onPrimePreview, onFocus, onBlur, navUp, grid, count, focusedIndex],
+    [selectedChannelId, previewPrimed, onPlayChannel, onPrimePreview, onFocus, onBlur, focusLine, navUp, grid, count, focusedIndex],
   );
 
   // Single column: each "line" is one channel
@@ -400,13 +400,10 @@ function TvChannelLines({
             style={lineHeight ? { height: lineHeight } : undefined}
             onLayout={index === 0 && !lineHeight ? measureFirst : undefined}
           >
-            <RowFocus.Provider value={() => focusLine(index)}>
-              {index === 0 || Math.abs(index - windowCenter) <= CHANNEL_MOUNTED_AROUND || !lineHeight ? (
-                renderLine(line, index)
-              ) : (
-                <View testID={`live-channel-spacer-${index}`} style={{ height: lineHeight }} />
-              )}
-            </RowFocus.Provider>
+            {/* Until the first line is measured only the first window is drawn, not the whole category (thousands of channels). */}
+            {Math.abs(index - windowCenter) <= CHANNEL_MOUNTED_AROUND || index === 0
+              ? renderLine(line, index)
+              : lineHeight > 0 && <View testID={`live-channel-spacer-${index}`} style={{ height: lineHeight }} />}
           </View>
         ))}
       </CenterFocus.Provider>
@@ -507,18 +504,13 @@ function ChannelList({ channels, selectedChannelId, previewPrimed, onPlayChannel
       data={channels}
       keyExtractor={(channel) => channel.id}
       renderItem={renderItem}
-      ItemSeparatorComponent={() => <View style={styles.channelSeparator} />}
       showsVerticalScrollIndicator={false}
       scrollEventThrottle={100}
       removeClippedSubviews={false}
       initialNumToRender={20}
-      maxToRenderPerBatch={10}
-      windowSize={5}
-      getItemLayout={(data, index) => ({
-        length: 56, // Approximate item height
-        offset: 56 * index,
-        index,
-      })}
+      maxToRenderPerBatch={20}
+      windowSize={11}
+      // No getItemLayout: rows are measured. A fixed guess (56 px for ~48 px rows) made the list skip and leave gaps.
     />
   );
 }
@@ -721,7 +713,11 @@ function VideoAndEpg({
             data={programmes}
             keyExtractor={(p) => p.start}
             renderItem={renderProgramme}
-            getItemLayout={(_, index) => ({ length: 80, offset: 80 * index, index })}
+            // Cards differ in height (progress bar, description), so they are measured; a far index scrolls in two steps.
+            onScrollToIndexFailed={({ index, averageItemLength }) => {
+              flatListRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
+              setTimeout(() => flatListRef.current?.scrollToIndex({ index, animated: false }), 50);
+            }}
             initialNumToRender={10}
             maxToRenderPerBatch={5}
             windowSize={5}
@@ -749,115 +745,127 @@ export function LiveScreen() {
   const host = useScreenHost();
   const useRemote = host.useRemote ?? noRemote;
   const categories = host.hooks.useCatalog((s) => s.categories.live?.data ?? []);
-  const categoryId = host.useCategory();
+  // Loaded, or failed: either way the screen stops waiting for a category to choose.
+  const categoriesLoaded = host.hooks.useCatalog((s) => s.categories.live?.status === 'success' || s.categories.live?.status === 'error');
+  const storedCategoryId = host.useCategory();
   const now = useNow();
   const favoriteChannels = host.hooks.useFavoriteChannels();
   const [from, setFrom] = useState<number>(() => floorToSlot(Date.now()));
-  // Load 3 pages (150 channels) in the EPG guide for better channel coverage
-  const [pages, setPages] = useState(3);
   const [selectedProgramme, setSelectedProgramme] = useState<EpgListing | null>(null);
   const [selectedChannel, setSelectedChannel] = useState<LiveChannel | null>(null);
   const channelSelectionInitialized = useRef(false);
   const [previewPrimed, setPreviewPrimed] = useState(false);
-  const [channelList, setChannelList] = useState<LiveChannel[]>([]);
-  // Lazy-loaded category counts: populated when a category's channels are loaded
-  const [categoryCounts, setCategoryCounts] = useState<Map<string, number>>(new Map());
-  // Favorites count: loaded when Favorites category is first selected
-  const [favoritesCount, setFavoritesCount] = useState(0);
-  // Track if favorites channels have been loaded
-  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
+  // The channels on screen and the category they belong to: a list of another category is never shown (issue: stale list).
+  const [loadedChannels, setLoadedChannels] = useState<{ categoryId: string; channels: LiveChannel[] } | null>(null);
+  // Channel counts the screen learned by loading a category (without a database there is no count query).
+  const [learnedCounts, setLearnedCounts] = useState<Map<string, number>>(() => new Map());
+  const countedCategories = host.hooks.useCatalog((s) => s.liveCounts?.live?.data ?? null);
   const sizes = useSizes();
   const navH = useNavHeight();
   const { height: windowHeight } = useWindowDimensions();
-  const _to = from + HOURS * 3600_000;
   const nowSlot = floorToSlot(now);
   const compact = useCompact();
   const canEarlier = from - STEP_MS >= nowSlot - MIN_BACK_MS;
   const canLater = from + STEP_MS <= nowSlot + MAX_AHEAD_MS;
 
-  // Load EPG guide for selected category (3 pages = ~150 channels)
-  const guide = useEpgGuide(host.stores.epg, { categoryId, from, hours: HOURS }, pages);
-
-  // Load channels for the selected category only (lazy loading)
+  // Live TV has no "All channels" (it loaded the provider's whole list): a missing category, or one of another section
+  // (the category is shared with Movies and Series), opens Favorites when there are any, otherwise the first category.
+  const known = storedCategoryId === 'favorites' || categories.some((c) => c.id === storedCategoryId);
+  const fallbackCategoryId = favoriteChannels.length > 0 ? 'favorites' : (categories[0]?.id ?? null);
+  const categoryId = known ? storedCategoryId : categoriesLoaded ? fallbackCategoryId : null;
   useEffect(() => {
+    if (!known && categoriesLoaded && fallbackCategoryId) host.setCategory(fallbackCategoryId);
+  }, [known, categoriesLoaded, fallbackCategoryId, host]);
+
+  // The guide of the selected channel only: the column shows no other, and asking for 150 channels' guides made the
+  // screen slow and left channels past the 150th without a guide.
+  const guide = useEpgGuide(host.stores.epg, {
+    categoryId: categoryId === 'favorites' ? null : categoryId,
+    from,
+    hours: HOURS,
+    channelIds: selectedChannel ? [selectedChannel.id] : [],
+  });
+  const guideRef = useRef(guide);
+  guideRef.current = guide;
+  const nowRef = useRef(now);
+  nowRef.current = now;
+
+  const favoriteIdsKey = favoriteChannels.map((c) => c.id).join(',');
+
+  // Load the channels of the selected category only (lazy loading); favourites by their ids.
+  useEffect(() => {
+    if (!categoryId) return;
     let cancelled = false;
-    const loadChannels = async () => {
-      if (categoryId === 'favorites') {
-        // Load favorites channels only when Favorites is selected
-        if (!favoritesLoaded) {
-          const allChannelsAll = await host.stores.catalog.getState().loadLiveChannels(null);
-          if (!cancelled && allChannelsAll) {
-            const favChannels = allChannelsAll.filter((c) => favoriteChannels.some((fc) => fc.id === c.id));
-            setChannelList(favChannels);
-            setFavoritesCount(favChannels.length);
-            setFavoritesLoaded(true);
-            // Auto-select first channel for EPG
-            if (favChannels.length > 0 && !channelSelectionInitialized.current) {
-              channelSelectionInitialized.current = true;
-              setSelectedChannel(favChannels[0]!);
-            }
-          }
-        } else {
-          // Already loaded, just filter from favoriteChannels
-          const allChannelsAll = await host.stores.catalog.getState().loadLiveChannels(null);
-          if (!cancelled && allChannelsAll) {
-            const favChannels = allChannelsAll.filter((c) => favoriteChannels.some((fc) => fc.id === c.id));
-            setChannelList(favChannels);
-            setFavoritesCount(favChannels.length);
-            if (favChannels.length > 0 && !channelSelectionInitialized.current) {
-              channelSelectionInitialized.current = true;
-              setSelectedChannel(favChannels[0]!);
-            }
-          }
-        }
-      } else {
-        // Load channels for the selected category only
-        const catChannels = await host.stores.catalog.getState().loadLiveChannels(categoryId);
-        if (!cancelled && catChannels) {
-          setChannelList(catChannels);
-          // Update category count for this category
-          setCategoryCounts((prev) => {
-            const next = new Map(prev);
-            next.set(categoryId!, catChannels.length);
-            return next;
-          });
-          // Auto-select first channel for EPG, but don't prime preview until user presses OK
-          if (catChannels.length > 0 && !channelSelectionInitialized.current) {
-            channelSelectionInitialized.current = true;
-            setSelectedChannel(catChannels[0]!);
-          }
-        }
+    const catalog = host.stores.catalog.getState();
+    const request =
+      categoryId === 'favorites'
+        ? catalog.loadLiveChannelsByIds(favoriteIdsKey ? favoriteIdsKey.split(',') : [])
+        : catalog.loadLiveChannels(categoryId);
+    void request.then((channels) => {
+      if (cancelled || !channels) return;
+      setLoadedChannels({ categoryId, channels });
+      if (categoryId !== 'favorites') {
+        setLearnedCounts((prev) => (prev.get(categoryId) === channels.length ? prev : new Map(prev).set(categoryId, channels.length)));
       }
-    };
-    loadChannels();
+      // Auto-select the first channel for the guide, but don't prime the preview until the user presses OK.
+      if (channels.length > 0 && !channelSelectionInitialized.current) {
+        channelSelectionInitialized.current = true;
+        setSelectedChannel(channels[0]!);
+      }
+    });
     return () => {
       cancelled = true;
     };
-  }, [categoryId, host, favoriteChannels, favoritesLoaded]);
+  }, [categoryId, host, favoriteIdsKey]);
 
-  // Load categories on mount
+  // Load categories and every category's count (one query) on mount
   useEffect(() => {
-    void host.stores.catalog.getState().loadCategories('live');
+    const catalog = host.stores.catalog.getState();
+    void catalog.loadCategories('live');
+    void catalog.loadLiveCounts();
   }, [host]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map(learnedCounts);
+    for (const [id, count] of Object.entries(countedCategories ?? {})) counts.set(id, count);
+    return counts;
+  }, [learnedCounts, countedCategories]);
 
   // Call useNavFocusTarget unconditionally to avoid "Rendered more hooks" error
   const navFocusTarget = host.useNavFocusTarget?.();
 
   const chooseCategory = (id: string | null) => {
+    if (id === categoryId) return;
     host.setCategory(id);
-    setPages(3); // Reset to 3 pages when category changes
     setSelectedProgramme(null);
     setSelectedChannel(null);
     channelSelectionInitialized.current = false;
     setPreviewPrimed(false);
   };
 
+  // Stable, so the memoized channel rows are not all drawn again on every render (the clock ticks every 30 s).
+  const playLive = useCallback(
+    (channel: LiveChannel) => {
+      const row = guideRef.current.rows.find((r) => r.channel.id === channel.id);
+      play(host, liveTarget(channel, programmeAt(row?.programmes ?? [], nowRef.current)?.title));
+    },
+    [host],
+  );
+  const primePreview = useCallback((channel: LiveChannel) => {
+    setSelectedChannel(channel);
+    setPreviewPrimed(true);
+  }, []);
+
   // Get category name for video preview overlay
   const activeCategory = categories.find((c) => c.id === categoryId);
   const categoryName = categoryId === 'favorites' ? t('Favorites') : (activeCategory?.name ?? t('Live TV'));
 
-  // Channel list is already filtered by category in the loader above
-  const filteredChannelList = channelList;
+  // Only the list of the category on screen; null while it loads.
+  const filteredChannelList = useMemo(
+    () =>
+      categoryId === null ? (categoriesLoaded ? [] : null) : loadedChannels?.categoryId === categoryId ? loadedChannels.channels : null,
+    [categoryId, categoriesLoaded, loadedChannels],
+  );
 
   // Channel number entry via remote number keys (0-9)
   const typedNumberRef = useRef<string>('');
@@ -879,7 +887,7 @@ export function LiveScreen() {
       clearTypedNumber();
       return;
     }
-    const channel = filteredChannelList.find((c) => c.number === num);
+    const channel = filteredChannelList?.find((c) => c.number === num);
     if (channel) {
       const row = guide.rows.find((r) => r.channel.id === channel.id);
       play(host, liveTarget(channel, programmeAt(row?.programmes ?? [], now)?.title));
@@ -941,13 +949,13 @@ export function LiveScreen() {
           onChoose={chooseCategory}
           navUp={navFocusTarget}
           categoryCounts={categoryCounts}
-          favoritesCount={favoritesCount}
+          favoritesCount={favoriteChannels.length}
         />
       </View>
 
       {/* Middle Column - Channel List */}
       <View style={styles.channelColumnWrapper}>
-        {guide.loading && filteredChannelList.length === 0 ? (
+        {filteredChannelList === null ? (
           <View style={styles.loadingCenter}>
             <Loading />
           </View>
@@ -956,14 +964,8 @@ export function LiveScreen() {
             channels={filteredChannelList}
             selectedChannelId={selectedChannel?.id ?? null}
             previewPrimed={previewPrimed}
-            onPlayChannel={(ch) => {
-              const row = guide.rows.find((r) => r.channel.id === ch.id);
-              play(host, liveTarget(ch, programmeAt(row?.programmes ?? [], now)?.title));
-            }}
-            onPrimePreview={(ch) => {
-              setSelectedChannel(ch);
-              setPreviewPrimed(true);
-            }}
+            onPlayChannel={playLive}
+            onPrimePreview={primePreview}
             navUp={navFocusTarget}
           />
         )}
@@ -1072,10 +1074,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  channelSeparator: {
-    height: 1,
-    backgroundColor: colors.border,
-  },
+  channelLineItem: { flex: 1 },
   channelItemActive: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.border },
   channelItemFocused: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.border },
   channelLogo: { width: 40, height: 40, borderRadius: 4 },

@@ -45,15 +45,25 @@ export interface EpgGuideView {
  */
 export function useEpgGuide(
   store: StoreApi<EpgState>,
-  window: Pick<EpgGridRequest, 'categoryId' | 'from' | 'hours'>,
+  window: Pick<EpgGridRequest, 'categoryId' | 'from' | 'hours' | 'channelIds'>,
   pageCount = 1,
   limit = EPG_DEFAULT_LIMIT,
 ): EpgGuideView {
   const { categoryId, from, hours } = window;
+  // Compared by value, so a new array with the same ids does not ask again.
+  const channelKey = window.channelIds ? window.channelIds.join(',') : null;
   const revision = useStore(store, (s) => s.revision);
   const requests = useMemo(
-    () => Array.from({ length: Math.max(1, pageCount) }, (_, page) => ({ categoryId, from, hours, offset: page * limit, limit })),
-    [categoryId, from, hours, pageCount, limit],
+    () =>
+      Array.from({ length: Math.max(1, pageCount) }, (_, page) => ({
+        categoryId,
+        from,
+        hours,
+        offset: page * limit,
+        limit,
+        ...(channelKey !== null ? { channelIds: channelKey ? channelKey.split(',') : [] } : {}),
+      })),
+    [categoryId, from, hours, pageCount, limit, channelKey],
   );
 
   useEffect(() => {

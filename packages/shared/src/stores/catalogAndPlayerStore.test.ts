@@ -28,6 +28,20 @@ describe('catalog store', () => {
   });
 });
 
+describe('catalog store: Live TV', () => {
+  it('loads favourite channels by id, in the favourites order, and the counts per category', async () => {
+    const { backend, api: client } = api();
+    backend.on('GET', '/api/catalog/live/channels', { body: [{ id: '1' }, { id: '2' }, { id: '3' }] });
+    const catalog = createCatalogStore({ api: client });
+
+    // The fake backend answers every channel: the store keeps only the ids asked for, in their order.
+    expect(await catalog.getState().loadLiveChannelsByIds(['3', '1'])).toEqual([{ id: '3' }, { id: '1' }]);
+    expect(await catalog.getState().loadLiveChannelsByIds([])).toEqual([]);
+    // A client that cannot count answers no counts, not an error.
+    expect(await catalog.getState().loadLiveCounts()).toEqual({});
+  });
+});
+
 describe('player store', () => {
   const playback = (url: string) => ({ url, container: 'm3u8', isLive: true, deliveryMode: 'relay' });
 

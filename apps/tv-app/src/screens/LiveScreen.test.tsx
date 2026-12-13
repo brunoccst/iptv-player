@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Platform } from 'react-native';
-import { navStore } from '../appContext';
+import { navStore, stores } from '../appContext';
 import { setupApp } from '../../test/utils';
 import { pressRemote } from '../../test/remoteMock';
 import { LiveScreen, categoryPage } from './LiveScreen';
@@ -504,6 +504,110 @@ describe('LiveScreen (three-column guide)', () => {
 
     expect(screen.getByLabelText('AM | BR | BRAZIL').props.accessibilityState).toMatchObject({ selected: true });
     expect(epgRequests.at(-1)!.searchParams.get('categoryId')).toBe('7');
+  });
+
+  it('opens on the first category and never loads every channel', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    const backend = setupApp();
+    navStore.getState().goSection('live');
+    const channelRequests: (string | null)[] = [];
+    backend.on('GET', '/api/catalog/live/categories', {
+      body: [
+        { id: '1', name: 'News', kind: 'live' },
+        { id: '2', name: 'Sports', kind: 'live' },
+      ],
+    });
+    backend.on('GET', '/api/catalog/live/channels', ({ url }) => {
+      channelRequests.push(url.searchParams.get('categoryId'));
+      return { body: [channel('1', 'News HD')] };
+    });
+    backend.on('GET', '/api/epg', ({ url }) => ({
+      body: { status: 'ready', updatedAt: at(0), from: url.searchParams.get('from'), to: at(120), totalChannels: 0, channels: [] },
+    }));
+
+    await render(<LiveScreen />);
+    await flush();
+
+    expect(navStore.getState().categoryId).toBe('1');
+    expect(screen.getByLabelText('News').props.accessibilityState).toMatchObject({ selected: true });
+    expect(channelRequests).toEqual(['1']);
+    // A count is shown once known, never a made-up 0 for a category not loaded yet.
+    expect(screen.getByText('Total: 1')).toBeTruthy();
+    // Favorites (0) and News (1) only: Sports has not been counted.
+    expect(screen.getAllByText(/^Total: /)).toHaveLength(2);
+  });
+
+  it('opens on Favorites when the profile has favourites, with their guide', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    const backend = setupApp();
+    navStore.getState().goSection('live');
+    stores.session.setState({ activeProfileId: 'p1' });
+    stores.profilePrefs.setState({
+      prefs: { p1: { favoriteChannels: [{ id: '2', name: 'Sports HD', logoUrl: null, categoryId: '1', number: 2 }] } },
+    } as never);
+    const epgRequests: URL[] = [];
+    backend.on('GET', '/api/catalog/live/categories', { body: [{ id: '1', name: 'News', kind: 'live' }] });
+    backend.on('GET', '/api/catalog/live/channels', { body: [channel('1', 'News HD'), channel('2', 'Sports HD')] });
+    backend.on('GET', '/api/epg', ({ url }) => {
+      epgRequests.push(url);
+      return {
+        body: {
+          status: 'ready',
+          updatedAt: at(0),
+          from: url.searchParams.get('from'),
+          to: at(120),
+          totalChannels: 1,
+          channels: [
+            { channel: channel('2', 'Sports HD'), programmes: [{ start: at(0), end: at(60), title: 'Match', description: null }] },
+          ],
+        },
+      };
+    });
+
+    await render(<LiveScreen />);
+    await flush();
+
+    expect(navStore.getState().categoryId).toBe('favorites');
+    expect(screen.getByTestId('live-channel-0')).toBeTruthy();
+    expect(screen.queryByTestId('live-channel-1')).toBeNull();
+    // The guide is asked for the selected channel only, not by a "favorites" category the provider does not know.
+    const last = epgRequests.at(-1)!;
+    expect(last.searchParams.get('channelIds')).toBe('2');
+    expect(last.searchParams.get('categoryId')).toBeNull();
+    expect(screen.getByText('Match')).toBeTruthy();
+  });
+
+  it('TV: channel rows show the name and the mounted window follows the focus', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    const backend = setupApp();
+    navStore.getState().goSection('live');
+    const many = Array.from({ length: 40 }, (_, i) => channel(String(i + 1), `Channel ${i + 1}`));
+    backend.on('GET', '/api/catalog/live/categories', { body: [{ id: '1', name: 'News', kind: 'live' }] });
+    backend.on('GET', '/api/catalog/live/channels', { body: many });
+    backend.on('GET', '/api/epg', ({ url }) => ({
+      body: { status: 'ready', updatedAt: at(0), from: url.searchParams.get('from'), to: at(120), totalChannels: 0, channels: [] },
+    }));
+
+    await render(<LiveScreen />);
+    await flush();
+
+    // The row fills its line, so the name (flex: 1) has room.
+    const row = screen.getByTestId('live-channel-0');
+    const style = Object.assign({}, ...[row.props.style].flat(Infinity).filter(Boolean));
+    expect(style.flex).toBe(1);
+    // Before the first line is measured only the first window is drawn.
+    expect(screen.queryByTestId('live-channel-20')).toBeNull();
+
+    await fireEvent(screen.getByTestId('live-channel-line-0'), 'layout', { nativeEvent: { layout: { height: 50 } } });
+    await flush();
+    expect(screen.getByTestId('live-channel-spacer-20')).toBeTruthy();
+
+    // Focus moving down the list mounts the channels around it.
+    for (let index = 1; index <= 14; index++) {
+      await fireEvent(screen.getByTestId(`live-channel-${index}`), 'focus');
+      await flush();
+    }
+    expect(screen.getByTestId('live-channel-20')).toBeTruthy();
   });
 
   it('categoryPage helper calculates correct page size', () => {

@@ -1253,12 +1253,17 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
       await refreshLive(false);
       saved = live.saved;
     }
-    if (saved && sqlLive) return (await sqlLive.list(saved, { categoryId, search: options.search, limit: options.limit })).channels;
+    if (saved && sqlLive)
+      return (await sqlLive.list(saved, { categoryId, ids: options.ids, search: options.search, limit: options.limit })).channels;
     const list = await cached(`live:${stored.account.id}:${categoryId ?? ''}`, CATALOG_CACHE_MS, () =>
       client.liveChannels(categoryId, signal),
     );
     const needle = options.search?.trim().toLowerCase();
-    const matches = needle ? list.filter((channel) => channel.name.toLowerCase().includes(needle)) : list;
+    const wanted = options.ids ? new Set(options.ids) : null;
+    const matches =
+      needle || wanted
+        ? list.filter((channel) => (!wanted || wanted.has(channel.id)) && (!needle || channel.name.toLowerCase().includes(needle)))
+        : list;
     return options.limit === undefined ? matches : matches.slice(0, options.limit);
   };
 
@@ -1361,6 +1366,7 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
         categoryId: query.categoryId,
         categoryIds: query.categoryIds,
         hiddenCategoryIds: query.hiddenCategoryIds,
+        ids: query.channelIds,
         offset,
         limit,
       });
@@ -1369,8 +1375,10 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
     } else {
       const allowed = query.categoryIds ? new Set(query.categoryIds) : null;
       const hidden = query.hiddenCategoryIds?.length ? new Set(query.hiddenCategoryIds) : null;
-      const channels = (await liveChannels(query.categoryId, signal)).filter(
+      const only = query.channelIds ? new Set(query.channelIds) : null;
+      const channels = (only?.size === 0 ? [] : await liveChannels(query.categoryId, signal)).filter(
         (channel) =>
+          (!only || only.has(channel.id)) &&
           (!allowed || (channel.categoryId !== null && allowed.has(channel.categoryId))) &&
           (!hidden || channel.categoryId === null || !hidden.has(channel.categoryId)),
       );
@@ -1750,6 +1758,11 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
         );
       },
       liveChannels,
+      /** One query on the saved channel list; without a database, nothing (the screen counts what it loads). */
+      async liveChannelCounts() {
+        const saved = sqlLive ? await savedLive() : null;
+        return saved && sqlLive ? sqlLive.counts(saved) : {};
+      },
       searchProgrammes,
       async movies(categoryId?: string | null, signal?: AbortSignal) {
         const { stored, client } = await session();
