@@ -52,7 +52,6 @@ export function useEpgGuide(
   const { categoryId, from, hours } = window;
   // Compared by value, so a new array with the same ids does not ask again.
   const channelKey = window.channelIds ? window.channelIds.join(',') : null;
-  const revision = useStore(store, (s) => s.revision);
   const requests = useMemo(
     () =>
       Array.from({ length: Math.max(1, pageCount) }, (_, page) => ({
@@ -66,6 +65,15 @@ export function useEpgGuide(
     [categoryId, from, hours, pageCount, limit, channelKey],
   );
 
+  return useEpgGrids(store, requests);
+}
+
+/**
+ * Any guide pages, concatenated in order: each loads (and polls while the first download runs) while it is in
+ * `requests`. Pass a memoized array; pages already loaded stay cached when the list grows.
+ */
+export function useEpgGrids(store: StoreApi<EpgState>, requests: readonly EpgGridRequest[]): EpgGuideView {
+  const revision = useStore(store, (s) => s.revision);
   useEffect(() => {
     const stops = requests.map((request) => store.getState().watchGrid(request));
     return () => stops.forEach((stop) => stop());

@@ -29,6 +29,7 @@ export * from './playback/probe';
 export * from './playback/connectionLimit';
 export * from './playback/playbackChoices';
 export * from './epg/guide';
+export * from './epg/overlay';
 export { createDirectApiClient, type DirectApiClient, type DirectApiClientOptions } from './direct/directApiClient';
 export { normalizeServerUrl, type ListReader, type ListPiece } from './direct/xtream';
 export { batchedSha1 } from './direct/normalizer/sha1';

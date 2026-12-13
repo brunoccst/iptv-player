@@ -254,7 +254,11 @@ A programme that has not started can get a reminder. When it starts, the app say
 
 ### Guide over the playing channel
 
-A see-through list of the category's channels with now / next over the playing video, to switch without leaving it. When it opens, it scrolls to the currently playing channel and keeps it in view (issue #339). TV: ↑; phone: swipe up in the middle of the video (the sides set brightness and volume, D-046) or the Guide button; desktop: the Guide button or G (D-058, D-081).
+A see-through overlay over the playing video, in two levels, to switch channel or watch a past programme without leaving it (D-252). TV: ↑; phone: swipe up in the middle of the video (the sides set brightness and volume, D-046) or the Guide button; desktop: the Guide button or G (D-058, D-081).
+
+- **Channel list:** a quarter of the screen wide, the category's channels with their number, logo and what is on now. It opens on the playing channel, wherever it is in the list (issue #339). Only about 40 channels around it load at first; more load as you move towards either end, so long lists stay quick on old TVs.
+- **The channel's programme:** OK (TV: also →) or a click on a channel opens its programme beside the list (half the screen together; phones: in place of the list). It runs from a day back on channels with recordings (3 hours back on others) to about a day ahead, with day headings. The programme on now is marked LIVE and switches to the channel; past programmes marked ↺ Replay play from the provider's recordings (issue #226). The focused programme's time and description show below the list.
+- **Back:** ← or Back (desktop: Escape) goes from the programme back to the channel list, then closes. TV and phones close it by themselves after a few seconds without input.
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: ↑ · phone and desktop: Guide button · desktop: also G.
 

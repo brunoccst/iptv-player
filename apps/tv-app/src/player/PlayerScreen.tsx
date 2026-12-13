@@ -180,6 +180,7 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
   // Open drawer and the tab it opened on; false = closed.
   const [drawer, setDrawer] = useState<DrawerTab | false>(false);
   const [guide, setGuide] = useState(false);
+  const guideBack = useRef<(() => boolean) | null>(null);
   // Live TV, ↓: the channels watched last (issue #122).
   const [recent, setRecent] = useState(false);
   // TV: ↓ puts the focus on the on-screen buttons (back, play/pause, from the beginning, previous episode, ±10 s, next
@@ -688,8 +689,10 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
   // Back: close the drawer or the skip options first (registered after the shell's handler, so it runs first).
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (guide) setGuide(false);
-      else if (recent) setRecent(false);
+      if (guide) {
+        // Back leaves a channel's programme for the channel list first (DECISIONS.md#d-252).
+        if (!guideBack.current?.()) setGuide(false);
+      } else if (recent) setRecent(false);
       else if (drawer) setDrawer(false);
       else if (skipOpen) setSkipOpen(false);
       else if (buttons) setButtons(false);
@@ -702,6 +705,12 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
   // Phones: slide up/down on the left third for brightness, the right third for volume; live: swipe up in the middle
   // opens the guide overlay (D-046).
   const swipe = usePlayerSwipes(!Platform.isTV && !guide && !drawer && !recent && !halted, isLive ? () => setGuide(true) : null);
+
+  // A past programme from the channel overlay, from the provider's recordings (issue #226).
+  const replay = (next: PlayTarget) => {
+    setGuide(false);
+    navStore.getState().replaceTop({ name: 'player', target: next });
+  };
 
   const zap = (channel: LiveChannel, programme: EpgListing | null) => {
     setGuide(false);
@@ -1043,7 +1052,14 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
       ) : null}
 
       {guide ? (
-        <GuideOverlay channelId={target.streamId} categoryId={target.categoryId ?? null} onSelect={zap} onClose={() => setGuide(false)} />
+        <GuideOverlay
+          channelId={target.streamId}
+          categoryId={target.categoryId ?? null}
+          onSelect={zap}
+          onPlay={replay}
+          onClose={() => setGuide(false)}
+          backRef={guideBack}
+        />
       ) : null}
 
       {recent ? (
