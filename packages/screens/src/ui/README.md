@@ -32,3 +32,5 @@ Building blocks of the shared screens, from the TV app (which re-exports them at
 | `Dialog.tsx` | A dialog over the screen with its title; Back closes it, and on the desktop Escape closes only the top one (D-204) |
 | `DialogActions.tsx` | Save and Cancel, the same in every dialog that changes something (D-232): a column on the dialog's right, or its bottom right on narrow windows (D-233) |
 | `CheckRow.tsx` | A row with a check box (category lists) |
+| `ProfileAvatar.tsx` | A profile's square: its picture, or its colour and first letter (D-254) |
+| `PictureArt.tsx`, `PictureArt.web.tsx` | A profile picture's art (`AVATAR_PICTURES` from `@iptv/shared`): react-native-svg on TV and phone, a plain SVG on the desktop |

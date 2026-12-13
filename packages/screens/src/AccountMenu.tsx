@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 // Read through the namespace: React Native Web (desktop) has no TVFocusGuideView, and a named import of it fails there.
 import * as ReactNative from 'react-native';
 import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { avatarColor, needsPinToOpen, selectActiveProfile, t, useUiLanguage } from '@iptv/shared';
+import { needsPinToOpen, selectActiveProfile, t, useUiLanguage } from '@iptv/shared';
 import { useScreenHost, type MenuAction } from './host';
 import { AboutDialog } from './AboutDialog';
 import { AppLanguageDialog } from './AppLanguageDialog';
@@ -14,8 +14,9 @@ import { ProviderAccount } from './ProviderAccount';
 import { StartupDialog } from './StartupDialog';
 import { SubtitleSettings } from './SubtitleSettings';
 import { Icon, type IconName } from './ui/Icon';
+import { ProfileAvatar } from './ui/ProfileAvatar';
 import { focus } from './ui/focus';
-import { colors, fonts, radius, useNavHeight, useSizes } from './ui/theme';
+import { colors, useNavHeight, useSizes } from './ui/theme';
 
 /** The groups of the main list (D-079); each opens in place with its name and a back arrow. */
 export type AccountMenuGroup = 'profiles' | 'library' | 'app';
@@ -209,7 +210,7 @@ export function AccountMenu({
                 label={p.name}
                 testID={`menu-profile-${p.id}`}
                 first={index === 0}
-                avatar={avatarColor(p)}
+                avatar={p}
                 onPress={then(() =>
                   // Leaving a Kids profile for a regular one needs the parental PIN when one is set (D-054).
                   gate(needsPinToOpen(pinStatus, profile, p), t('Enter the parental PIN to open {name}', { name: p.name }), () => {
@@ -280,7 +281,8 @@ function MenuItem({
 }: {
   label: string;
   icon?: IconName;
-  avatar?: string;
+  /** Another profile: its avatar in front. */
+  avatar?: { id: string; name: string; avatarKey?: string | null };
   first?: boolean;
   /** Opens a group: a chevron at the end. */
   opens?: boolean;
@@ -304,13 +306,7 @@ function MenuItem({
       onHoverOut={() => setFocused(false)}
       style={[styles.item, header && styles.header, focused && styles.itemFocused]}
     >
-      {avatar ? (
-        <View style={[styles.miniAvatar, { backgroundColor: avatar }]}>
-          <Text style={styles.miniAvatarText}>{label.charAt(0)}</Text>
-        </View>
-      ) : icon ? (
-        <Icon name={icon} size={18} color={colors.text} />
-      ) : null}
+      {avatar ? <ProfileAvatar profile={avatar} size={26} /> : icon ? <Icon name={icon} size={18} color={colors.text} /> : null}
       <Text style={[styles.itemText, header && styles.headerText]}>{label}</Text>
       {opens ? (
         <View style={styles.chevron}>
@@ -351,6 +347,4 @@ const styles = StyleSheet.create({
   header: { borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: 4 },
   headerText: { color: colors.strong, fontWeight: '700' },
   chevron: { marginLeft: 'auto', paddingLeft: 16 },
-  miniAvatar: { width: 26, height: 26, borderRadius: radius, alignItems: 'center', justifyContent: 'center' },
-  miniAvatarText: { color: colors.strong, fontWeight: '700', fontSize: fonts.small },
 });

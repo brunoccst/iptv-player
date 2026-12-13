@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 // Read through the namespace: React Native Web (desktop) has no TVFocusGuideView, and a named import of it fails there.
 import * as ReactNative from 'react-native';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
-import { avatarColor, selectActiveProfile, t } from '@iptv/shared';
+import { selectActiveProfile, t } from '@iptv/shared';
 import { useScreenHost } from './host';
 import { ColourDot } from './ui/ColourDot';
 import { Gradient } from './ui/Gradient';
 import { Icon } from './ui/Icon';
+import { ProfileAvatar } from './ui/ProfileAvatar';
 import { focus } from './ui/focus';
 import { colors, fonts, radius, useCompact, useNavHeight, useSizes } from './ui/theme';
 
@@ -130,11 +131,13 @@ export function TopNav({
           selected={menuOpen}
           onPress={() => onMenu(!menuOpen)}
         >
-          {(focused) => (
-            <View style={[styles.avatar, { backgroundColor: profile ? avatarColor(profile) : '#555' }, focused && styles.avatarFocused]}>
-              <Text style={styles.avatarText}>{profile?.name.charAt(0).toUpperCase()}</Text>
-            </View>
-          )}
+          {(focused) =>
+            profile ? (
+              <ProfileAvatar profile={profile} size={34} style={focused && styles.avatarFocused} />
+            ) : (
+              <View style={[styles.avatar, focused && styles.avatarFocused]} />
+            )
+          }
         </NavPressable>
         {menu}
       </View>
@@ -422,7 +425,6 @@ const styles = StyleSheet.create({
   // the text field as it got focus; Android then focused the first card and typing went nowhere (D-069).
   searchFocused: { borderColor: focus.ring, backgroundColor: 'rgba(40,40,40,0.9)' },
   searchInput: { flex: 1, minWidth: 0, color: colors.strong, fontSize: fonts.body, paddingVertical: 4 },
-  avatar: { width: 34, height: 34, borderRadius: radius, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 34, height: 34, borderRadius: radius, backgroundColor: '#555' },
   avatarFocused: { transform: [{ scale: 1.12 }], ...focus.glow },
-  avatarText: { color: colors.strong, fontWeight: '700', fontSize: fonts.body },
 });

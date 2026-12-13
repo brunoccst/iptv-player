@@ -369,6 +369,25 @@ test('profiles: the editor opens from Manage Profiles and Escape closes it (D-20
   await expect(editor).toBeHidden();
 });
 
+test('profiles: a kid-friendly picture picked in the editor shows on the tile and in the top bar (D-254)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Profiles' }).click();
+  await page.getByRole('menuitem', { name: 'Manage Profiles' }).click();
+  await page.getByRole('button', { name: 'Manage Profiles' }).click();
+  await page.getByTestId('profile-tile').first().click();
+  const editor = page.getByRole('dialog', { name: 'Edit profile' });
+  await expect(editor.getByRole('radio', { name: 'No picture' })).toBeChecked();
+  await editor.getByRole('radio', { name: 'Robot' }).click();
+  await expect(editor.getByRole('radio', { name: 'Robot' })).toBeChecked();
+  await editor.getByTestId('profile-save').click();
+  await expect(editor).toBeHidden();
+  await expect(page.getByTestId('profile-tile').first().getByTestId('avatar-picture-robot')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByTestId('profile-tile').first().click();
+  await expect(page.getByRole('button', { name: 'Account menu' }).getByTestId('avatar-picture-robot')).toBeVisible();
+});
+
 test('back up to an encrypted file and restore it in another browser (D-056)', async ({ page, browser }) => {
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('menuitem', { name: 'Library & devices' }).click();

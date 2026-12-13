@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { avatarColor, fluid, type ProfileDto, t } from '@iptv/shared';
+import { avatarPictureName, fluid, type ProfileDto, t } from '@iptv/shared';
 import { useScreenHost } from './host';
 import { KidsCategories } from './KidsCategories';
 import { LanguageSettings } from './LanguageSettings';
@@ -13,6 +13,8 @@ import { focus } from './ui/focus';
 import { FocusButton } from './ui/FocusButton';
 import { FocusRow } from './ui/FocusRow';
 import { Icon } from './ui/Icon';
+import { PictureArt } from './ui/PictureArt';
+import { ProfileAvatar } from './ui/ProfileAvatar';
 import { colors, fonts, radius } from './ui/theme';
 
 /**
@@ -38,14 +40,14 @@ export function ProfilesScreen() {
             key={profile.id}
             name={profile.name}
             size={tile}
-            color={avatarColor(profile)}
+            profile={profile}
             isKids={profile.isKids}
             editing={managing}
             hasTVPreferredFocus={index === 0}
             onPress={() => select(profile)}
           />
         ))}
-        {canAdd ? <ProfileTile name={t('Add Profile')} size={tile} add onPress={add} /> : null}
+        {canAdd ? <ProfileTile name={t('Add Profile')} size={tile} onPress={add} /> : null}
       </FocusRow>
       <FocusRow style={styles.actions}>
         <FocusButton
@@ -65,19 +67,17 @@ export function ProfilesScreen() {
 function ProfileTile({
   name,
   size,
-  color,
+  profile,
   isKids,
   editing,
-  add,
   hasTVPreferredFocus,
   onPress,
 }: {
   name: string;
   size: number;
-  color?: string;
+  profile?: ProfileDto;
   isKids?: boolean;
   editing?: boolean;
-  add?: boolean;
   hasTVPreferredFocus?: boolean;
   onPress(): void;
 }) {
@@ -95,29 +95,26 @@ function ProfileTile({
       onHoverOut={() => setFocused(false)}
       style={[styles.tile, { width: size }]}
     >
-      <View
-        style={[
-          styles.avatar,
-          { width: size, height: size },
-          add ? styles.avatarAdd : { backgroundColor: color },
-          focused && styles.avatarFocused,
-        ]}
-      >
-        {add ? (
+      {profile ? (
+        <ProfileAvatar profile={profile} size={size} border={AVATAR_BORDER} style={[styles.avatar, focused && styles.avatarFocused]} />
+      ) : (
+        <View style={[styles.avatar, styles.avatarAdd, { width: size, height: size }, focused && styles.avatarFocused]}>
           <Icon name="plus" size={48} color={colors.muted} />
-        ) : editing ? (
+        </View>
+      )}
+      {/* Manage Profiles: a pencil over the avatar. */}
+      {editing ? (
+        <View style={[styles.editing, { width: size, height: size }]} pointerEvents="none">
           <Icon name="pencil" size={40} />
-        ) : (
-          <Text style={[styles.initial, { fontSize: Math.round(size * 0.38) }]}>{name.charAt(0).toUpperCase()}</Text>
-        )}
-      </View>
+        </View>
+      ) : null}
       <Text style={[styles.name, focused && styles.nameFocused]}>{name}</Text>
       {isKids ? <Text style={styles.kids}>{t('Kids')}</Text> : null}
     </Pressable>
   );
 }
 
-/** Name, colour, Kids profile; Save or Delete. */
+/** Name, colour, picture, Kids profile; Save or Delete. */
 function ProfileEditor({ profile, onClose }: { profile: ProfileDto | null; onClose(): void }) {
   const { hooks } = useScreenHost();
   const {
@@ -130,6 +127,9 @@ function ProfileEditor({ profile, onClose }: { profile: ProfileDto | null; onClo
     color,
     setColor,
     colors: avatarColors,
+    picture,
+    setPicture,
+    pictures,
     save,
     remove,
     close,
@@ -181,6 +181,33 @@ function ProfileEditor({ profile, onClose }: { profile: ProfileDto | null; onClo
               />
             ))}
           </FocusRow>
+          {/* Kid-friendly pictures (DECISIONS.md#d-254); "No picture" keeps the colour and initial. */}
+          <Text style={styles.label}>{t('Picture')}</Text>
+          <FocusRow style={[styles.swatches, styles.pictures]}>
+            <Pressable
+              accessibilityRole="radio"
+              accessibilityLabel={t('No picture')}
+              aria-checked={picture === null}
+              testID="profile-picture-none"
+              onPress={() => setPicture(null)}
+              style={[styles.swatch, styles.noPicture, { backgroundColor: color }, picture === null && styles.swatchSelected]}
+            >
+              <Text style={styles.noPictureText}>{(name.trim() || '?').charAt(0).toUpperCase()}</Text>
+            </Pressable>
+            {pictures.map((option) => (
+              <Pressable
+                key={option.id}
+                accessibilityRole="radio"
+                accessibilityLabel={avatarPictureName(option)}
+                aria-checked={option.id === picture}
+                testID={`profile-picture-${option.id}`}
+                onPress={() => setPicture(option.id)}
+                style={[styles.swatch, styles.picture, option.id === picture && styles.swatchSelected]}
+              >
+                <PictureArt picture={option} size={PICTURE - 6} />
+              </Pressable>
+            ))}
+          </FocusRow>
           <Pressable
             accessibilityRole="checkbox"
             aria-checked={isKids}
@@ -229,16 +256,28 @@ function ProfileEditor({ profile, onClose }: { profile: ProfileDto | null; onClo
   );
 }
 
+const AVATAR_BORDER = 3;
+/** Colour and picture choices in the editor; the nine pictures fit in one row of the 420 px dialog. */
+const SWATCH = 36;
+const PICTURE = 34;
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 24, paddingHorizontal: 16 },
   heading: { color: colors.strong, fontWeight: '500', marginBottom: 32, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginBottom: 40 },
   tile: { alignItems: 'center', gap: 10 },
-  avatar: { borderRadius: radius, borderWidth: 3, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  avatar: { borderRadius: radius, borderWidth: AVATAR_BORDER, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   avatarAdd: { borderColor: colors.muted, backgroundColor: 'transparent' },
   avatarFocused: { borderColor: focus.ring, ...focus.glow },
-  initial: { color: colors.strong, fontWeight: '700' },
+  editing: {
+    position: 'absolute',
+    top: 0,
+    borderRadius: radius,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   name: { color: colors.muted, fontSize: fonts.body },
   nameFocused: { color: colors.strong },
   kids: { color: colors.warning, fontSize: fonts.tiny },
@@ -250,7 +289,11 @@ const styles = StyleSheet.create({
   editorTitle: { flex: 1, color: colors.strong, fontSize: 24, fontWeight: '700' },
   label: { color: colors.muted, fontSize: 14 },
   swatches: { flexDirection: 'row', gap: 8, marginTop: -8 },
-  swatch: { width: 36, height: 36, borderRadius: 4, borderWidth: 3, borderColor: 'transparent' },
+  swatch: { width: SWATCH, height: SWATCH, borderRadius: 4, borderWidth: 3, borderColor: 'transparent' },
+  pictures: { flexWrap: 'wrap', gap: 5 },
+  picture: { width: PICTURE, height: PICTURE, overflow: 'hidden' },
+  noPicture: { width: PICTURE, height: PICTURE, alignItems: 'center', justifyContent: 'center' },
+  noPictureText: { color: colors.strong, fontWeight: '700', fontSize: fonts.body },
   swatchSelected: { borderColor: colors.strong },
   checkbox: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   box: {

@@ -34,6 +34,30 @@ describe('Profiles (TV)', () => {
   });
 });
 
+describe('Profile pictures (TV, D-254)', () => {
+  it('picks a kid-friendly picture in the profile editor and shows it on the tile', async () => {
+    const backend = setupApp();
+    const kid = { id: 'kid', name: 'Mia', avatarKey: null, isKids: true };
+    backend.on('PUT', '/api/profiles/kid', ({ body }) => ({ body: { ...kid, ...(body as object) } }));
+    await render(<App />);
+    await flush();
+    await act(async () => {
+      stores.session.setState({ profiles: [profile, kid] });
+      stores.session.getState().selectProfile(null);
+    });
+    await fireEvent.press(screen.getByLabelText('Manage Profiles'));
+    await fireEvent.press(screen.getByLabelText('Mia'));
+    expect(screen.getByLabelText('No picture')).toBeChecked();
+    await fireEvent.press(screen.getByLabelText('Dinosaur'));
+    expect(screen.getByLabelText('Dinosaur')).toBeChecked();
+    await fireEvent.press(screen.getByTestId('profile-save'));
+    await flush();
+
+    expect(stores.session.getState().profiles.find((p) => p.id === 'kid')?.avatarKey).toBe('dino');
+    expect(screen.getByTestId('avatar-picture-dino')).toBeTruthy();
+  });
+});
+
 describe('Kids categories (TV, D-053)', () => {
   it('a parent picks the categories of a Kids profile, starting from the automatic choice', async () => {
     const backend = setupApp();
