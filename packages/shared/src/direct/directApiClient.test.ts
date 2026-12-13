@@ -735,6 +735,28 @@ describe.each([
     expect((await api.epg.grid({ offset: 2 })).channels.map((row) => row.channel.name)).toEqual(['Sport']);
   });
 
+  it('Live TV: channels by id, the guide of one channel, and counts per category', async () => {
+    const panel = createFakePanel();
+    Object.assign(panel.channels[0]!, { category_id: '5' });
+    Object.assign(panel.channels[1]!, { category_id: '6' });
+    Object.assign(panel.channels[2]!, { category_id: '6' });
+    const { api } = setup(panel);
+    await api.auth.login(login);
+
+    const favourites = await api.catalog.liveChannels(null, undefined, { ids: ['3', '1'] });
+    expect(favourites.map((channel) => channel.name).sort()).toEqual(['News', 'Sport']);
+
+    const grid = await api.epg.grid({ hours: 1, channelIds: ['3'] });
+    expect(grid.channels.map((row) => row.channel.name)).toEqual(['Sport']);
+    expect(grid.totalChannels).toBe(1);
+    const shortEpg = panel.calls.filter((url) => url.includes('get_short_epg')).length;
+    expect((await api.epg.grid({ hours: 1, channelIds: [] })).channels).toEqual([]);
+    expect(panel.calls.filter((url) => url.includes('get_short_epg'))).toHaveLength(shortEpg);
+
+    // One query with a database; without one nothing is counted (the screen counts what it loads).
+    expect(await api.catalog.liveChannelCounts!()).toEqual(useDatabase ? { '5': 1, '6': 2 } : {});
+  });
+
   it("fills a channel's past programmes from its data table when it keeps recordings (issue #226)", async () => {
     const { api, panel } = setup();
     await api.auth.login(login);

@@ -61,6 +61,8 @@ export interface CatalogOptions {
   search?: string;
   /** Live channels only: at most this many. */
   limit?: number;
+  /** Live channels only: just these channels (the favourites on Live TV), whatever their category. */
+  ids?: string[];
 }
 
 /** `from` is an ISO timestamp; default: the current half hour. */
@@ -74,6 +76,8 @@ export interface EpgGridQuery {
   categoryIds?: string[] | null;
   /** Leaves out channels in these categories (hidden by the profile, D-110). */
   hiddenCategoryIds?: string[] | null;
+  /** Only these channels: Live TV asks for the guide of the one channel it shows. An empty list is an empty page. */
+  channelIds?: string[] | null;
 }
 
 /**
@@ -113,6 +117,8 @@ export interface ApiClient {
   catalog: {
     categories(section: CatalogSection, signal?: AbortSignal, options?: CatalogOptions): Promise<MediaCategory[]>;
     liveChannels(categoryId?: string | null, signal?: AbortSignal, options?: CatalogOptions): Promise<LiveChannel[]>;
+    /** How many live channels each category holds, by category id. Absent, or empty, where it cannot be counted cheaply. */
+    liveChannelCounts?(signal?: AbortSignal): Promise<Record<string, number>>;
     /**
      * Programmes of the full TV guide (now and the next two days) whose title contains `search`, on the channels that show
      * them, on now first (issue #119). Empty until the guide is saved; absent where there is no full guide.

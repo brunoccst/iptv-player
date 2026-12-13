@@ -10,6 +10,8 @@ export interface EpgGridRequest {
   hours: number;
   offset?: number;
   limit?: number;
+  /** Only these channels (Live TV: the selected one). */
+  channelIds?: string[] | null;
 }
 
 export const EPG_DEFAULT_LIMIT = 50;
@@ -17,7 +19,8 @@ export const EPG_DEFAULT_LIMIT = 50;
 export const EPG_POLL_MS = 3000;
 
 export const epgGridKey = (r: EpgGridRequest) =>
-  `${r.categoryId ?? '*'}|${r.from}|${r.hours}|${r.offset ?? 0}|${r.limit ?? EPG_DEFAULT_LIMIT}`;
+  `${r.categoryId ?? '*'}|${r.from}|${r.hours}|${r.offset ?? 0}|${r.limit ?? EPG_DEFAULT_LIMIT}` +
+  (r.channelIds ? `|${r.channelIds.join(',')}` : '');
 
 export interface EpgState {
   grids: Record<string, Resource<EpgGrid>>;
@@ -51,6 +54,7 @@ export function createEpgStore({ api, pollMs = EPG_POLL_MS }: { api: ApiClient; 
               hours: request.hours,
               offset: request.offset ?? 0,
               limit: request.limit ?? EPG_DEFAULT_LIMIT,
+              ...(request.channelIds ? { channelIds: request.channelIds } : {}),
             }),
           options,
         ),

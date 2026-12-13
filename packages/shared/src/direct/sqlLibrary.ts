@@ -1740,6 +1740,8 @@ export interface LiveChannelQuery {
   categoryIds?: string[] | null;
   /** Leaves out channels in these categories (hidden by the profile, D-110). */
   hiddenCategoryIds?: string[] | null;
+  /** Only these channel ids (favourites, the guide of one channel). */
+  ids?: string[] | null;
   /** Part of the name, any case. */
   search?: string | null;
   offset?: number;
@@ -1830,6 +1832,11 @@ export function createSqlLiveChannels(db: SqlDatabase, library: SqlLibrary, paus
         where.push(`(cat IS NULL OR cat NOT IN (${placeholders(query.hiddenCategoryIds.length)}))`);
         params.push(...query.hiddenCategoryIds);
       }
+      if (query.ids) {
+        if (query.ids.length === 0) return { total: 0, channels: [] };
+        where.push(`id IN (${placeholders(query.ids.length)})`);
+        params.push(...query.ids);
+      }
       const search = query.search?.trim().toLowerCase();
       if (search) {
         where.push('instr(lower, ?) > 0');
@@ -1865,6 +1872,12 @@ export function createSqlLiveChannels(db: SqlDatabase, library: SqlLibrary, paus
         ...catchupFields(catchup),
       }));
       return { total, channels };
+    },
+
+    /** How many channels each category holds, in one query (the Live TV sidebar's counts). */
+    async counts(saved: SqlLiveChannels): Promise<Record<string, number>> {
+      const rows = await db.query(`SELECT cat, COUNT(*) FROM ${saved.table} WHERE cat IS NOT NULL GROUP BY cat`, []);
+      return Object.fromEntries(rows.map(([cat, count]) => [String(cat), Number(count)]));
     },
   };
 }

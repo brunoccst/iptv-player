@@ -162,7 +162,8 @@ export function createFakeApi(
         ((await request('POST', `/api/library/${section}/${id(masterId)}/regroup`, { body: change })) as { masterId: string }).masterId,
     },
     epg: {
-      grid: (query = {}) => get('/api/epg', { ...query, categoryIds: list(query.categoryIds) } as Query),
+      grid: (query = {}) =>
+        get('/api/epg', { ...query, categoryIds: list(query.categoryIds), channelIds: list(query.channelIds) } as Query),
       refresh: () => request('POST', '/api/epg/refresh'),
     },
     playback: {
