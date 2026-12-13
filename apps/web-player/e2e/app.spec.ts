@@ -152,8 +152,8 @@ test('live TV guide shows what is on and plays a channel', async ({ page }) => {
   await expect(page.getByTestId('player-subtitle')).toContainText(title);
   await expectPlaying(page, 1);
 
-  // Guide over the playing channel (D-058, D-252): G or the Guide button; a click on a channel opens its programme
-  // beside the list, a click on the live programme switches channel.
+  // Guide over the playing channel (D-058, D-252, D-253): G or the Guide button; a click on a channel plays it, its ›
+  // button opens its programme beside the list, the category name above the list opens the categories.
   const playing = (await page.getByTestId('player-title').textContent())!;
   await page.keyboard.press('g');
   const panel = page.getByRole('complementary', { name: 'Guide' });
@@ -167,7 +167,8 @@ test('live TV guide shows what is on and plays a channel', async ({ page }) => {
     .filter({ hasNotText: playing })
     .first();
   const otherName = (await other.getAttribute('aria-label'))!.split(', ')[0]!;
-  await other.click();
+  const otherId = (await other.getAttribute('data-testid'))!.replace('guide-channel-', '');
+  await panel.getByTestId(`guide-open-${otherId}`).click();
   const programme = page.getByTestId('guide-programme');
   await expect(programme).toContainText(otherName);
   await page.screenshot({ path: 'test-results/guide-overlay.png' });
@@ -175,8 +176,13 @@ test('live TV guide shows what is on and plays a channel', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(programme).toBeHidden();
   await expect(panel).toBeVisible();
+  // The categories open beside the list, and Escape closes them too.
+  await panel.getByTestId('guide-category').click();
+  await expect(page.getByTestId('guide-categories')).toBeVisible();
+  await page.screenshot({ path: 'test-results/guide-categories.png' });
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('guide-categories')).toBeHidden();
   await other.click();
-  await programme.getByRole('button', { name: /, Live$/ }).click();
   await expect(panel).toBeHidden();
   await expect(page.getByTestId('player-title')).toHaveText(otherName);
   await expectPlaying(page, 1);
