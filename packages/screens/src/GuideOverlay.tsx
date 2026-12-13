@@ -48,6 +48,7 @@ const GUIDE_HOURS = 3;
 const ROW_HEIGHT = 50;
 const PROGRAMME_HEIGHT = 30;
 const DAY_HEIGHT = 24;
+const CATEGORY_HEIGHT = 36;
 /** Below this width (phones held upright) the programme takes the list's place instead of opening beside it. */
 const SIDE_BY_SIDE_WIDTH = 720;
 
@@ -63,23 +64,24 @@ interface GuideOverlayProps {
   onPlay(target: PlayTarget): void;
   onClose(): void;
   /**
-   * Set by the overlay: Back (TV) or Escape (desktop) calls it first. True when it closed the programme and went back
-   * to the channel list; false when the player should close the overlay.
+   * Set by the overlay: Back (TV) or Escape (desktop) calls it first. True when it closed the programme or the
+   * categories and went back to the channel list; false when the player should close the overlay.
    */
   backRef?: MutableRefObject<(() => boolean) | null>;
 }
 
 /**
- * Live TV channels over the playing channel, the same on every app (issue #237, DECISIONS.md#d-209, #d-252). Two
- * levels: a slim list of the category's channels with what is on now (a quarter of the screen), and, beside it, the
- * programme of the channel chosen there, where past programmes can be watched again when the channel has recordings.
- * Only about 40 channels around the playing one are drawn and have their guide loaded; more load as the focus gets
- * near the end of what is drawn. The video keeps playing underneath.
+ * Live TV channels over the playing channel, the same on every app (issue #237, DECISIONS.md#d-209, #d-252, #d-253).
+ * A slim list of the category's channels with what is on now (a quarter of the screen); beside it, the programme of a
+ * channel, where past programmes can be watched again when the channel has recordings, or the live categories, to
+ * leave the category. Only about 40 channels around the playing one are drawn and have their guide loaded; more load
+ * as the focus gets near the end of what is drawn. The video keeps playing underneath.
  *
- * TV: ↑/↓ move, OK or → open a channel's programme, OK on a programme watches it, ← or Back go back to the list, Back
- * again closes. Phones: tap a channel, then a programme; tap beside the panel to close. TV and phones close it by
- * themselves after GUIDE_HIDE_MS without input. Desktop: the Guide button or G opens it, clicks choose, Escape goes
- * back a level, then closes. See DECISIONS.md#d-058.
+ * TV: ↑/↓ move, OK on a channel plays it (with or without a guide), → opens its programme, ← the categories, OK on a
+ * programme watches it, Back goes back to the list, Back again closes. Phones and desktop: a tap or click on a channel
+ * plays it, its › button opens its programme, the category name above the list opens the categories. TV and phones
+ * close it by themselves after GUIDE_HIDE_MS without input; Escape on the desktop goes back to the list, then closes.
+ * See DECISIONS.md#d-058.
  */
 export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose, backRef }: GuideOverlayProps) {
   const host = useScreenHost();
@@ -87,7 +89,13 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
   const useRemote = host.useRemote ?? noRemote;
   const now = useNow();
   const [from] = useState(() => floorToSlot(Date.now()));
-  const category = hooks.useCatalog((s) => s.categories.live?.data?.find((c) => c.id === categoryId)?.name);
+  // The category shown: the playing channel's at first, another one chosen with ← (DECISIONS.md#d-253).
+  const [shownCategoryId, setShownCategoryId] = useState(categoryId);
+  const categories = hooks.useCatalog((s) => s.categories.live?.data ?? []);
+  const category = categories.find((c) => c.id === shownCategoryId)?.name;
+  useEffect(() => {
+    void stores.catalog.getState().loadCategories('live');
+  }, [stores.catalog]);
   const { width } = useWindowDimensions();
   const web = Platform.OS === 'web';
   const sideBySide = width >= SIDE_BY_SIDE_WIDTH;
@@ -98,9 +106,11 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
+    setChannels(null);
+    setFailed(false);
     stores.catalog
       .getState()
-      .loadLiveChannels(categoryId)
+      .loadLiveChannels(shownCategoryId)
       .then((list) => {
         if (cancelled) return;
         if (list) setChannels(list);
@@ -110,13 +120,13 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
     return () => {
       cancelled = true;
     };
-  }, [stores.catalog, categoryId]);
+  }, [stores.catalog, shownCategoryId]);
 
   const playingIndex = useMemo(() => Math.max(0, channels?.findIndex((c) => c.id === channelId) ?? 0), [channels, channelId]);
   // The blocks of channels drawn: the ones around the playing channel, then more as the focus moves (issue #339).
   const [range, setRange] = useState<ChunkRange | null>(null);
   useEffect(() => {
-    if (channels) setRange(chunksAround(playingIndex, channels.length));
+    setRange(channels ? chunksAround(playingIndex, channels.length) : null);
   }, [channels, playingIndex]);
   const start = range ? range.first * OVERLAY_CHUNK : 0;
   const end = range && channels ? Math.min(channels.length, (range.last + 1) * OVERLAY_CHUNK) : 0;
@@ -149,17 +159,23 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
     };
   }, [poke]);
 
-  // Level 2: the programme of this channel. `focusId` is the channel row that gets the focus (TV) when the list shows.
+  // Beside the list: the programme of this channel, or the categories. `focusId` is the channel row that gets the
+  // focus (TV) when the list shows; the playing channel at first, the first channel of another category.
   const [opened, setOpened] = useState<LiveChannel | null>(null);
+  const [picking, setPicking] = useState(false);
   const [focusId, setFocusId] = useState(channelId);
   const focused = useRef<LiveChannel | null>(null);
   const openedRef = useRef(opened);
   openedRef.current = opened;
+  const pickingRef = useRef(picking);
+  pickingRef.current = picking;
   const goBack = useCallback(() => {
     const open = openedRef.current;
-    if (!open) return false;
+    if (!open && !pickingRef.current) return false;
     setOpened(null);
-    setFocusId(open.id);
+    setPicking(false);
+    const back = open ?? focused.current;
+    if (back) setFocusId(back.id);
     poke();
     return true;
   }, [poke]);
@@ -172,14 +188,40 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
   }, [backRef, goBack]);
   const open = useCallback(
     (channel: LiveChannel) => {
+      setPicking(false);
       setOpened(channel);
       poke();
     },
     [poke],
   );
-  // TV: → on a channel opens its programme too (OK does it through onPress).
+  const pickCategories = useCallback(() => {
+    setOpened(null);
+    setPicking(true);
+    poke();
+  }, [poke]);
+  const chooseCategory = useCallback(
+    (id: string) => {
+      setPicking(false);
+      poke();
+      if (id === shownCategoryId) {
+        if (focused.current) setFocusId(focused.current.id);
+        return;
+      }
+      setShownCategoryId(id);
+      focused.current = null;
+      scrolled.current = false;
+      // Back in the playing channel's category, the focus goes to it; elsewhere to the first channel.
+      setFocusId(id === categoryId ? channelId : '');
+    },
+    [poke, shownCategoryId, categoryId, channelId],
+  );
+  // TV: → on a channel opens its programme, ← the categories; OK plays it (onPress). Only while a channel row has the
+  // focus: on a programme ← moves the focus back to the list, on a category → too.
+  const focusOnChannel = useRef(false);
   useRemote(({ key, action }) => {
-    if (key === 'right' && action === 'down' && !openedRef.current && focused.current) open(focused.current);
+    if (action !== 'down' || !focusOnChannel.current || !focused.current) return;
+    if (key === 'right' && openedRef.current?.id !== focused.current.id) open(focused.current);
+    else if (key === 'left' && !pickingRef.current) pickCategories();
   });
 
   // Scroll so the playing channel is in the middle once the list is drawn (issue #339): its place is its index times
@@ -207,24 +249,56 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
 
   const { TVFocusGuideView } = ReactNative;
   const Trap = TVFocusGuideView ?? View;
-  const showList = sideBySide || !opened;
+  const showList = sideBySide || (!opened && !picking);
   const total = channels?.length ?? 0;
+  // No preferred channel (another category): the first one drawn.
+  const preferredId = focusId && channels?.some((c) => c.id === focusId) ? focusId : (shown[0]?.id ?? null);
+  const categoryWidth = sideBySide ? Math.round(panelWidth * 0.8) : panelWidth;
+  const listLeft = sideBySide && picking ? categoryWidth : 0;
+  const panelsWidth = !sideBySide ? panelWidth : listLeft + panelWidth + (opened ? panelWidth : 0);
   return (
     <View style={[StyleSheet.absoluteFill, styles.layer]} testID="guide-overlay">
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} focusable={false} accessibilityLabel={t('Close guide')} />
       <Trap
-        style={[styles.panels, { width: sideBySide && opened ? panelWidth * 2 : panelWidth }]}
+        style={[styles.panels, { width: panelsWidth }]}
         {...(web
           ? { role: 'complementary' as const, accessibilityLabel: t('Guide') }
           : { trapFocusUp: true, trapFocusDown: true, trapFocusLeft: true, trapFocusRight: true })}
       >
+        {picking ? (
+          <CategoryPanel
+            categories={categories}
+            current={shownCategoryId}
+            playing={categoryId}
+            width={categoryWidth}
+            onFocus={() => {
+              focusOnChannel.current = false;
+              poke();
+            }}
+            onChoose={chooseCategory}
+          />
+        ) : null}
         {showList ? (
           // TV: ← from the programme comes back to the channel that was opened (autoFocus remembers it).
-          <Trap style={[styles.panel, { width: panelWidth }, opened && styles.panelBehind]} {...(web ? {} : { autoFocus: true })}>
+          <Trap
+            style={[styles.panel, { width: panelWidth, left: listLeft }, (opened || picking) && styles.panelBehind]}
+            {...(web ? {} : { autoFocus: true })}
+          >
             <View style={styles.header}>
-              <Text style={styles.heading} numberOfLines={1}>
-                {category ?? t('All channels')}
-              </Text>
+              <Pressable
+                testID="guide-category"
+                accessibilityRole="button"
+                accessibilityLabel={t('Categories')}
+                // TV: ← opens the categories; the name is not a stop for the D-pad.
+                focusable={!Platform.isTV}
+                onPress={() => (picking ? goBack() : pickCategories())}
+                style={styles.categoryButton}
+              >
+                <Text style={styles.heading} numberOfLines={1}>
+                  {Platform.isTV ? '' : '☰ '}
+                  {category ?? t('All channels')}
+                </Text>
+              </Pressable>
               <Text style={styles.clock}>{formatGuideTime(now)}</Text>
             </View>
             {!channels ? (
@@ -254,14 +328,17 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
                     now={now}
                     playing={channel.id === channelId}
                     open={opened?.id === channel.id}
-                    preferred={!opened && channel.id === focusId}
+                    preferred={!opened && !picking && channel.id === preferredId}
                     onFocus={() => {
                       focused.current = channel;
+                      focusOnChannel.current = true;
                       poke();
-                      if (Platform.isTV && openedRef.current) goBack();
+                      // TV: ← from a programme or → from the categories close them.
+                      if (Platform.isTV && (openedRef.current || pickingRef.current)) goBack();
                       setRange((current) => (current ? growChunks(current, start + i, total) : current));
                     }}
-                    onPress={() => open(channel)}
+                    onPress={(programme) => onSelect(channel, programme)}
+                    onOpen={() => (opened?.id === channel.id ? goBack() : open(channel))}
                   />
                 ))}
                 <View style={{ height: (total - end) * ROW_HEIGHT }} />
@@ -275,9 +352,13 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
             channel={opened}
             now={now}
             width={panelWidth}
+            left={sideBySide ? listLeft + panelWidth : 0}
             beside={sideBySide}
             onBack={goBack}
-            onFocus={poke}
+            onFocus={() => {
+              focusOnChannel.current = false;
+              poke();
+            }}
             onWatch={(programme) => {
               const live = Date.parse(programme.start) <= now && now < Date.parse(programme.end);
               if (live) onSelect(opened, programme);
@@ -299,6 +380,7 @@ function ChannelRow({
   preferred,
   onFocus,
   onPress,
+  onOpen,
 }: {
   channel: LiveChannel;
   /** Undefined while its guide loads. */
@@ -309,7 +391,10 @@ function ChannelRow({
   /** Has the focus when the list shows (the playing channel, or the one whose programme was open). */
   preferred: boolean;
   onFocus(): void;
-  onPress(): void;
+  /** Plays the channel, with what is on now for the title (null without a guide). */
+  onPress(programme: EpgListing | null): void;
+  /** Opens (or closes) its programme: → on TV, the › button on phones and the desktop. */
+  onOpen(): void;
 }) {
   const [focused, setFocused] = useState(false);
   const self = useRef<ReactNative.View>(null);
@@ -335,7 +420,7 @@ function ChannelRow({
       onBlur={() => setFocused(false)}
       onHoverIn={() => setFocused(true)}
       onHoverOut={() => setFocused(false)}
-      onPress={onPress}
+      onPress={() => onPress(onNow)}
       style={[
         styles.row,
         Platform.OS === 'web' && webNoOutline,
@@ -374,6 +459,126 @@ function ChannelRow({
           </Text>
         )}
       </View>
+      <Pressable
+        testID={`guide-open-${channel.id}`}
+        accessibilityRole="button"
+        accessibilityLabel={t('Programme of {name}', { name: channel.name })}
+        // TV: → opens it; the D-pad stays on the rows.
+        focusable={!Platform.isTV}
+        onPress={onOpen}
+        hitSlop={8}
+        style={styles.openButton}
+      >
+        <Text style={[styles.openText, open && styles.openTextOn]}>›</Text>
+      </Pressable>
+    </Pressable>
+  );
+}
+
+/** The live categories, to show another one's channels (DECISIONS.md#d-253). */
+function CategoryPanel({
+  categories,
+  current,
+  playing,
+  width,
+  onFocus,
+  onChoose,
+}: {
+  categories: readonly { id: string; name: string }[];
+  /** The category shown in the list. */
+  current: string | null;
+  /** The playing channel's category. */
+  playing: string | null;
+  width: number;
+  onFocus(): void;
+  onChoose(id: string): void;
+}) {
+  const scrollViewRef = useRef<ScrollView | null>(null);
+  const [viewHeight, setViewHeight] = useState(0);
+  const index = categories.findIndex((c) => c.id === current);
+  useEffect(() => {
+    if (!viewHeight || index < 0) return;
+    scrollViewRef.current?.scrollTo({ y: Math.max(0, index * CATEGORY_HEIGHT - (viewHeight - CATEGORY_HEIGHT) / 2), animated: false });
+    // Only when it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewHeight]);
+  return (
+    <View style={[styles.panel, styles.categoryPanel, { width }]} testID="guide-categories">
+      <View style={styles.header}>
+        <Text style={styles.heading} numberOfLines={1}>
+          {t('Categories')}
+        </Text>
+      </View>
+      {categories.length === 0 ? (
+        <ActivityIndicator color={colors.accent} style={styles.loading} accessibilityLabel={t('Loading guide')} />
+      ) : (
+        <ScrollView
+          ref={scrollViewRef}
+          contentContainerStyle={styles.list}
+          onLayout={(event) => setViewHeight(event.nativeEvent.layout.height)}
+          onScrollBeginDrag={onFocus}
+        >
+          {categories.map((category) => (
+            <CategoryRow
+              key={category.id}
+              name={category.name}
+              id={category.id}
+              current={category.id === current}
+              playing={category.id === playing}
+              onFocus={onFocus}
+              onPress={() => onChoose(category.id)}
+            />
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+function CategoryRow({
+  id,
+  name,
+  current,
+  playing,
+  onFocus,
+  onPress,
+}: {
+  id: string;
+  name: string;
+  current: boolean;
+  playing: boolean;
+  onFocus(): void;
+  onPress(): void;
+}) {
+  const [focused, setFocused] = useState(false);
+  const self = useRef<ReactNative.View>(null);
+  useEffect(() => {
+    if (current && Platform.OS === 'web') (self.current as unknown as HTMLElement | null)?.focus?.({ preventScroll: true } as never);
+    // Only when the categories open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <Pressable
+      ref={self}
+      testID={`guide-category-${id}`}
+      accessibilityRole="button"
+      accessibilityLabel={name}
+      accessibilityState={{ selected: current }}
+      hasTVPreferredFocus={Platform.OS === 'web' ? undefined : current}
+      onFocus={() => {
+        setFocused(true);
+        onFocus();
+      }}
+      onBlur={() => setFocused(false)}
+      onHoverIn={() => setFocused(true)}
+      onHoverOut={() => setFocused(false)}
+      onPress={onPress}
+      style={[styles.category, Platform.OS === 'web' && webNoOutline, current && styles.rowOpen, focused && styles.rowFocused]}
+    >
+      <Text style={styles.categoryName} numberOfLines={1}>
+        {name}
+      </Text>
+      {playing ? <Text style={styles.playing}>●</Text> : null}
     </Pressable>
   );
 }
@@ -385,6 +590,7 @@ function ProgrammePanel({
   channel,
   now,
   width,
+  left,
   beside,
   onBack,
   onFocus,
@@ -393,6 +599,7 @@ function ProgrammePanel({
   channel: LiveChannel;
   now: number;
   width: number;
+  left: number;
   /** Beside the channel list (false: in its place, on phones). */
   beside: boolean;
   onBack(): void;
@@ -447,7 +654,7 @@ function ProgrammePanel({
 
   const replayDays = channel.catchupDays ?? 0;
   return (
-    <View style={[styles.panel, styles.programmePanel, { width, left: beside ? width : 0 }]} testID="guide-programme">
+    <View style={[styles.panel, styles.programmePanel, { width, left }]} testID="guide-programme">
       <View style={styles.channelHeader}>
         {!beside ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={onBack} style={styles.back}>
@@ -601,6 +808,20 @@ const styles = StyleSheet.create({
   // See-through so the channel stays visible behind the list.
   panel: { position: 'absolute', top: 0, left: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.72)', paddingTop: spacing.lg },
   panelBehind: { backgroundColor: 'rgba(0,0,0,0.8)' },
+  categoryPanel: { borderRightWidth: 1, borderRightColor: 'rgba(255,255,255,0.12)' },
+  categoryButton: { flexShrink: 1 },
+  category: {
+    height: CATEGORY_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius,
+  },
+  categoryName: { flex: 1, color: colors.text, fontSize: fonts.small },
+  openButton: { width: 22, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
+  openText: { color: colors.muted, fontSize: fonts.heading },
+  openTextOn: { color: colors.accent },
   programmePanel: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.12)', paddingBottom: spacing.sm },
   header: {
     flexDirection: 'row',

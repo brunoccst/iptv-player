@@ -158,6 +158,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-250](#d-250) | Faster CI: emulator flows side by side, cached downloads |
 | [D-251](#d-251) | A broken build can still update itself (rescue window and screen) |
 | [D-252](#d-252) | Channel overlay in two levels: slim list, then the channel's programme |
+| [D-253](#d-253) | Channel overlay: OK plays, → programme, ← categories |
 
 ## Merged and retired IDs
 
@@ -1645,3 +1646,13 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - In level 2, OK on the programme on now switches to the channel, OK on a past programme of a channel with recordings plays it from the recordings (`catchupTarget`); other programmes do nothing. ← or Back go back to the list with the focus on the channel that was open; Back again closes. The desktop's Escape does the same. Phones (under 720 px wide) show level 2 in place of the list, with a back arrow.
 - Only the channels around the playing one are drawn and have their guide loaded: blocks of 20 channels (`OVERLAY_CHUNK`), 20 on each side of the playing channel, so 40 to 60. When the focus (or the desktop's scroll) comes within 5 rows of the end of what is drawn, the next block loads. Old TVs draw a category of hundreds of rows slowly.
 - The channel names come from the category's channel list (`loadLiveChannels`, usually already loaded by Live TV), so the playing channel is found wherever it is. Before, the guide asked for the first 50 channels only, and a channel further down was never drawn, so it could not get the focus (issue #339). Rows have a fixed height, and the rows not drawn are kept as empty space, so the list opens scrolled to the playing channel without measuring anything.
+
+## D-253
+
+**Channel overlay: OK plays, → programme, ← categories** — 2026-12-13 (Ale: a channel without a guide could not be started from the overlay, and the overlay was stuck in one category)
+
+- D-252 made OK on a channel open its programme, and only the programme's LIVE row switched channel. A channel without a guide has no LIVE row, so it could not be started. OK (a tap or click) on a channel now plays it, with or without a guide, as before D-252.
+- → on a channel opens its programme beside the list (TV). Phones and the desktop have no →: each row ends with a › button that opens or closes it.
+- ← on a channel opens the live categories to the left of the list (TV). Phones and the desktop open them with the category name above the list (☰). OK on a category shows its channels in the list with the focus on its first channel, or on the playing channel in its own category; the categories close. Before, the overlay only showed the playing channel's category.
+- ← on a programme or → on a category moves the focus back to the list, which closes them. Back (Escape on the desktop) closes the programme or the categories first, then the overlay.
+- The remote's ← and → only do this while a channel row has the focus (tracked by the rows' focus events), so the D-pad still moves between the panels.

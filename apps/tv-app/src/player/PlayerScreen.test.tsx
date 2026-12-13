@@ -1052,7 +1052,14 @@ describe('PlayerScreen', () => {
           { title: 'Highlights', description: null, start: at(25), end: at(55) },
         ],
       };
-      backend.on('GET', '/api/catalog/live/channels', { body: all });
+      const kids = [channel('201', 'Cartoons'), channel('202', 'Puppets')].map((c) => ({ ...c, categoryId: '2' }));
+      backend.on('GET', '/api/catalog/live/categories', {
+        body: [
+          { id: '1', name: 'News', kind: 'live' },
+          { id: '2', name: 'Kids', kind: 'live' },
+        ],
+      });
+      backend.on('GET', '/api/catalog/live/channels', ({ url }) => ({ body: url.searchParams.get('categoryId') === '2' ? kids : all }));
       backend.on('GET', '/api/epg', ({ url }) => {
         const ids = url.searchParams.get('channelIds')?.split(',') ?? all.map((c) => c.id);
         return {
@@ -1084,7 +1091,7 @@ describe('PlayerScreen', () => {
       expect(screen.getByTestId('guide-overlay')).toBeTruthy();
     });
 
-    it('↑ opens the channel list over the playing channel; Select shows its programme; the live programme switches', async () => {
+    it('↑ opens the channel list over the playing channel; OK plays a channel, even one without a guide (D-253)', async () => {
       const backend = stubGuide();
       await render(<PlayerScreen target={news} />);
       await flush();
@@ -1099,8 +1106,24 @@ describe('PlayerScreen', () => {
       // The stream keeps playing: same source, not paused.
       expect(playerState.props).toMatchObject({ source: { uri: 'http://relay/7.m3u8' }, paused: false });
 
-      // Level 2: the channel's programme beside the list; nothing switches yet.
-      await fireEvent.press(screen.getByTestId('guide-channel-8'));
+      // Channel 3 has no guide at all: OK still plays it.
+      await fireEvent.press(screen.getByTestId('guide-channel-3'));
+      expect(screen.queryByTestId('guide-overlay')).toBeNull();
+      expect(navStore.getState().stack.at(-1)).toMatchObject({
+        name: 'player',
+        target: { kind: 'live', streamId: '3', title: 'Channel 3', categoryId: '1' },
+      });
+    });
+
+    it('→ on a channel opens its programme; the live programme switches channel', async () => {
+      stubGuide();
+      await render(<PlayerScreen target={news} />);
+      await flush();
+      await act(async () => pressRemote('up', 'down'));
+      await flush();
+
+      await fireEvent(screen.getByTestId('guide-channel-8'), 'focus');
+      await act(async () => pressRemote('right', 'down'));
       await flush();
       expect(screen.getByTestId('guide-programme')).toBeTruthy();
       expect(screen.getByTestId('guide-channel-8')).toHaveProp('accessibilityState', { selected: false, expanded: true });
@@ -1118,13 +1141,63 @@ describe('PlayerScreen', () => {
       });
     });
 
+    it('← on a channel lists the categories; another category shows its channels (D-253)', async () => {
+      const backend = stubGuide();
+      await render(<PlayerScreen target={news} />);
+      await flush();
+      await act(async () => pressRemote('up', 'down'));
+      await flush();
+
+      await fireEvent(screen.getByTestId('guide-channel-7'), 'focus');
+      await act(async () => pressRemote('left', 'down'));
+      await flush();
+      expect(screen.getByTestId('guide-categories')).toBeTruthy();
+      expect(screen.getByTestId('guide-category-1')).toHaveProp('hasTVPreferredFocus', true);
+
+      await fireEvent.press(screen.getByTestId('guide-category-2'));
+      await flush();
+      expect(screen.queryByTestId('guide-categories')).toBeNull();
+      expect(
+        backend.calls
+          .filter((c) => c.url.pathname === '/api/catalog/live/channels')
+          .at(-1)
+          ?.url.searchParams.get('categoryId'),
+      ).toBe('2');
+      expect(screen.queryByTestId('guide-channel-7')).toBeNull();
+      // The first channel of the other category has the focus.
+      expect(screen.getByTestId('guide-channel-201')).toHaveProp('hasTVPreferredFocus', true);
+      await fireEvent.press(screen.getByTestId('guide-channel-202'));
+      expect(navStore.getState().stack.at(-1)).toMatchObject({
+        name: 'player',
+        target: { kind: 'live', streamId: '202', title: 'Puppets', categoryId: '2' },
+      });
+    });
+
+    it('Back closes the categories first, then the overlay', async () => {
+      stubGuide();
+      await render(<PlayerScreen target={news} />);
+      await flush();
+      await act(async () => pressRemote('up', 'down'));
+      await flush();
+      await fireEvent(screen.getByTestId('guide-channel-8'), 'focus');
+      await act(async () => pressRemote('left', 'down'));
+      await flush();
+      expect(screen.getByTestId('guide-categories')).toBeTruthy();
+      await act(async () => pressBack());
+      expect(screen.queryByTestId('guide-categories')).toBeNull();
+      expect(screen.getByTestId('guide-channel-8')).toHaveProp('hasTVPreferredFocus', true);
+      await act(async () => pressBack());
+      expect(screen.queryByTestId('guide-overlay')).toBeNull();
+    });
+
     it('a past programme of a channel with recordings plays again from the overlay (issue #226)', async () => {
       stubGuide(10, true);
       await render(<PlayerScreen target={news} />);
       await flush();
       await act(async () => pressRemote('up', 'down'));
       await flush();
-      await fireEvent.press(screen.getByTestId('guide-channel-8'));
+      await fireEvent(screen.getByTestId('guide-channel-8'), 'focus');
+      await act(async () => pressRemote('right', 'down'));
       await flush();
       expect(screen.getByText('Replay up to 2 days back')).toBeTruthy();
       const past = screen.getAllByTestId(/^guide-programme-/).find((row) => row.props.accessibilityLabel?.startsWith('Morning Match'))!;
@@ -1145,7 +1218,8 @@ describe('PlayerScreen', () => {
       await flush();
       await act(async () => pressRemote('up', 'down'));
       await flush();
-      await fireEvent.press(screen.getByTestId('guide-channel-8'));
+      // Phones and the desktop: the › button opens it.
+      await fireEvent.press(screen.getByTestId('guide-open-8'));
       await flush();
       expect(screen.getByTestId('guide-programme')).toBeTruthy();
       await act(async () => pressBack());
