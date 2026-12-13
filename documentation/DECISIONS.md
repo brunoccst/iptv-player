@@ -157,6 +157,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-249](#d-249) | One rules file for every AI coding tool |
 | [D-250](#d-250) | Faster CI: emulator flows side by side, cached downloads |
 | [D-251](#d-251) | A broken build can still update itself (rescue window and screen) |
+| [D-252](#d-252) | Channel overlay in two levels: slim list, then the channel's programme |
 
 ## Merged and retired IDs
 
@@ -1635,3 +1636,12 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - CI builds the real Linux app (`electron-builder --dir`) and starts it against the fake panel (`e2e/smoke.mjs`), and `e2e/rescue.mjs` forces a failed start (`IPTV_DESKTOP_FORCE_START_ERROR`) and checks the rescue window finds an update in a local feed. The old crash was invisible in CI because tests ran from the source folder, not the packaged app.
 - TV and phone: `index.ts` loads the app with a guarded `require`, and a root error boundary shows `StartFailedScreen`, which depends on the TvMedia native module, `fetch` and `t()` only: error text, **Update now** (the existing APK download and Android installer) and Close. Native crashes before JavaScript runs cannot show it (issue filed as known issue).
 - The web player in a browser has no installed copy to update: not applicable.
+
+## D-252
+
+**Channel overlay in two levels: slim list, then the channel's programme** — 2026-12-13 (Ale: the overlay over Live TV took half the screen; the playing channel was not focused when it was far down the list)
+
+- The overlay (↑ on TV, swipe up or Guide on phones, G or Guide on the desktop) was one see-through panel over half the screen with every channel's now and next. It now has two levels. Level 1 is a list a quarter of the screen wide: number, logo, name, what is on now and its progress. OK (or → on TV) on a channel opens level 2 beside it, so both together take half the screen: that channel's programme from a day back (channels with recordings, as far as the app keeps past programmes, issue #226) or 3 hours back (others) to about a day ahead, with day headings.
+- In level 2, OK on the programme on now switches to the channel, OK on a past programme of a channel with recordings plays it from the recordings (`catchupTarget`); other programmes do nothing. ← or Back go back to the list with the focus on the channel that was open; Back again closes. The desktop's Escape does the same. Phones (under 720 px wide) show level 2 in place of the list, with a back arrow.
+- Only the channels around the playing one are drawn and have their guide loaded: blocks of 20 channels (`OVERLAY_CHUNK`), 20 on each side of the playing channel, so 40 to 60. When the focus (or the desktop's scroll) comes within 5 rows of the end of what is drawn, the next block loads. Old TVs draw a category of hundreds of rows slowly.
+- The channel names come from the category's channel list (`loadLiveChannels`, usually already loaded by Live TV), so the playing channel is found wherever it is. Before, the guide asked for the first 50 channels only, and a channel further down was never drawn, so it could not get the focus (issue #339). Rows have a fixed height, and the rows not drawn are kept as empty space, so the list opens scrolled to the playing channel without measuring anything.

@@ -1021,7 +1021,7 @@ describe('PlayerScreen', () => {
   });
   describe('live guide overlay (D-058)', () => {
     const news: PlayTarget = { kind: 'live', streamId: '7', container: 'm3u8', title: 'News', categoryId: '1' };
-    const channel = (id: string, name: string) => ({
+    const channel = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
       id,
       name,
       categoryId: '1',
@@ -1029,30 +1029,42 @@ describe('PlayerScreen', () => {
       logoUrl: null,
       epgChannelId: null,
       hasCatchup: false,
+      ...extra,
     });
-    function stubGuide() {
+    /** A category of `count` channels (ids 1…count, News is 7 and Sports 8), and a guide that answers per channel. */
+    function stubGuide(count = 10, sportsCatchup = false) {
       const backend = setupApp();
       backend.on('GET', '/api/playback/live/7', { body: playback('http://relay/7.m3u8', 'm3u8') });
       const now = Date.now();
       const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
-      backend.on('GET', '/api/epg', {
-        body: {
-          status: 'ready',
-          totalChannels: 2,
-          from: at(-30),
-          to: at(150),
-          updatedAt: null,
-          channels: [
-            { channel: channel('7', 'News'), programmes: [{ title: 'Evening News', description: null, start: at(-10), end: at(20) }] },
-            {
-              channel: channel('8', 'Sports'),
-              programmes: [
-                { title: 'Match Live', description: null, start: at(-5), end: at(25) },
-                { title: 'Highlights', description: null, start: at(25), end: at(55) },
-              ],
-            },
-          ],
-        },
+      const named = (id: string) =>
+        id === '7'
+          ? channel('7', 'News')
+          : id === '8'
+            ? channel('8', 'Sports', sportsCatchup ? { hasCatchup: true, catchupDays: 2 } : {})
+            : channel(id, `Channel ${id}`);
+      const all = Array.from({ length: count }, (_, i) => named(String(i + 1)));
+      const programmes: Record<string, { title: string; description: string | null; start: string; end: string }[]> = {
+        '7': [{ title: 'Evening News', description: null, start: at(-10), end: at(20) }],
+        '8': [
+          { title: 'Morning Match', description: 'The replay.', start: at(-240), end: at(-120) },
+          { title: 'Match Live', description: null, start: at(-5), end: at(25) },
+          { title: 'Highlights', description: null, start: at(25), end: at(55) },
+        ],
+      };
+      backend.on('GET', '/api/catalog/live/channels', { body: all });
+      backend.on('GET', '/api/epg', ({ url }) => {
+        const ids = url.searchParams.get('channelIds')?.split(',') ?? all.map((c) => c.id);
+        return {
+          body: {
+            status: 'ready',
+            totalChannels: ids.length,
+            from: url.searchParams.get('from'),
+            to: at(150),
+            updatedAt: null,
+            channels: ids.map((id) => ({ channel: named(id), programmes: programmes[id] ?? [] })),
+          },
+        };
       });
       navStore.setState({
         stack: [
@@ -1072,7 +1084,7 @@ describe('PlayerScreen', () => {
       expect(screen.getByTestId('guide-overlay')).toBeTruthy();
     });
 
-    it('↑ opens a guide of the category over the playing channel; Select switches channel', async () => {
+    it('↑ opens the channel list over the playing channel; Select shows its programme; the live programme switches', async () => {
       const backend = stubGuide();
       await render(<PlayerScreen target={news} />);
       await flush();
@@ -1080,19 +1092,99 @@ describe('PlayerScreen', () => {
       await flush();
 
       expect(screen.getByTestId('guide-overlay')).toBeTruthy();
-      expect(backend.calls.find((c) => c.url.pathname === '/api/epg')?.url.searchParams.get('categoryId')).toBe('1');
-      expect(screen.getByTestId('guide-channel-7')).toHaveProp('accessibilityState', { selected: true });
-      expect(screen.getByText(/Match Live/)).toBeTruthy();
-      expect(screen.getByText(/^Next .* · Highlights$/)).toBeTruthy();
+      expect(backend.calls.find((c) => c.url.pathname === '/api/catalog/live/channels')?.url.searchParams.get('categoryId')).toBe('1');
+      expect(screen.getByTestId('guide-channel-7')).toHaveProp('accessibilityState', { selected: true, expanded: false });
+      expect(screen.getByTestId('guide-channel-7')).toHaveProp('hasTVPreferredFocus', true);
+      expect(screen.getByText('Match Live')).toBeTruthy();
       // The stream keeps playing: same source, not paused.
       expect(playerState.props).toMatchObject({ source: { uri: 'http://relay/7.m3u8' }, paused: false });
 
+      // Level 2: the channel's programme beside the list; nothing switches yet.
       await fireEvent.press(screen.getByTestId('guide-channel-8'));
+      await flush();
+      expect(screen.getByTestId('guide-programme')).toBeTruthy();
+      expect(screen.getByTestId('guide-channel-8')).toHaveProp('accessibilityState', { selected: false, expanded: true });
+      expect(screen.getByText('Highlights')).toBeTruthy();
+      expect(screen.getByText('No replay on this channel')).toBeTruthy();
+      expect(navStore.getState().stack.at(-1)).toMatchObject({ target: { streamId: '7' } });
+
+      const live = screen.getAllByTestId(/^guide-programme-/).find((row) => row.props.accessibilityLabel?.startsWith('Match Live'))!;
+      expect(live).toHaveProp('hasTVPreferredFocus', true);
+      await fireEvent.press(live);
       expect(screen.queryByTestId('guide-overlay')).toBeNull();
       expect(navStore.getState().stack.at(-1)).toMatchObject({
         name: 'player',
         target: { kind: 'live', streamId: '8', title: 'Sports', subtitle: 'Match Live', categoryId: '1' },
       });
+    });
+
+    it('a past programme of a channel with recordings plays again from the overlay (issue #226)', async () => {
+      stubGuide(10, true);
+      await render(<PlayerScreen target={news} />);
+      await flush();
+      await act(async () => pressRemote('up', 'down'));
+      await flush();
+      await fireEvent.press(screen.getByTestId('guide-channel-8'));
+      await flush();
+      expect(screen.getByText('Replay up to 2 days back')).toBeTruthy();
+      const past = screen.getAllByTestId(/^guide-programme-/).find((row) => row.props.accessibilityLabel?.startsWith('Morning Match'))!;
+      expect(past.props.accessibilityLabel).toMatch(/Replay$/);
+      await fireEvent(past, 'focus');
+      expect(screen.getByText('The replay.')).toBeTruthy();
+      await fireEvent.press(past);
+      expect(screen.queryByTestId('guide-overlay')).toBeNull();
+      expect(navStore.getState().stack.at(-1)).toMatchObject({
+        name: 'player',
+        target: { kind: 'live', streamId: '8', title: 'Morning Match', catchup: { start: expect.any(String) } },
+      });
+    });
+
+    it('Back goes from a programme to the channel list, then closes', async () => {
+      stubGuide();
+      await render(<PlayerScreen target={news} />);
+      await flush();
+      await act(async () => pressRemote('up', 'down'));
+      await flush();
+      await fireEvent.press(screen.getByTestId('guide-channel-8'));
+      await flush();
+      expect(screen.getByTestId('guide-programme')).toBeTruthy();
+      await act(async () => pressBack());
+      expect(screen.queryByTestId('guide-programme')).toBeNull();
+      // The focus goes back to the channel that was open.
+      expect(screen.getByTestId('guide-channel-8')).toHaveProp('hasTVPreferredFocus', true);
+      await act(async () => pressBack());
+      expect(screen.queryByTestId('guide-overlay')).toBeNull();
+    });
+
+    it('a channel deep in a long list is drawn and focused; only the channels around it load (issue #339)', async () => {
+      const backend = stubGuide(150);
+      navStore.setState({
+        stack: [
+          { name: 'section', section: 'live' },
+          { name: 'player', target: { ...news, streamId: '120' } },
+        ],
+      });
+      backend.on('GET', '/api/playback/live/120', { body: playback('http://relay/120.m3u8', 'm3u8') });
+      await render(<PlayerScreen target={{ ...news, streamId: '120' }} />);
+      await flush();
+      await act(async () => pressRemote('up', 'down'));
+      await flush();
+
+      expect(screen.getByTestId('guide-channel-120')).toHaveProp('hasTVPreferredFocus', true);
+      // Blocks of 20: channels 81…140 (index 99…139 around index 119), nothing near the top or the end.
+      expect(screen.queryByTestId('guide-channel-1')).toBeNull();
+      expect(screen.queryByTestId('guide-channel-150')).toBeNull();
+      expect(screen.getByTestId('guide-channel-100')).toBeTruthy();
+      expect(screen.getByTestId('guide-channel-140')).toBeTruthy();
+      const asked = backend.calls
+        .filter((c) => c.url.pathname === '/api/epg')
+        .flatMap((c) => c.url.searchParams.get('channelIds')!.split(','));
+      expect(new Set(asked).size).toBe(60);
+
+      // The focus near the top of what is drawn draws the block before it.
+      await fireEvent(screen.getByTestId('guide-channel-82'), 'focus');
+      await flush();
+      expect(screen.getByTestId('guide-channel-61')).toBeTruthy();
     });
 
     it('closes after a few seconds without input, and with Back', async () => {

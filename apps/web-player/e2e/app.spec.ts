@@ -152,7 +152,8 @@ test('live TV guide shows what is on and plays a channel', async ({ page }) => {
   await expect(page.getByTestId('player-subtitle')).toContainText(title);
   await expectPlaying(page, 1);
 
-  // Guide over the playing channel (D-058): G or the Guide button; a click switches channel.
+  // Guide over the playing channel (D-058, D-252): G or the Guide button; a click on a channel opens its programme
+  // beside the list, a click on the live programme switches channel.
   const playing = (await page.getByTestId('player-title').textContent())!;
   await page.keyboard.press('g');
   const panel = page.getByRole('complementary', { name: 'Guide' });
@@ -161,9 +162,21 @@ test('live TV guide shows what is on and plays a channel', async ({ page }) => {
   await expect(panel).toBeHidden();
   await page.getByRole('button', { name: 'Guide', exact: true }).click();
   // The guide is the overlay shared with the TV app (D-209); a channel's name comes first in its label.
-  const other = panel.getByRole('button').filter({ hasNotText: playing }).first();
+  const other = panel
+    .getByTestId(/^guide-channel-/)
+    .filter({ hasNotText: playing })
+    .first();
   const otherName = (await other.getAttribute('aria-label'))!.split(', ')[0]!;
   await other.click();
+  const programme = page.getByTestId('guide-programme');
+  await expect(programme).toContainText(otherName);
+  await page.screenshot({ path: 'test-results/guide-overlay.png' });
+  // Escape goes back to the list first, then closes.
+  await page.keyboard.press('Escape');
+  await expect(programme).toBeHidden();
+  await expect(panel).toBeVisible();
+  await other.click();
+  await programme.getByRole('button', { name: /, Live$/ }).click();
   await expect(panel).toBeHidden();
   await expect(page.getByTestId('player-title')).toHaveText(otherName);
   await expectPlaying(page, 1);

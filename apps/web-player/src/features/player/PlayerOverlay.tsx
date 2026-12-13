@@ -87,6 +87,7 @@ export function PlayerOverlay({ target }: { target: PlayTarget }) {
   const [fullscreen, setFullscreen] = useState(false);
   const [idle, setIdle] = useState(false);
   const [panel, setPanel] = useState<'audio' | 'subtitles' | 'episodes' | 'guide' | null>(null);
+  const guideBack = useRef<(() => boolean) | null>(null);
   // "Skip ahead" options (30 s … 3 min) open under the button; the button or Escape closes them.
   const [skipOpen, setSkipOpen] = useState(false);
   const [nextDismissed, setNextDismissed] = useState(false);
@@ -451,6 +452,8 @@ export function PlayerOverlay({ target }: { target: PlayTarget }) {
             return true;
           case 'Escape':
             if (skipOpen) setSkipOpen(false);
+            // The channel overlay goes back from a channel's programme to the list first (DECISIONS.md#d-252).
+            else if (panel === 'guide' && guideBack.current?.()) return true;
             else if (panel) setPanel(null);
             else if (!document.fullscreenElement) close();
             return true;
@@ -736,9 +739,14 @@ export function PlayerOverlay({ target }: { target: PlayTarget }) {
           channelId={target.streamId}
           categoryId={target.categoryId ?? null}
           onClose={() => setPanel(null)}
+          backRef={guideBack}
           onSelect={(channel, programme) => {
             setPanel(null);
             if (channel.id !== target.streamId) uiStore.getState().replacePlayback(liveTarget(channel, programme?.title));
+          }}
+          onPlay={(next) => {
+            setPanel(null);
+            uiStore.getState().replacePlayback(next);
           }}
         />
       ) : null}
