@@ -317,6 +317,8 @@ Several profiles per account, each with its own progress, My List, settings and 
 
 Every time the app opens it asks "Who's watching?"; an account with a single profile opens it directly (D-151).
 
+Each profile shows a coloured square with its first letter, or a picture picked in the profile editor under **Picture**: a fox, panda, cat, frog, lion, owl, robot or dinosaur, made for kids. **No picture** goes back to the letter, and picking a colour does too. The picture shows on "Who's watching?", in the top bar and in the account menu, and is saved with the profile, so it syncs and is kept in backups like its colour (D-254).
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 ### Parental PIN

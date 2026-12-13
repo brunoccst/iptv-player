@@ -18,7 +18,7 @@ import type {
 import type { RegroupChange } from './api/apiClient';
 import type { AppContext } from './appContext';
 import { offlineAccess } from './playback/offlineAccess';
-import { AVATAR_COLORS, avatarColor } from './design/avatar';
+import { AVATAR_COLORS, AVATAR_PICTURES, avatarColor, avatarPicture } from './design/avatar';
 import { needsPinToManage, needsPinToOpen } from './stores/pinStore';
 import { t, tn } from './i18n/i18n';
 import { MAX_SEARCH_CHANNELS, MAX_SEARCH_PROGRAMMES } from './search/useSearchQuery';
@@ -227,13 +227,15 @@ export function createAppHooks({
       };
     },
 
-    /** A profile's name, colour and Kids flag; Save or Delete. `profile` null: a new one. */
+    /** A profile's name, colour, picture and Kids flag; Save or Delete. `profile` null: a new one. */
     useProfileEditor(profile: ProfileDto | null, onClose: () => void) {
       const busy = useSession((s) => s.busy);
       const error = useSession((s) => s.error);
       const [name, setName] = useState(profile?.name ?? '');
       const [isKids, setIsKids] = useState(profile?.isKids ?? false);
       const [color, setColor] = useState(profile ? avatarColor(profile) : AVATAR_COLORS[0]!);
+      // A picture's id, or null for the colour and initial (DECISIONS.md#d-254). Picking a colour clears the picture.
+      const [picture, setPicture] = useState<string | null>(profile ? (avatarPicture(profile)?.id ?? null) : null);
       const session = () => stores.session.getState();
       return {
         busy,
@@ -243,10 +245,16 @@ export function createAppHooks({
         isKids,
         setIsKids,
         color,
-        setColor,
+        setColor(option: string) {
+          setColor(option);
+          setPicture(null);
+        },
         colors: AVATAR_COLORS,
+        picture,
+        setPicture,
+        pictures: AVATAR_PICTURES,
         async save() {
-          const request = { name: name.trim(), isKids, avatarKey: color };
+          const request = { name: name.trim(), isKids, avatarKey: picture ?? color };
           const saved = profile ? await session().updateProfile(profile.id, request) : await session().createProfile(request);
           if (saved) onClose();
         },

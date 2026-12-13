@@ -159,6 +159,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-251](#d-251) | A broken build can still update itself (rescue window and screen) |
 | [D-252](#d-252) | Channel overlay in two levels: slim list, then the channel's programme |
 | [D-253](#d-253) | Channel overlay: OK plays, → programme, ← categories |
+| [D-254](#d-254) | Profile pictures: original art, kept in `avatarKey` |
 
 ## Merged and retired IDs
 
@@ -1656,3 +1657,11 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - ← on a channel opens the live categories to the left of the list (TV). Phones and the desktop open them with the category name above the list (☰). OK on a category shows its channels in the list with the focus on its first channel, or on the playing channel in its own category; the categories close. Before, the overlay only showed the playing channel's category.
 - ← on a programme or → on a category moves the focus back to the list, which closes them. Back (Escape on the desktop) closes the programme or the categories first, then the overlay.
 - The remote's ← and → only do this while a channel row has the focus (tracked by the rows' focus events), so the D-pad still moves between the panels.
+
+## D-254
+
+**Profile pictures: original art, kept in `avatarKey`** — 2026-12-13 (Ale: fun pictures for the kids' profiles)
+
+- Eight pictures (fox, panda, cat, frog, lion, owl, robot, dinosaur), drawn for this app as flat shapes on a 100×100 canvas: no licensed characters, no image files. They are data in `packages/shared/src/design/avatarPictures.ts`, drawn by `PictureArt` (react-native-svg on TV and phone, a plain `<svg>` on the desktop, like `Icon`) inside `ProfileAvatar`, which "Who's watching?", the top nav and the account menu share.
+- The picture's id is saved in the profile's `avatarKey`, where the chosen colour was, so sync, backups and the profile API need no change. An `avatarKey` that is a colour or unknown shows the colour and initial; with a picture, the colour falls back to the one from the profile's id. Picking a colour in the editor clears the picture; **No picture** keeps the colour.
+- The picture's own background fills the tile under its focus border, so tiles keep the size and corners of the coloured ones.
