@@ -367,6 +367,15 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
   const snapshot = createListSnapshot(options.dataStorage, options.snapshotSaveMs);
   /** The library database; null without one, or after it failed to open (the library then stays in memory). */
   let sqlLibrary = options.libraryDb ? createSqlLibrary(options.libraryDb, yieldToUi) : null;
+  /** How long database calls waited behind others, since the last line (DECISIONS.md#d-259). */
+  const logDbWaits = (when: string) => {
+    const waits = options.libraryDb?.waits?.();
+    if (waits?.calls)
+      appLog.info(
+        'library',
+        `database calls waiting ${when}: ${waits.calls} waited ${waits.totalMs} ms in total, longest ${waits.longestMs} ms`,
+      );
+  };
   const sqlLive = options.libraryDb && sqlLibrary ? createSqlLiveChannels(options.libraryDb, sqlLibrary, yieldToUi) : null;
   const catalogDb = options.libraryDb ? createSqlCatalogCache(options.libraryDb, () => now().getTime()) : null;
 
@@ -515,7 +524,7 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
                   appLog.info(
                     'library',
                     `${kind}: ${Array.isArray(source) ? `saved ${itemCount} items in ${s(time.items)}, ` : ''}read ${time.newNames} new names in ` +
-                      `${s(time.names)}, ` +
+                      `${s(time.names)} (finding ${s(time.namesFound)}, reading ${s(time.namesRead)}, marking seen ${s(time.namesSeen)}), ` +
                       (time.changedKeys === null
                         ? 'nothing to compare with, '
                         : `compared in ${s(time.compare)} (${time.changedKeys} changed title keys), `) +
@@ -554,7 +563,9 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
             failed(kind, error);
           }
         };
+        logDbWaits('before this update');
         await Promise.all([build('movie'), build('series')]);
+        logDbWaits('during this update');
         if (current()) void refreshLive(false);
         return;
       }

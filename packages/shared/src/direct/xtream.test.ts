@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeMaybeBase64 } from './base64Text';
 import { createXtreamClient, normalizeServerUrl, pageText, type ListPiece, type ListReader, type ListSave } from './xtream';
 import type { ApiError } from '../api/errors';
+import { appLog } from '../utils/logger';
 
 const credentials = { serverUrl: 'http://panel.test:8080/', username: 'u s', password: 'p&w' };
 
@@ -439,6 +440,12 @@ describe('lists read by native code (D-115)', () => {
     expect(new URL(saving.opened[0]!.url).searchParams.get('action')).toBe('get_series');
     expect(saving.opened[0]!.save).toEqual({ kind: 'series', table: 'lib7_r' });
     expect(saving.closed).toEqual([7]);
+    // Where the time went, when native code says (D-259).
+    const timed = nativeReader([{ kind: 'end', chars: 1, saved: 1, tmdb: 0, readMs: 900, parseMs: 40, writeMs: 60 }]);
+    await createXtreamClient(credentials, { listReader: timed.reader }).saveList('movie', 'lib7_r');
+    expect(appLog.entries().map((entry) => entry.message)).toContain(
+      'get_vod_streams: waiting for the provider 900 ms, parsing 40 ms, writing 60 ms',
+    );
     // Not an array, or nothing: nothing saved, as when JavaScript reads it.
     for (const text of ['{"1": {}}', '']) {
       const whole = nativeReader([{ kind: 'whole', text, chars: text.length }]);

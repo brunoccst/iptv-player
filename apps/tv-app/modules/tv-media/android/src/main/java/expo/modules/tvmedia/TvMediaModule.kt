@@ -94,6 +94,9 @@ class TvMediaModule : Module() {
       ListReader.next(id, promise)
     }
 
+    /** How long database calls waited behind others since the last ask, for the Log (DECISIONS.md#d-259). */
+    Function("dbWaits") { LibraryDb.takeWaits() }
+
     Function("closeList") { id: Int ->
       ListReader.close(id)
     }

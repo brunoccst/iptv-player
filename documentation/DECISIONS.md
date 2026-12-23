@@ -164,6 +164,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-256](#d-256) | Picture in picture: the native video view fills the small window |
 | [D-257](#d-257) | Favorite channels: one toggle for every app, removals sync |
 | [D-258](#d-258) | TV home screen row: next episode after a finished one |
+| [D-259](#d-259) | Load timings in the Log |
 | [D-261](#d-261) | New-seasons check after Home, one request at a time |
 
 ## Merged and retired IDs
@@ -1706,6 +1707,15 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - The Play Next row (D-147) now shows the same next-episode places as Home (D-245), through `continueSlots` and `nextEpisodeResolver`, as Android's "next" type without a position.
 - It reads only episode lists the device already has (`catalog.savedSeriesDetails`): building the row never asks the provider. A series without a saved list is left out until Home or its page has saved one and the progress changes again, or the app is opened again.
 - The row id adds the episode's id to profile, kind and finished item; three-part ids already on TVs still open a title in progress. Choosing a next episode plays what Home would offer now, from the start.
+
+## D-259
+
+**Load timings in the Log** — 2026-12-23 (the TV log could not tell the provider's time from the app's)
+
+- A saved list (TV, phone) logs the time waiting for the provider, parsing and writing, summed per batch in `ListReader.kt`, so it costs almost nothing.
+- The "read N new names" line splits into finding, reading and marking seen.
+- `LibraryDb.kt` counts calls that waited 10 ms or more for their thread; `dbWaits` hands them over and resets. Logged at the start of a library update (what happened before it) and after it. Waiting inside SQLite for its write lock is not counted.
+- Home logs once per opening when its first Top rated, Series or category row has titles.
 
 ## D-261
 

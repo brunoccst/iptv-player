@@ -21,6 +21,14 @@ export interface SqlDatabase {
   run(statements: { sql: string; rows?: SqlValue[][] }[]): Promise<void>;
   /** The rows of a query, each an array of its columns' values. */
   query(sql: string, params?: SqlValue[]): Promise<SqlValue[][]>;
+  /** How long calls waited behind others since the last ask (TV and phone, DECISIONS.md#d-259). */
+  waits?(): DbWaits | undefined;
+}
+
+export interface DbWaits {
+  calls: number;
+  totalMs: number;
+  longestMs: number;
 }
 
 export type LibraryKind = 'movie' | 'series';
@@ -605,6 +613,10 @@ export interface LibraryBuildTimings {
   /** Reading the names not seen before, and how many. */
   names: number;
   newNames: number;
+  /** Parts of `names` (DECISIONS.md#d-259): finding the new ones, reading and saving them, marking all as seen. */
+  namesFound: number;
+  namesRead: number;
+  namesSeen: number;
   /** Comparing with the last library, and how many compact keys changed (null: nothing to compare with, D-135). */
   compare: number;
   changedKeys: number | null;
@@ -991,6 +1003,9 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
         items: 0,
         names: 0,
         newNames: 0,
+        namesFound: 0,
+        namesRead: 0,
+        namesSeen: 0,
         compare: 0,
         changedKeys: null,
         grouping: 0,
@@ -1602,11 +1617,14 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
     progress: (fraction: number) => void,
   ) {
     await keepSameNames();
+    let part = Date.now();
     const today = Math.floor(Date.now() / 86_400_000);
     const names = (
       await db.query(`SELECT DISTINCT name FROM ${t}_r WHERE NOT EXISTS (SELECT 1 FROM ${NAMES} n WHERE n.name = ${t}_r.name)`)
     ).map((row) => String(row[0]));
     timings.newNames = names.length;
+    timings.namesFound = Date.now() - part;
+    part = Date.now();
     const sliceMs = options.sliceMs ?? 250;
     let rows: SqlValue[][] = [];
     let sliceStarted = Date.now();
@@ -1651,7 +1669,10 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
         sliceStarted = Date.now();
       }
     }
+    timings.namesRead = Date.now() - part;
+    part = Date.now();
     await markSeen(account, kind, `${t}_r`);
+    timings.namesSeen = Date.now() - part;
   }
 
   /**

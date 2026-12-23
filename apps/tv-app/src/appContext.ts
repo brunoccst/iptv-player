@@ -41,6 +41,7 @@ function deviceLanguages(): string[] {
 const libraryDb = createNativeSqlDatabase({
   run: (statements) => TvMedia.dbRun(statements),
   query: (sql, params) => TvMedia.dbQuery(sql, params),
+  waits: () => TvMedia.dbWaits?.(),
 });
 // Profiles, progress, My List, settings and the PIN in the same database (D-121); the sign-in stays in the Keystore.
 const { secure: secureStorage, data: dataStorage } = withUserDatabase({ secure: keystoreStorage, data: fileStorage }, libraryDb);
