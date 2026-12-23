@@ -20,7 +20,7 @@ import java.util.concurrent.Executors
  * - Settings for big updates (D-135): `synchronous = NORMAL` (safe with write-ahead logging: a power cut can lose the
  *   last commit, never the database), a larger page cache, and helper threads for SQLite's sorts (indexes, ORDER BY,
  *   GROUP BY), one per core, where the device's SQLite has them.
- * - A movie or series list is saved by its reader's thread ([saveItems], D-135), never through JavaScript.
+ * - A movie or series list is saved by a thread of its own ([saveItems], D-135, D-264), never through JavaScript.
  * - Characters outside the BMP (emoji) are written as JSON escapes both ways: Expo hands text across as modified
  *   UTF-8, which would garble them (see [JsonArraySplitter]).
  */
@@ -30,6 +30,8 @@ internal object LibraryDb {
   private const val CACHE_KB = 16 * 1024
   private const val READERS = 2
   private const val READ_ROWS = 2000
+  /** Rows of one INSERT (SQLite before 3.8.8 takes no more than 500). */
+  private const val VALUES_ROWS = 500
   private val writer = Executors.newSingleThreadExecutor { Thread(it, "library-db-write") }
   /** Two readers: Android's pool gives each thread its own connection with write-ahead logging (D-242). */
   private val reader = Executors.newFixedThreadPool(READERS) { Thread(it, "library-db-read") }
@@ -96,7 +98,7 @@ internal object LibraryDb {
 
   /**
    * Saves movie or series entries into a library items table (`sqlLibrary.ts`, `_r`) in one transaction, on the
-   * calling thread: the list's reader (D-135). Throws when the database fails; the list then ends with an error.
+   * calling thread: the list's saver (D-264). Throws when the database fails; the list then ends with an error.
    */
   fun saveItems(context: Context, table: String, entries: List<SavedEntry>, rowIds: List<Long>? = null) {
     if (entries.isEmpty()) return
@@ -132,11 +134,21 @@ internal object LibraryDb {
     }
   }
 
-  /** Which row of the last library (second) each unchanged entry, by its place in the new list, is (D-262). */
+  /**
+   * Which row of the last library (second) each unchanged entry, by its place in the new list, is (D-262). Many rows
+   * per statement: nearly every entry of a list is one, and a call into SQLite for each took seconds (D-264).
+   */
   fun savePairs(context: Context, table: String, pairs: List<Pair<Long, Long>>) {
-    insertLongs(context, "INSERT INTO $table (rid, oid) VALUES (?, ?)", pairs.size) { insert, index ->
-      insert.bindLong(1, pairs[index].first)
-      insert.bindLong(2, pairs[index].second)
+    if (pairs.isEmpty()) return
+    val database = open(context)
+    database.beginTransactionNonExclusive()
+    try {
+      for (rows in pairs.chunked(VALUES_ROWS)) {
+        database.execSQL("INSERT INTO $table (rid, oid) VALUES " + rows.joinToString(",") { "(${it.first},${it.second})" })
+      }
+      database.setTransactionSuccessful()
+    } finally {
+      database.endTransaction()
     }
   }
 

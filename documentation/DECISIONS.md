@@ -168,6 +168,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-260](#d-260) | Home stays fast after a library update |
 | [D-261](#d-261) | New-seasons check after Home, one request at a time |
 | [D-262](#d-262) | Only changed titles are saved on TV and phone |
+| [D-264](#d-264) | Each list is downloaded and saved on two threads on TV and phone |
 
 ## Merged and retired IDs
 
@@ -1745,3 +1746,14 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Removed rows are noted only when the list ended properly. A failed or cut-off download drops its tables; the library stays.
 - Pairs made against a library whose titles changed meanwhile are refused (`library.ver`, D-260).
 - The Kotlin side has no unit test; `10-refresh.yaml` runs it on the emulator. The desktop app still saves whole lists.
+
+## D-264
+
+**Each list is downloaded and saved on two threads (TV, phone)** — 2026-12-23 (TV log, build 267: movies took 61 s, of which the provider was 2 s)
+
+- One thread per list reads the reply and cuts it into batches; a second (`SecondThread.kt`) parses, compares and writes them, in order. At most two batches wait, so memory stays small. The saved library is read by the second thread while the download starts.
+- An error on either thread fails the list, and both wait for the other to stop: only a list that ended properly and was saved whole gets its "end", and only then are gone entries noted (D-262).
+- Both threads run at background priority, so the remote stays smooth.
+- Each entry is hashed once, for comparing and for the list's fingerprint (now "n2:", so the first refresh after the update compares once).
+- The pairs of unchanged entries (`_x`) are still written, many per statement. Keeping them in memory needs another round trip to native code and changes to the grouping queries; not done.
+- The Log times splitting, waiting for the saver, reading the saved list and hashing. The two threads' times overlap.
