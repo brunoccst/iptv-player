@@ -13,6 +13,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import {
   catchupMode,
   catchupTarget,
@@ -226,7 +227,7 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
 
   // Scroll so the playing channel is in the middle once the list is drawn (issue #339): its place is its index times
   // the row height, measured from the top of the whole category (the rows not drawn are kept as space).
-  const scrollViewRef = useRef<ScrollView | null>(null);
+  const scrollViewRef = useRef<ScrollViewInstance | null>(null);
   const [viewHeight, setViewHeight] = useState(0);
   const scrolled = useRef(false);
   useEffect(() => {
@@ -397,7 +398,7 @@ function ChannelRow({
   onOpen(): void;
 }) {
   const [focused, setFocused] = useState(false);
-  const self = useRef<ReactNative.View>(null);
+  const self = useRef<ReactNative.ViewInstance>(null);
   // Desktop: the preferred row has the focus first, so the keyboard starts there (TV: hasTVPreferredFocus).
   useEffect(() => {
     if (preferred && Platform.OS === 'web') (self.current as unknown as HTMLElement | null)?.focus?.({ preventScroll: true } as never);
@@ -493,7 +494,7 @@ function CategoryPanel({
   onFocus(): void;
   onChoose(id: string): void;
 }) {
-  const scrollViewRef = useRef<ScrollView | null>(null);
+  const scrollViewRef = useRef<ScrollViewInstance | null>(null);
   const [viewHeight, setViewHeight] = useState(0);
   const index = categories.findIndex((c) => c.id === current);
   useEffect(() => {
@@ -551,7 +552,7 @@ function CategoryRow({
   onPress(): void;
 }) {
   const [focused, setFocused] = useState(false);
-  const self = useRef<ReactNative.View>(null);
+  const self = useRef<ReactNative.ViewInstance>(null);
   useEffect(() => {
     if (current && Platform.OS === 'web') (self.current as unknown as HTMLElement | null)?.focus?.({ preventScroll: true } as never);
     // Only when the categories open.
@@ -638,7 +639,7 @@ function ProgrammePanel({
   const shownDetail = selected ?? current;
 
   // Open at what is on now: its place is the sum of the fixed heights above it.
-  const scrollViewRef = useRef<ScrollView | null>(null);
+  const scrollViewRef = useRef<ScrollViewInstance | null>(null);
   const [viewHeight, setViewHeight] = useState(0);
   const scrolled = useRef(false);
   useEffect(() => {

@@ -1,6 +1,16 @@
 import { forwardRef, useEffect, useMemo, useRef, type ComponentProps } from 'react';
 import { mergeRefs, usePageFocusable } from './pageFocus';
-import { Animated, Platform, Pressable, type View } from 'react-native';
+import { Animated, Platform, Pressable } from 'react-native';
+import type { ViewInstance } from 'react-native';
+
+/** What `nextFocusUp` and friends point to: a neighbour's view. */
+export type FocusDestination = ViewInstance | number | null;
+
+/**
+ * React Native's strict types (0.87+) say these props take a node number; React Native still resolves a view to its
+ * number (`tagForComponentOrHandle`), so a view is passed as it is.
+ */
+export const nextFocus = (to: FocusDestination | undefined) => to as number | undefined;
 
 /**
  * D-pad focus look, shared by all focusable items: instead of a hard white box, the focused item grows smoothly
@@ -32,12 +42,12 @@ const AnimatedPressableBase = Animated.createAnimatedComponent(Pressable);
  * component sends it again on re-renders, and on a phone that pulled focus away from the search field when the
  * keyboard opened (the Home hero's Play button re-rendered for the smaller screen).
  */
-export const AnimatedPressable = forwardRef<View, ComponentProps<typeof AnimatedPressableBase>>(function AnimatedPressable(
+export const AnimatedPressable = forwardRef<ViewInstance, ComponentProps<typeof AnimatedPressableBase>>(function AnimatedPressable(
   { hasTVPreferredFocus, ...props },
   ref,
 ) {
   const page = usePageFocusable(!!hasTVPreferredFocus);
-  const merged = useMemo(() => mergeRefs<View>(ref, page.ref), [ref, page.ref]);
+  const merged = useMemo(() => mergeRefs<ViewInstance>(ref, page.ref), [ref, page.ref]);
   return <AnimatedPressableBase ref={merged} {...props} hasTVPreferredFocus={Platform.isTV ? page.preferred : undefined} />;
 });
 

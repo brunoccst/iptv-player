@@ -292,7 +292,7 @@ describe('phone-to-TV pairing (D-060)', () => {
     it('phones with a paired TV get its log on the Log page and share it (D-039)', async () => {
       setupApp();
       jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false);
-      const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+      const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
       const key = PAIRING_KEY;
       const tv: PairedTv = { tvId: 't', tvName: 'Living room TV', phoneId: 'p1', key, port: 38127, host: '192.168.1.20', pairedAt: 'x' };
       globalThis.fetch = (async (_url: string, init?: RequestInit) => {

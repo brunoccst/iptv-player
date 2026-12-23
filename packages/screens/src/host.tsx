@@ -1,5 +1,5 @@
+import type { ViewInstance } from 'react-native';
 import { createContext, useContext, type ReactNode } from 'react';
-import type { View } from 'react-native';
 import type {
   AppContext,
   AppHooks,
@@ -206,7 +206,7 @@ export interface ScreenHost {
   /** TV: the remote's keys while the screen is shown, as down/up pairs (D-028). None on the desktop. */
   useRemote?(handler: (event: RemoteEvent) => void): void;
   /** TV: where Up from the top of a page goes, the current page's link in the top nav. */
-  useNavFocusTarget?(): View | undefined;
+  useNavFocusTarget?(): ViewInstance | undefined;
   /** Desktop: a reminder is about to be set; asks once to show system notifications while the window is away (issue #239). */
   allowReminders?(): void;
   /** A title's details (D-069): how they close and the buttons only this app has. */

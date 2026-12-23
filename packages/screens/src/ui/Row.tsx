@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { colors, radius, useSizes } from './theme';
 import { Icon } from './Icon';
 import { focus } from './focus';
@@ -135,7 +136,7 @@ export function Row<T>({ title, items, keyOf, render, empty, testID, onTitlePres
               ListFooterComponent={
                 more ? (
                   <MoreCard title={title} landscape={more.landscape} onPress={more.onPress} testID={testID && `${testID}-more`} />
-                ) : null
+                ) : undefined
               }
             />
           </RowReveal.Provider>
@@ -190,7 +191,7 @@ function MoreCard({ title, landscape, onPress, testID }: { title: string; landsc
   const [focused, setFocused] = useState(false);
   const rowFocus = useRowFocus();
   const rowReveal = useRowReveal();
-  const self = useRef<View>(null);
+  const self = useRef<ViewInstance>(null);
   const { cardWidth } = useSizes();
   return (
     <Pressable

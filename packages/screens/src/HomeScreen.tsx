@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Image, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import {
   DEFAULT_LIBRARY_SORT,
   episodeTarget,
@@ -58,7 +59,7 @@ export function HomeScreen({ banner, overlay }: { banner?: ReactNode; overlay?: 
   const seriesCategories = hooks.useCatalog((s) => s.categories.series?.data ?? NO_CATEGORIES);
   const { rowGap } = useSizes();
   const { height: screenHeight } = useWindowDimensions();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const [shownRows, setShownRows] = useState(FIRST_ROWS);
   // The row below the focused one always exists, so the D-pad can move down into it.
   const showThrough = (index: number) => setShownRows((count) => Math.max(count, index + 1 + ROWS_AHEAD));

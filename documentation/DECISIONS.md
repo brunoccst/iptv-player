@@ -237,7 +237,7 @@ Why: the product name is undecided, so renaming is a one-line change; a committe
 
 **Frontend toolchain versions** — 2026-09-23
 
-- React `19.2.3` pinned exactly in every app, so npm hoists one React copy (two copies break hooks). Expo SDK 57 requires it.
+- React `19.3.0` pinned exactly in every app, so npm hoists one React copy (two copies break hooks). Expo SDK 58 requires it (D-241).
 - TypeScript `~5.9.3` everywhere: Expo and editor tooling rely on the 5.x compiler API.
 - Vite 8 with `@vitejs/plugin-react` 6; Vitest 5 for `packages/shared` and the web player.
 
@@ -245,7 +245,7 @@ Why: the product name is undecided, so renaming is a one-line change; a committe
 
 **TV app: Expo + react-native-tvos** — 2026-09-23
 
-- Expo SDK 57 with `react-native` aliased to `react-native-tvos@0.86.3-0` (the fork's minor must match the SDK's React Native minor). `@react-native-tvos/config-tv` with `isTV: true` adds the Android TV manifest. Platform: Android only.
+- Expo SDK 58 (D-241) with `react-native` aliased to `react-native-tvos@0.88.2-0` (the fork's minor must match the SDK's React Native minor). `@react-native-tvos/config-tv` with `isTV: true` adds the Android TV manifest. Platform: Android only.
 - The root `package.json` `overrides.react-native` forces the fork everywhere; `expo.install.exclude: ["react-native"]` stops `expo install` from undoing the alias.
 - `.npmrc` `legacy-peer-deps=true`: the fork's pre-release versions never satisfy peer ranges like `react-native >=0.78`, so peers npm used to add (`@testing-library/dom`, `@react-native/jest-preset`, `test-renderer`) are explicit devDependencies.
 
@@ -1540,10 +1540,12 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 
 ## D-241
 
-**npm overrides for deprecated build packages** — 2026-10-31 (issue #215)
+**npm overrides for deprecated build packages; Expo 58 and Jest 30** — 2026-10-31, updated 2026-12-23 (issue #215)
 
-- `npm install` warned about seven deprecated packages pulled in by tools, none of them in the apps. The root `package.json` `overrides` now give each its supported version where the tool that wants it works with it: `@react-native-tvos/config-tv` → glob 13 (it calls `globSync`), uuid 11 for `xcode` (it calls `v4`; a flat override, since npm drops a nested one for it), `test-exclude` 8 (glob 13), and jsdom 28 under `jest-environment-jsdom` (drops abab, domexception and whatwg-encoding).
-- Jest 29 (from jest-expo 57) keeps glob 7 and its inflight: `jest-config`, `jest-runtime` and `@jest/reporters` call `glob.default.sync`, which glob 9+ has not, so an override would break test runs. They go with Jest 30, when Expo 58 comes in (issue #215).
+- `npm install` warned about deprecated packages pulled in by tools, none of them in the apps. The root `package.json` `overrides` give each its supported version where the tool that wants it works with it: `@react-native-tvos/config-tv` → glob 13 (it calls `globSync`), uuid 11 for `xcode` (it calls `v4`; a flat override, since npm drops a nested one for it), `test-exclude` 8 (glob 13), and jsdom 30 under `jest-environment-jsdom` (the same copy the Vitest tests use; drops whatwg-encoding).
+- Expo 58 (React Native 0.88, React 19.3) brought Jest 30, so Jest 29's glob 7 and inflight are gone. One notice remains: the newest glob 13 is itself marked deprecated on npm.
+- Expo 58 made `File.write` async. The TV app uses `writeSync`: a value must be on disk when `setItem` returns, and a backup before it is reported as saved.
+- React Native 0.87 made its stricter TypeScript types the default. The code uses them (`ViewInstance`, `ScrollViewInstance`, `TextInputInstance`): the older types lack react-native-tvos's own additions, such as `TVFocusGuideView`. The strict ones type `nextFocusUp` as a number, while React Native also takes a view, so views go through `nextFocus()` (`packages/screens/src/ui/focus.tsx`).
 
 ## D-242
 

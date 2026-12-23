@@ -18,7 +18,7 @@ export const backupFiles: ScreenHost['backup'] = {
   async save(name, text) {
     try {
       const folder = await Directory.pickDirectoryAsync();
-      folder.createFile(name, 'application/octet-stream').write(text);
+      folder.createFile(name, 'application/octet-stream').writeSync(text);
       return t('Saved {name}. Keep it private; the password is needed to restore it.', { name });
     } catch (error) {
       if (cancelled(error)) return null;

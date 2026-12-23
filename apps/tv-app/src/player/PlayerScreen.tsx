@@ -12,6 +12,7 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import {
   appLog,
   describeProbe,
@@ -982,7 +983,7 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
                 {...timelinePan.panHandlers}
                 onLayout={(event) => {
                   timelineWidth.current = event.nativeEvent.layout.width;
-                  event.currentTarget.measure((_x, _y, _w, _h, pageX) => (timelineLeft.current = pageX));
+                  (event.currentTarget as ViewInstance).measure((_x, _y, _w, _h, pageX) => (timelineLeft.current = pageX));
                 }}
               >
                 <TimelineRail
