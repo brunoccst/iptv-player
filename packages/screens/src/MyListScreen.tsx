@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { t, watchlistCard } from '@iptv/shared';
-import { useScreenHost } from './host';
+import { useScreenHost, useTakesFocus } from './host';
 import { TitleCard } from './TitleCard';
 import { FocusRow } from './ui/FocusRow';
 import { colors, useSizes } from './ui/theme';
@@ -24,6 +25,13 @@ export function MyListScreen() {
   const { columns, itemWidth } = useGridColumns();
   const sizes = useSizes();
   const list = items.data ?? [];
+  const keys = list.map((item) => `${item.section}-${item.masterId}`);
+  // Opened from the top nav, the focus stays there, until the first title shown is removed: the new first card then
+  // takes the focus, which would otherwise be lost with it (DECISIONS.md#d-271).
+  const takesFocus = useTakesFocus();
+  const [opened, setOpened] = useState<string>();
+  if (opened === undefined && keys[0] !== undefined) setOpened(keys[0]);
+  const openedRemoved = opened !== undefined && !keys.includes(opened);
   const rows = Array.from({ length: Math.ceil(list.length / columns) }, (_, i) => list.slice(i * columns, (i + 1) * columns));
   return (
     <Page testID="mylist-screen">
@@ -46,7 +54,7 @@ export function MyListScreen() {
                 section={item.section}
                 item={watchlistCard(item)}
                 width={itemWidth}
-                hasTVPreferredFocus={index === 0 && column === 0}
+                hasTVPreferredFocus={(takesFocus || openedRemoved) && index === 0 && column === 0}
               />
             ))}
           </FocusRow>

@@ -20,7 +20,7 @@ import {
   type ProgressDto,
 } from '@iptv/shared';
 import { TitleMenu } from './CardMenu';
-import { useScreenHost } from './host';
+import { useScreenHost, useTakesFocus } from './host';
 import { TitleCard } from './TitleCard';
 import { FocusButton } from './ui/FocusButton';
 import { FocusRow, RowFocus } from './ui/FocusRow';
@@ -389,6 +389,7 @@ function LibraryLoading() {
 function Hero({ candidates, onFocus }: { candidates: MasterCard[]; onFocus?(): void }) {
   const { hooks, openDetails, play: playTarget } = useScreenHost();
   const { featured, meta, play, backdrop } = hooks.useHeroTitle(candidates);
+  const takesFocus = useTakesFocus();
   const { width, height } = useWindowDimensions();
   const sizes = useSizes();
   const navH = useNavHeight();
@@ -428,7 +429,7 @@ function Hero({ candidates, onFocus }: { candidates: MasterCard[]; onFocus?(): v
             label={t('Play')}
             icon="play"
             variant="primary"
-            hasTVPreferredFocus
+            hasTVPreferredFocus={takesFocus}
             testID="hero-play"
             onFocus={onFocus}
             disabled={!play}

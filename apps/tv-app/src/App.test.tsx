@@ -309,6 +309,51 @@ describe('App (TV)', () => {
     expect(screen.getByText('Add movies and series with the + button on their details to watch them later.')).toBeTruthy();
   });
 
+  it('My List leaves the focus on the nav when it opens; a removed first card hands it on (D-271)', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    const saved = (masterId: string, title: string) => ({
+      section: 'movies',
+      masterId,
+      title,
+      year: 2020,
+      posterUrl: null,
+      addedAt: '2026-09-25T00:00:00Z',
+    });
+    const backend = setupApp();
+    stubLibrary(backend);
+    backend.on('GET', '/api/profiles/p1/watchlist', { body: [saved('m1', 'Big Test Movie'), saved('m2', 'Other Movie')] });
+    await render(<App />);
+    await flush();
+    await act(async () => void (await stores.watchlist.getState().load('p1', { force: true })));
+    await act(async () => navStore.getState().goSection('mylist', true));
+    await flush();
+    const card = (title: string) => within(screen.getByTestId('mylist-screen')).getByLabelText(title);
+    expect(card('Big Test Movie').props.hasTVPreferredFocus).toBe(false);
+
+    await act(async () =>
+      stores.watchlist.setState({ items: { status: 'success', data: [saved('m2', 'Other Movie')], error: null } } as never),
+    );
+    await flush();
+    expect(card('Other Movie').props.hasTVPreferredFocus).toBe(true);
+    jest.restoreAllMocks();
+  });
+
+  it('Home takes the focus on start, not when picked in the top bar (D-271)', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    const backend = setupApp();
+    stubLibrary(backend);
+    await render(<App />);
+    await flush();
+    expect((await screen.findByTestId('hero-play')).props.hasTVPreferredFocus).toBe(true);
+
+    await act(async () => navStore.getState().goSection('mylist', true));
+    await flush();
+    await act(async () => navStore.getState().goSection('home', true));
+    await flush();
+    expect((await screen.findByTestId('hero-play')).props.hasTVPreferredFocus).toBe(false);
+    jest.restoreAllMocks();
+  });
+
   it('details: the eye button marks the movie as watched and back (D-081)', async () => {
     const backend = setupApp();
     stubLibrary(backend);

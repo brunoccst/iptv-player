@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **Home, My List and My Downloads leave the focus on the top bar** (2026-12-23, D-271): on the TV, picking them there no longer jumps to the first button or cover; press ↓ to go in. Starting the app still lands on Play.
 - **Buttons stay inside their box** (2026-12-23, D-274): a box with little text, such as **Back up data** on a Chromecast, had its Cancel button hanging below it, and a long button label was cut off.
 - **Long seasons open at once** (2026-12-23, D-273): a season with hundreds of episodes is drawn a part at a time, on the series page and in the player's episode list. The player's list starts at the episode playing.
 - **A series opens one version at a time** (2026-12-23, D-272): a series with many versions, such as One Piece, no longer freezes the app when opened. It loads the version and season you are watching; pick another version and it loads then, with its own episodes. Progress from the other versions still counts, and Next stays in the version playing.

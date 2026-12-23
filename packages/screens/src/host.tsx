@@ -1,5 +1,5 @@
 import type { ViewInstance } from 'react-native';
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode, useState } from 'react';
 import type {
   AppContext,
   AppHooks,
@@ -276,6 +276,16 @@ export const ScreenHostProvider = HostContext.Provider;
 /** The host's held-key view, if the app has one; works without a host, for `TvLines` on its own. */
 export function useHeldKeyView() {
   return (useContext(HostContext) ?? appHost)?.heldKeyView;
+}
+
+/**
+ * TV: whether a page's first button or card may ask for the focus. False when the page was opened from the top nav,
+ * which keeps it (DECISIONS.md#d-271). Read once, when the page appears: a later change must not move the focus.
+ */
+export function useTakesFocus(): boolean {
+  const host = useScreenHost();
+  const [takes] = useState(() => !host.openedFromNav?.());
+  return takes;
 }
 
 export function useScreenHost(): ScreenHost {
