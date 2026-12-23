@@ -197,7 +197,6 @@ grid_hold() {
   sleep 1
   FAKE_PANEL_STRESS=2000 "$HERE/../../../scripts/start-e2e-stack.sh"
   run_flow 11-grid-hold
-  echo "SHOT-BEGIN"; adb exec-out screencap -p | base64 -w 200; echo "SHOT-END"
   adb logcat -c
   held_key_check || return 1
   local round
