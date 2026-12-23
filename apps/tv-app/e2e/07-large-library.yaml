@@ -45,6 +45,15 @@ appId: ${APP_ID}
 - takeScreenshot: 72-movies
 # Down through the first page (17 lines of 6) into the second: it loads as the end nears, only the lines near the
 # focus stay mounted, and the remote keeps moving (D-094).
+# From the nav down to the first card (D-271).
+- repeat:
+    while:
+      notVisible:
+        id: "card-Stress Movie.*"
+        focused: true
+    times: 8
+    commands:
+      - pressKey: Remote Dpad Down
 - repeat:
     times: 24
     commands:

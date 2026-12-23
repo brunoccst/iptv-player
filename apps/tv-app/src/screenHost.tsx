@@ -162,6 +162,7 @@ const host: ScreenHost = {
   useSearch: () => ({ text: useNav((s) => s.search), submits: useNav((s) => s.searchSubmits) }),
   useCategory: () => useNav((s) => s.categoryId),
   setCategory: (categoryId) => navStore.getState().setCategory(categoryId),
+  openedFromNav: () => navStore.getState().openedFromNav,
   useRemote,
   heldKeyView: HeldKeyView,
   useNavFocusTarget,
