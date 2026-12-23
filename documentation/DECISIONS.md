@@ -164,6 +164,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-256](#d-256) | Picture in picture: the native video view fills the small window |
 | [D-257](#d-257) | Favorite channels: one toggle for every app, removals sync |
 | [D-258](#d-258) | TV home screen row: next episode after a finished one |
+| [D-261](#d-261) | New-seasons check after Home, one request at a time |
 
 ## Merged and retired IDs
 
@@ -1705,3 +1706,11 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - The Play Next row (D-147) now shows the same next-episode places as Home (D-245), through `continueSlots` and `nextEpisodeResolver`, as Android's "next" type without a position.
 - It reads only episode lists the device already has (`catalog.savedSeriesDetails`): building the row never asks the provider. A series without a saved list is left out until Home or its page has saved one and the progress changes again, or the app is opened again.
 - The row id adds the episode's id to profile, kind and finished item; three-part ids already on TVs still open a title in progress. Choosing a next episode plays what Home would offer now, from the start.
+
+## D-261
+
+**The new-seasons check waits for Home and asks one series at a time** — 2026-12-23 (TV log: 45 series requests in 4 s on opening Home, 3 refused with HTTP 503)
+
+- At least 40 of them came from the check of D-234, which started when the profile opened and asked for a series' versions three at a time.
+- It now starts when the first library list answers (`homeGate.ts`), at most 20 seconds after it was due, since the app may open on a screen that lists nothing. A profile change or a reload waits for the new rows.
+- One request at a time for this check only. Details pages and the player keep three (D-066), and Continue watching still reads its lists at once (D-245).

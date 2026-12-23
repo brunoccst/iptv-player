@@ -48,12 +48,13 @@ const PARALLEL_REQUESTS = 3;
 
 /**
  * Loads the episode lists of these versions (best first). A version that fails to load is left out; only when all
- * fail does this fail, with the first version's error.
+ * fail does this fail, with the first version's error. `parallel` is how many are asked for at once.
  */
 export async function loadSeriesVersions(
   api: Pick<ApiClient, 'catalog'>,
   versions: { seriesId: string; label: string }[],
   signal?: AbortSignal,
+  parallel = PARALLEL_REQUESTS,
 ): Promise<SeriesVersion[]> {
   const results: (SeriesVersion | { error: unknown })[] = new Array(versions.length);
   let nextIndex = 0;
@@ -68,7 +69,7 @@ export async function loadSeriesVersions(
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(PARALLEL_REQUESTS, versions.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(parallel, versions.length) }, worker));
   const loaded = results.filter((result): result is SeriesVersion => 'details' in result);
   if (loaded.length === 0 && results.length > 0) throw (results[0] as { error: unknown }).error;
   return loaded;
