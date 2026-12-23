@@ -26,7 +26,7 @@ interface QuickDrawerProps {
   subtitlesOff(): void;
   variants: VariantInfo[];
   currentStreamId: string;
-  /** All versions' episodes (D-066). */
+  /** The playing version's episodes (D-271). */
   series: MergedSeries | null;
   onVariant(variant: VariantInfo): void;
   onEpisode(episode: MergedEpisode): void;
@@ -65,7 +65,7 @@ export function QuickDrawer({
   const phone = !Platform.isTV;
   const web = Platform.OS === 'web';
 
-  // The episode playing; it may play from another version than the merged list's default one (D-066).
+  // The episode playing; it may be another copy than the list's default one.
   const isCurrent = (episode: MergedEpisode) =>
     episode.id === currentStreamId || episode.versions.some((version) => version.episode.id === currentStreamId);
   // One season at a time, the one playing first, like the details page and the desktop player.

@@ -29,7 +29,7 @@ import { profileLanguages } from './stores/profilePrefsStore';
 import { selectActiveProfile } from './stores/sessionStore';
 import { chooseVersion, startingVariant } from './playback/playbackChoices';
 import { LOW_SOURCES } from './direct/normalizer/tags';
-import { loadSeriesVersions, mergeSeriesVersions, playerSeriesVersions, seriesVersionsOf } from './playback/seriesVersions';
+import { listSeriesVersion, masterProgress, openSeriesVersion } from './playback/seriesVersions';
 import { nextEpisode, previousEpisode } from './playback/rules';
 import { episodeTarget, movieTarget, progressDetails, progressTarget, type PlayTarget } from './playback/targets';
 import {
@@ -160,14 +160,7 @@ export function createAppHooks({
 
   /** Latest progress for any version of this title (or series), for "Resume". */
   const useMasterProgress = (master: MasterDetails, kind: 'movie' | 'episode'): ProgressDto | null =>
-    useProgress(
-      (s) =>
-        (s.items.data ?? []).find(
-          (p) =>
-            p.kind === kind &&
-            (p.masterId === master.id || master.variants.some((v) => v.streamId === (kind === 'movie' ? p.itemId : p.seriesId))),
-        ) ?? null,
-    );
+    useProgress((s) => masterProgress(s.items.data ?? [], master, kind));
 
   /** The active profile's recently watched channels, newest first (issue #122, D-129). */
   const useRecentChannels = (limit = MAX_RECENT_CHANNELS): RecentChannel[] => {
@@ -314,35 +307,40 @@ export function createAppHooks({
     },
 
     /**
-     * A series' details page: all versions' episode lists merged into one (D-066), resume, and whether every episode was
+     * A series' details page: the episode list of one version (D-271), resume, and whether every episode of it was
      * watched (noted for the cover's tag, D-081). `play` resumes, or starts the first episode.
      */
     useSeriesDetails(master: MasterDetails) {
-      const variant = useLibrary((s) => selectVariant(s, master));
-      const versions = useAsync(variant ? `series-versions:${master.variants.map((v) => v.streamId).join(',')}` : null, () =>
-        loadSeriesVersions(api, seriesVersionsOf(master)),
-      );
-      const merged = useMemo(
-        () => (versions.data ? mergeSeriesVersions(versions.data, variant?.streamId) : null),
-        [versions.data, variant],
-      );
       const resume = useMasterProgress(master, 'episode');
+      const variant = useLibrary((s) => openSeriesVersion(s, master, resume));
+      // Which version was being watched is only known once progress has loaded; a picked one needs no wait.
+      const picked = useLibrary((s) => !!s.selectedVariants[master.id]);
+      const ready = useProgress((s) => picked || !!s.items.data || s.items.status !== 'loading');
+      const loaded = useAsync(ready && variant ? `series:${variant.streamId}` : null, async (signal) => ({
+        seriesId: variant!.streamId,
+        details: await api.catalog.seriesDetails(variant!.streamId, signal),
+      }));
+      const list = useMemo(() => {
+        if (!loaded.data) return null;
+        const label = master.variants.find((v) => v.streamId === loaded.data!.seriesId)?.label ?? '';
+        return listSeriesVersion({ ...loaded.data, label }, master.id);
+      }, [loaded.data, master]);
       // Only once the progress list has loaded, so a slow start never clears the note.
       const progressLoaded = useProgress((s) => s.items.status === 'success');
-      const allWatched = useProgress((s) => !!merged && allEpisodesWatched(s, merged));
+      const allWatched = useProgress((s) => !!list && allEpisodesWatched(s, list));
       useEffect(() => {
-        if (merged && progressLoaded)
+        if (list && progressLoaded)
           void noteSeriesWatched(stores.profilePrefs, stores.progress.getState().profileId, master.id, allWatched);
-      }, [merged, progressLoaded, allWatched, master.id]);
+      }, [list, progressLoaded, allWatched, master.id]);
       // In progress, else the next episode not watched yet (issue #133), else the first.
       const progressItems = useProgress((s) => s.items);
-      const start = useMemo(() => seriesStart({ items: progressItems }, merged, resume), [progressItems, merged, resume]);
+      const start = useMemo(() => seriesStart({ items: progressItems }, list, resume), [progressItems, list, resume]);
       return {
         variant,
-        series: { ...versions, data: merged },
+        series: { data: list, error: loaded.error, loading: !list && !loaded.error && !!variant },
         resume,
         allWatched,
-        backdrop: merged?.backdropUrls[0] ?? master.posterUrl,
+        backdrop: list?.backdropUrls[0] ?? master.posterUrl,
         playLabel: seriesStartLabel(start),
         /** The season the episode list opens on: the one Play starts. */
         startSeason: start ? (start.kind === 'resume' ? start.progress.seasonNumber : start.episode.seasonNumber) : null,
@@ -494,23 +492,22 @@ export function createAppHooks({
     },
 
     /**
-     * What the player knows about the playing title: for an episode, the episode lists of all versions of the series,
-     * merged (D-066), so next-up and the episodes drawer run across versions; for a movie, its versions for the
-     * selector. `revision`: loads again after a library update.
+     * What the player knows about the playing title: for an episode, the episode list of the playing version (D-271),
+     * so next-up and the episodes drawer stay in it; for a movie, its versions for the selector. `revision`: loads again
+     * after a library update.
      */
     usePlayerTitle(target: PlayTarget, revision = 0) {
-      const seriesMaster = useLibrary((s) => (target.masterId ? s.details[`series|${target.masterId}`] : undefined));
       useEffect(() => {
-        if (target.kind === 'episode' && target.masterId) void stores.library.getState().loadDetails('series', target.masterId);
         if (target.kind === 'movie' && target.masterId) void stores.library.getState().loadDetails('movies', target.masterId);
       }, [target.kind, target.masterId, revision]);
-      const seriesVersions = playerSeriesVersions(target, seriesMaster);
-      const loadedVersions = useAsync(seriesVersions ? `series-versions:${seriesVersions.map((v) => v.seriesId).join(',')}` : null, () =>
-        loadSeriesVersions(api, seriesVersions!),
-      );
+      const seriesId = target.kind === 'episode' ? target.seriesId : null;
+      const loaded = useAsync(seriesId ? `series:${seriesId}` : null, async (signal) => ({
+        seriesId: seriesId!,
+        details: await api.catalog.seriesDetails(seriesId!, signal),
+      }));
       const series = useMemo(
-        () => (loadedVersions.data ? mergeSeriesVersions(loadedVersions.data, target.seriesId) : null),
-        [loadedVersions.data, target.seriesId],
+        () => (loaded.data ? listSeriesVersion({ ...loaded.data, label: '' }, target.masterId) : null),
+        [loaded.data, target.masterId],
       );
       const variants = useLibrary((s) =>
         target.kind === 'movie' && target.masterId ? (s.details[`movies|${target.masterId}`]?.data?.variants ?? NO_VARIANTS) : NO_VARIANTS,
@@ -917,7 +914,7 @@ export interface AsyncResult<T> {
 }
 
 /** Loads `key` once per app session (module cache). `key` null = idle. For ad-hoc reads outside the shared stores. */
-export function useAsync<T>(key: string | null, load: () => Promise<T>): AsyncResult<T> {
+export function useAsync<T>(key: string | null, load: (signal: AbortSignal) => Promise<T>): AsyncResult<T> {
   const [state, setState] = useState<AsyncResult<T>>(() =>
     key && asyncCache.has(key)
       ? { data: asyncCache.get(key) as T, loading: false, error: null }
@@ -928,8 +925,9 @@ export function useAsync<T>(key: string | null, load: () => Promise<T>): AsyncRe
     if (!key) return setState({ data: null, loading: false, error: null });
     if (asyncCache.has(key)) return setState({ data: asyncCache.get(key) as T, loading: false, error: null });
     let active = true;
+    const abort = new AbortController();
     setState({ data: null, loading: true, error: null });
-    load().then(
+    load(abort.signal).then(
       (data) => {
         asyncCache.set(key, data);
         if (active) setState({ data, loading: false, error: null });
@@ -941,6 +939,7 @@ export function useAsync<T>(key: string | null, load: () => Promise<T>): AsyncRe
     );
     return () => {
       active = false;
+      abort.abort();
     };
     // `load` is expected to change with `key`; keying on it alone avoids refetch loops from inline lambdas.
     // eslint-disable-next-line react-hooks/exhaustive-deps

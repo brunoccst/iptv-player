@@ -1840,8 +1840,11 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
       },
       async seriesDetails(seriesId: string, signal?: AbortSignal) {
         const { stored, client } = await session();
+        const key = `series-details:${stored.account.id}:${seriesId}`;
+        // A cancelled request must not be handed to the next one asking.
+        signal?.addEventListener('abort', () => cache.delete(key), { once: true });
         return orNotFound(
-          await cached(`series-details:${stored.account.id}:${seriesId}`, CATALOG_CACHE_MS, () =>
+          await cached(key, CATALOG_CACHE_MS, () =>
             persisted(stored.account.id, `series:${seriesId}`, SAVED_SERIES_MS, () => client.seriesDetails(seriesId, signal)),
           ),
         );

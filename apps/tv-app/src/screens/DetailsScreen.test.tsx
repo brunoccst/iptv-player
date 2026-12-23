@@ -57,8 +57,8 @@ const series = (id: string, seasons: { number: number; episodes: ReturnType<type
   seasons: seasons.map((season) => ({ ...season, name: `Season ${season.number}`, coverUrl: null })),
 });
 
-describe('series details: one episode list for all versions (D-066)', () => {
-  it('lists every version’s episodes; each plays in the chosen version where it has it', async () => {
+describe('series details: one version, one season (D-271)', () => {
+  const stub = (sfx = '') => {
     const backend = setupApp();
     backend.on('GET', '/api/library/series/show', {
       body: {
@@ -68,75 +68,93 @@ describe('series details: one episode list for all versions (D-066)', () => {
         posterUrl: null,
         rating: null,
         bestQuality: '4K',
-        variants: [variant('en', 'ENG 4K'), variant('ge', 'GER')],
+        variants: [variant(`en${sfx}`, 'ENG 4K'), variant(`ge${sfx}`, 'GER')],
       },
     });
-    // The English 4K version lacks episode 2; the German one has all three.
-    backend.on('GET', '/api/catalog/series/en', {
-      body: series('en', [{ number: 1, episodes: [episode('en-1', 1, 1), episode('en-3', 1, 3)] }]),
+    backend.on('GET', `/api/catalog/series/en${sfx}`, {
+      body: series(`en${sfx}`, [
+        { number: 1, episodes: [episode('en-1', 1, 1)] },
+        { number: 2, episodes: [episode('en-4', 2, 1)] },
+      ]),
     });
-    backend.on('GET', '/api/catalog/series/ge', {
-      body: series('ge', [{ number: 1, episodes: [episode('ge-1', 1, 1), episode('ge-2', 1, 2), episode('ge-3', 1, 3)] }]),
+    backend.on('GET', `/api/catalog/series/ge${sfx}`, {
+      body: series(`ge${sfx}`, [
+        { number: 1, episodes: [episode('ge-1', 1, 1)] },
+        { number: 2, episodes: [episode('ge-4', 2, 1), episode('ge-5', 2, 2)] },
+      ]),
     });
+    return backend;
+  };
+  const asked = (backend: ReturnType<typeof stub>) =>
+    backend.calls.map((c) => c.url.pathname).filter((path) => path.startsWith('/api/catalog/series/'));
 
+  it('loads only the open version and draws one season; another version loads when picked and keeps the season', async () => {
+    const backend = stub();
     await render(<DetailsScreen section="series" masterId="show" />);
     await flush();
-    const list = within(screen.getByTestId('episodes'));
-    expect(list.getByText('en-1 title')).toBeTruthy();
-    expect(list.getByText('ge-2 title')).toBeTruthy();
-    expect(list.getByText('Only in GER')).toBeTruthy();
-    expect(list.getByText('en-3 title')).toBeTruthy();
+    expect(asked(backend)).toEqual(['/api/catalog/series/en']);
+    expect(screen.getByText('en-1 title')).toBeTruthy();
+    expect(screen.queryByText('en-4 title')).toBeNull();
 
-    // Play episode 2: the German version, the only one that has it.
-    await fireEvent.press(screen.getByTestId('episode-ge-2'));
-    expect(navStore.getState().stack.at(-1)).toMatchObject({ name: 'player', target: { streamId: 'ge-2', seriesId: 'ge' } });
-
-    // Episode 1 can play in German instead of the best (English) version.
-    await fireEvent.press(screen.getByTestId('episode-en-1-version'));
+    await fireEvent.press(screen.getByTestId('season-select'));
+    await fireEvent.press(screen.getByLabelText('Season 2'));
+    await fireEvent.press(screen.getByTestId('variant-button'));
     await fireEvent.press(screen.getByLabelText('GER'));
-    await fireEvent.press(screen.getByTestId('episode-ge-1'));
-    expect(navStore.getState().stack.at(-1)).toMatchObject({ name: 'player', target: { streamId: 'ge-1', seriesId: 'ge' } });
+    await flush();
+    expect(asked(backend)).toEqual(['/api/catalog/series/en', '/api/catalog/series/ge']);
+    expect(screen.getByText('ge-5 title')).toBeTruthy();
+    expect(screen.queryByText('ge-1 title')).toBeNull();
   });
 
-  it('a second copy of an episode in one version is a choice in its version picker, not another row', async () => {
-    const backend = setupApp();
-    backend.on('GET', '/api/library/series/show', {
-      body: {
-        id: 'show',
-        title: 'Show',
-        year: 2020,
-        posterUrl: null,
-        rating: null,
-        bestQuality: null,
-        variants: [variant('en', 'ENG'), variant('sub', 'ENG (2)')],
-      },
+  it('opens the version and season being watched', async () => {
+    const backend = stub('-w');
+    backend.on('GET', '/api/profiles/p1/progress', {
+      body: [
+        {
+          kind: 'episode',
+          itemId: 'ge-4',
+          seriesId: 'ge-w',
+          masterId: 'show',
+          title: 'Show',
+          seasonNumber: 2,
+          episodeNumber: 1,
+          positionSeconds: 60,
+          durationSeconds: 2400,
+          posterUrl: null,
+          containerExtension: 'mkv',
+          updatedAt: '2026-12-23T00:00:00Z',
+        },
+      ],
     });
-    backend.on('GET', '/api/catalog/series/en', {
-      body: series('en', [{ number: 1, episodes: [{ ...episode('en-3', 1, 3), title: 'Show - S01E03 - 9:00 A.M.' }] }]),
-    });
-    // The provider lists episode 3 twice in the subtitled version.
-    backend.on('GET', '/api/catalog/series/sub', {
-      body: series('sub', [
+    await act(async () => void (await stores.progress.getState().load('p1', { force: true })));
+    await render(<DetailsScreen section="series" masterId="show" />);
+    await flush();
+    expect(asked(backend)).toEqual(['/api/catalog/series/ge-w']);
+    expect(screen.getByText('ge-4 title')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('details-play'));
+    expect(navStore.getState().stack.at(-1)).toMatchObject({ name: 'player', target: { streamId: 'ge-4', seriesId: 'ge-w', startAt: 60 } });
+  });
+
+  it('a second copy of an episode in the version is a choice in its version picker, not another row', async () => {
+    const backend = stub('-c');
+    backend.on('GET', '/api/catalog/series/en-c', {
+      body: series('en-c', [
         {
           number: 1,
           episodes: [
-            { ...episode('sub-3', 1, 3), title: 'Show [MULTI-SUB] - S01E03 - 9:00 A.M.' },
-            { ...episode('sub-3b', 1, 3), title: 'Show [MULTI-SUB] - S01E03 - 9:00 A.M.' },
+            { ...episode('en-3', 1, 3), title: 'Show - S01E03 - 9:00 A.M.' },
+            { ...episode('en-3b', 1, 3), title: 'Show [MULTI-SUB] - S01E03 - 9:00 A.M.' },
           ],
         },
       ]),
     });
-
     await render(<DetailsScreen section="series" masterId="show" />);
     await flush();
-    const list = within(screen.getByTestId('episodes'));
-    expect(list.getAllByText(/S01E03/)).toHaveLength(1);
-    expect(list.queryByText(/^Only in/)).toBeNull();
-
+    expect(within(screen.getByTestId('episodes')).getAllByText(/S01E03/)).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('episode-en-3-version'));
-    await fireEvent.press(screen.getByLabelText('ENG (2) #2'));
-    await fireEvent.press(screen.getByTestId('episode-sub-3b'));
-    expect(navStore.getState().stack.at(-1)).toMatchObject({ name: 'player', target: { streamId: 'sub-3b', seriesId: 'sub' } });
+    await fireEvent.press(screen.getByLabelText('ENG 4K #2'));
+    await fireEvent.press(screen.getByTestId('episode-en-3b'));
+    expect(navStore.getState().stack.at(-1)).toMatchObject({ name: 'player', target: { streamId: 'en-3b', seriesId: 'en-c' } });
   });
 
   it('TV: Up/Down go to the same button of the episode above or below, not to Play', async () => {
@@ -150,15 +168,16 @@ describe('series details: one episode list for all versions (D-066)', () => {
         posterUrl: null,
         rating: null,
         bestQuality: null,
-        variants: [variant('en', 'ENG'), variant('ge', 'GER')],
+        variants: [variant('en-d', 'ENG'), variant('ge-d', 'GER')],
       },
     });
-    // Episode 2 is only in German, so it has no version picker.
-    backend.on('GET', '/api/catalog/series/en', {
-      body: series('en', [{ number: 1, episodes: [episode('en-1', 1, 1), episode('en-3', 1, 3)] }]),
-    });
-    backend.on('GET', '/api/catalog/series/ge', {
-      body: series('ge', [{ number: 1, episodes: [episode('ge-1', 1, 1), episode('ge-2', 1, 2), episode('ge-3', 1, 3)] }]),
+    // Episodes 1 and 3 are listed twice, so they have a version picker; episode 2 has none.
+    const copies = (n: number) => [
+      { ...episode(`en-${n}`, 1, n), title: `S01E0${n}` },
+      { ...episode(`en-${n}b`, 1, n), title: `S01E0${n}` },
+    ];
+    backend.on('GET', '/api/catalog/series/en-d', {
+      body: series('en-d', [{ number: 1, episodes: [...copies(1), episode('en-2', 1, 2), ...copies(3)] }]),
     });
     await render(<DetailsScreen section="series" masterId="show" />);
     await flush();
@@ -178,14 +197,14 @@ describe('series details: one episode list for all versions (D-066)', () => {
     const up = (testID: string) => screen.getByTestId(testID).props.nextFocusUp;
     const down = (testID: string) => screen.getByTestId(testID).props.nextFocusDown;
     // "…" goes to the next episode's "…", Play to Play, both ways.
-    expect(down('episode-en-1-more')).toBe('episode-ge-2-more');
-    expect(up('episode-ge-2-more')).toBe('episode-en-1-more');
-    expect(down('episode-en-1')).toBe('episode-ge-2');
-    expect(up('episode-en-3')).toBe('episode-ge-2');
+    expect(down('episode-en-1-more')).toBe('episode-en-2-more');
+    expect(up('episode-en-2-more')).toBe('episode-en-1-more');
+    expect(down('episode-en-1')).toBe('episode-en-2');
+    expect(up('episode-en-3')).toBe('episode-en-2');
     // A version picker over an episode without one goes to its "…"; from below, "…" goes up to "…".
-    expect(down('episode-en-1-version')).toBe('episode-ge-2-more');
-    expect(up('episode-en-3-version')).toBe('episode-ge-2-more');
-    expect(up('episode-en-3-more')).toBe('episode-ge-2-more');
+    expect(down('episode-en-1-version')).toBe('episode-en-2-more');
+    expect(up('episode-en-3-version')).toBe('episode-en-2-more');
+    expect(up('episode-en-3-more')).toBe('episode-en-2-more');
     // The first episode's Up and the last one's Down are left to the D-pad (the season choice above, nothing below).
     expect(up('episode-en-1-more')).toBeFalsy();
     expect(down('episode-en-3-more')).toBeFalsy();
@@ -204,16 +223,13 @@ describe('watched episodes and series (D-081)', () => {
         posterUrl: null,
         rating: null,
         bestQuality: null,
-        variants: [variant('en', 'ENG'), variant('ge', 'GER')],
+        variants: [variant('en-e', 'ENG'), variant('ge-e', 'GER')],
       },
     });
-    backend.on('GET', '/api/catalog/series/en', {
-      body: series('en', [{ number: 1, episodes: [episode('en-1', 1, 1), episode('en-3', 1, 3)] }]),
+    backend.on('GET', '/api/catalog/series/en-e', {
+      body: series('en-e', [{ number: 1, episodes: [episode('en-1', 1, 1), episode('ge-2', 1, 2), episode('en-3', 1, 3)] }]),
     });
-    backend.on('GET', '/api/catalog/series/ge', {
-      body: series('ge', [{ number: 1, episodes: [episode('ge-1', 1, 1), episode('ge-2', 1, 2), episode('ge-3', 1, 3)] }]),
-    });
-    for (const id of ['en-1', 'ge-1', 'ge-2', 'en-3', 'ge-3']) {
+    for (const id of ['en-1', 'ge-2', 'en-3']) {
       backend.on('PUT', `/api/profiles/p1/progress/episode/${id}`, ({ body }) => ({
         body: { kind: 'episode', itemId: id, updatedAt: '2026-09-27T00:00:00Z', ...(body as object) },
       }));
@@ -234,7 +250,7 @@ describe('watched episodes and series (D-081)', () => {
     await fireEvent.press(screen.getByTestId('card-menu-watched'));
     await flush();
     expect(puts()).toEqual(['en-1']);
-    expect(backend.calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ masterId: 'show', seriesId: 'en', episodeNumber: 1 });
+    expect(backend.calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ masterId: 'show', seriesId: 'en-e', episodeNumber: 1 });
     expect(screen.getByTestId('episode-en-1-watched')).toBeTruthy();
     expect(screen.queryByTestId('details-watched')).toBeNull();
 
@@ -262,10 +278,10 @@ describe('watched episodes and series (D-081)', () => {
   it('marks one season watched or not watched; the other seasons stay as they were (issue #132)', async () => {
     const backend = setupApp();
     backend.on('GET', '/api/library/series/show', {
-      body: { id: 'show', title: 'Show', year: 2020, posterUrl: null, rating: null, bestQuality: null, variants: [variant('en', 'ENG')] },
+      body: { id: 'show', title: 'Show', year: 2020, posterUrl: null, rating: null, bestQuality: null, variants: [variant('en-s', 'ENG')] },
     });
-    backend.on('GET', '/api/catalog/series/en', {
-      body: series('en', [
+    backend.on('GET', '/api/catalog/series/en-s', {
+      body: series('en-s', [
         { number: 1, episodes: [episode('a1', 1, 1), episode('a2', 1, 2)] },
         { number: 2, episodes: [episode('b1', 2, 1)] },
       ]),
