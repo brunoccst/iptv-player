@@ -148,8 +148,9 @@ jobs:
           script: |
             apps/tv-app/e2e/install.sh ${{ runner.temp }}/apk/app-release.apk
             adb logcat -G 16M
+            (adb logcat -v time -s ReactNativeJS:V > /tmp/js.log 2>&1 &)
             apps/tv-app/e2e/run.sh maestro-output ${{ matrix.flows }}
-            adb logcat -d -v time -s ReactNativeJS:V | grep -F '[list-test]' || true
+            grep -F '[list-test]' /tmp/js.log || echo "No list-test lines in $(wc -l < /tmp/js.log) JS log lines."
 
       - name: Fake panel log
         if: always()

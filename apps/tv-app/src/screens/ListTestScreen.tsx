@@ -4,7 +4,7 @@
  */
 import { Dialog, ScreenHostProvider, TitleCard, TitleGrid, useGridColumns, useScreenHost, type ScreenHost } from '@iptv/screens';
 import { GRID_GAP } from '@iptv/screens/src/MyListScreen';
-import { appLog, type MasterCard } from '@iptv/shared';
+import { appLog, errorMessage, type MasterCard } from '@iptv/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { TvMedia } from '../../modules/tv-media';
@@ -105,14 +105,24 @@ function useMeasurements(version: Version, columns: number, count: () => number)
       measured.memory.highest = highest(measured.memory.highest, now);
       return now;
     };
-    void take();
-    const interval = setInterval(() => void take(), MEMORY_EVERY_MS);
+    // A measurement that fails says so and leaves a "?" in the summary; it must not lose the whole summary.
+    const attempt = async <T,>(what: string, run: () => Promise<T>): Promise<T | null> => {
+      try {
+        return await run();
+      } catch (error) {
+        appLog.warn('list-test', `${version}: ${what} failed: ${errorMessage(error)}`);
+        return null;
+      }
+    };
+    appLog.info('list-test', `${version}: shown`);
+    void attempt('memory', take);
+    const interval = setInterval(() => void attempt('memory', take), MEMORY_EVERY_MS);
     return () => {
       clearInterval(interval);
       measured.timers.forEach(clearTimeout);
       void (async () => {
-        const frames = measured.counting ? await TvMedia.stopFrameStats() : null;
-        measured.memory.after = await take();
+        const frames = measured.counting ? await attempt('frames', () => TvMedia.stopFrameStats()) : null;
+        measured.memory.after = await attempt('memory', take);
         const lines = summaryLines({
           ...measured,
           version,
