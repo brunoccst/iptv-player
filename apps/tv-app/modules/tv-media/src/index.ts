@@ -133,6 +133,8 @@ declare class TvMediaModule extends NativeModule<TvMediaEvents> {
   volume(): number;
   /** Sets the media volume to its nearest step, without the system's volume panel; returns the new volume, 0–1. */
   setVolume(level: number): number;
+  /** False where the system has no file or folder picker (Chromecast, D-270). */
+  canPickFiles(): boolean;
   /** Whether the device has a camera to scan QR codes with (D-178). */
   hasCamera(): boolean;
   /** Scans a QR code with Google's code scanner; null when cancelled. */

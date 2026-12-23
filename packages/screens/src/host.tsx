@@ -169,6 +169,10 @@ export interface ScreenHost {
     contents(): string;
     /** Saves the file where the user picks (TV) or as a download (desktop): what to say then, `null` if they backed out. */
     save(name: string, text: string): Promise<string | null>;
+    /** False on a TV without a system file picker (Chromecast, DECISIONS.md#d-270). Not set: files can be picked. */
+    canPickFiles?(): boolean;
+    /** Where there is no picker: opens "Sync with another device" instead. */
+    syncInstead?(): void;
     /** The system's file picker; `null` if they backed out. */
     pick(): Promise<{ name: string; text(): Promise<string> } | null>;
     /** After a restore: the TV reloads its data, the desktop the page. */
