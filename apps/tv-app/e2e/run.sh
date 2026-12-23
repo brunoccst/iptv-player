@@ -186,15 +186,6 @@ tv_2() {
   done
 
   grid_hold || hold_failed=1
-  # Temporary: Live TV's channel list, printed only.
-  run_flow 12-live-hold || true
-  local r
-  # Taps do not move the focus: Down ends on the last category (Stress Channels), Right goes into its channels.
-  adb shell input keyevent $(printf '20 %.0s' $(seq 1 12)); settle_focus
-  adb shell input keyevent 22
-  echo "Live: focused at the start:"; settle_focus
-  for r in 1 2 3 4; do adb shell input keyevent $(printf '20 %.0s' $(seq 1 24)); echo "Live Down burst $r:"; settle_focus; done
-  for r in 1 2 3 4 5 6; do adb shell input keyevent $(printf '19 %.0s' $(seq 1 12)); echo "Live Up burst $r (12 presses):"; settle_focus; done
 
   # Back to the normal panel.
   "$HERE/../../../scripts/stop-e2e-stack.sh"

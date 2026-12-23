@@ -1790,4 +1790,4 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - No line stays mounted far from the focus. The first card asks for the focus only until the focus has been on the lines.
 - `trapFocusDown` while there are lines below, like `trapFocusUp` above.
 - A move of more than one line is a warning in the Log (`focus`), so a TV log shows whether it still happens.
-- Live TV's channel list keeps its first line the same way and is not changed here.
+- Live TV's channel list keeps its first line the same way and is not changed here; holding Down can leave it (issue #386).
