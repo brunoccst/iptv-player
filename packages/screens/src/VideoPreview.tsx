@@ -30,6 +30,8 @@ interface VideoPreviewProps {
   categoryName: string;
   onPlay?: () => void;
   catchupOnPlay?: () => void;
+  /** TV: the preview stopped because the TV went to standby or the app was left (D-255). */
+  onStandby?: () => void;
   containerStyle?: ViewStyle;
   primed?: boolean;
   typedNumber?: string;
@@ -47,6 +49,7 @@ export function VideoPreview({
   categoryName,
   onPlay,
   catchupOnPlay,
+  onStandby,
   containerStyle,
   primed = true,
   typedNumber,
@@ -136,6 +139,7 @@ export function VideoPreview({
         api={api}
         _providerUserAgent={providerUserAgent}
         onError={setError}
+        onStandby={onStandby}
         style={videoPlayerStyle}
         tvPlayerView={host.tvPlayerView!}
       />
@@ -177,11 +181,12 @@ interface TvVideoPlayerProps {
   api: ReturnType<typeof useScreenHost>['api'];
   _providerUserAgent: string;
   onError: (msg: string) => void;
+  onStandby?: () => void;
   style?: ViewStyle;
   tvPlayerView: NonNullable<ReturnType<typeof useScreenHost>['tvPlayerView']>;
 }
 
-function TvVideoPlayer({ channel, api, _providerUserAgent, onError, style, tvPlayerView: TvPlayerView }: TvVideoPlayerProps) {
+function TvVideoPlayer({ channel, api, _providerUserAgent, onError, onStandby, style, tvPlayerView: TvPlayerView }: TvVideoPlayerProps) {
   const playerRef = useRef<NonNullable<TvVideoPlayerProps['tvPlayerView']> | null>(null);
   const [source, setSource] = useState<{ uri: string; isHls: boolean; startPositionMs: number } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -234,6 +239,7 @@ function TvVideoPlayer({ channel, api, _providerUserAgent, onError, style, tvPla
       style={[StyleSheet.absoluteFill, style]}
       source={source}
       paused={false}
+      onStandby={onStandby}
       onStatus={(e: { nativeEvent: PlayerStatusEvent }) => {
         const state = e.nativeEvent.state;
         if (state === 'error') {

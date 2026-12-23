@@ -83,7 +83,10 @@ appId: ${APP_ID}
     visible: "__wait_6s__"
     timeout: 6000
     optional: true
-- pressKey: Remote Dpad Center
+# Leaving the app (as standby does) stops the player (D-255): back in it, the video waits paused.
+- pressKey: Home
+- launchApp:
+    stopApp: false
 # Paused: the play/pause button (web-style controls) reads "Play"; the clock stays put.
 - extendedWaitUntil:
     visible:
@@ -96,6 +99,23 @@ appId: ${APP_ID}
       text: "0:(0[2-9]|[12][0-9]) / 0:30"
     timeout: 30000
 - takeScreenshot: 03-player
+# Play reconnects to the stream and carries on; pause again for the steps below.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      id: "player-toggle"
+      text: "Pause"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "__wait_3s__"
+    timeout: 3000
+    optional: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      id: "player-toggle"
+      text: "Play"
+    timeout: 30000
 - copyTextFrom:
     id: "player-time"
 - evalScript: ${output.before = Number(maestro.copiedText.split(' / ')[0].split(':')[1])}
