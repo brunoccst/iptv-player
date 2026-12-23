@@ -10,7 +10,7 @@ import {
   NEXT_UP_COUNTDOWN_SECONDS,
   SKIP_SECONDS,
   SkipStreak,
-  findProgress,
+  findTargetProgress,
   formatClock,
   offlineAccess,
   isInSkipAheadWindow,
@@ -100,7 +100,7 @@ export function PlayerOverlay({ target }: { target: PlayTarget }) {
   const isLive = isLiveStream(target);
   const vlc = useVlc();
 
-  // Series context for the episodes drawer and next-up: all versions' episode lists, merged (D-066); a movie's
+  // Series context for the episodes drawer and next-up: the playing version's episode list (D-272); a movie's
   // versions for the in-player selector. Shared with the TV app (D-079).
   const revision = useUi((s) => s.libraryRevision);
   const { series, next, previous, variants } = usePlayerTitle(target, revision);
@@ -197,7 +197,7 @@ export function PlayerOverlay({ target }: { target: PlayTarget }) {
       explain();
     });
 
-    const saved = target.kind === 'live' ? null : findProgress(stores.progress.getState(), target.kind, target.streamId);
+    const saved = findTargetProgress(stores.progress.getState(), target);
     const start = isLive ? 0 : (resumeAt.current ?? target.startAt ?? resumePosition(saved));
     engine
       .load(

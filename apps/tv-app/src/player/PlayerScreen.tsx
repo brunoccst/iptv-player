@@ -29,7 +29,7 @@ import {
   audioTrackLabels,
   trackLabel,
   episodeTarget,
-  findProgress,
+  findTargetProgress,
   liveTarget,
   offlineAccess,
   formatClock,
@@ -208,7 +208,7 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
   const { width } = useWindowDimensions();
   const timelineWidth = useRef(0);
 
-  // The episode lists of all versions of the series, merged (D-066), and a movie's versions; shared (D-079).
+  // The playing version's episode list (D-272), and a movie's versions; shared (D-079).
   const { series, next, previous, variants } = usePlayerTitle(target);
   // Live: Home's first row and the ↓ strip list the channels watched last (issue #122).
   useNoteRecentChannel(target);
@@ -340,7 +340,7 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
     let cancelled = false;
     // Read when the title starts: a changed setting applies to the next title, not mid-stream (D-059).
     const audioDecoder = playbackSettings.getState().audioDecoder;
-    const saved = target.kind === 'live' ? null : findProgress(stores.progress.getState(), target.kind, target.streamId);
+    const saved = findTargetProgress(stores.progress.getState(), target);
     const startPositionMs = (resumeAt.current ?? target.startAt ?? resumePosition(saved)) * 1000;
     const download = target.kind === 'live' ? null : selectDownload(downloadsStore.getState(), target.kind, target.streamId);
     const session = stores.session.getState();

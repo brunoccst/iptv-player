@@ -45,7 +45,7 @@ export function DialogActions({
       onPress={onSave}
       testID={saveTestID}
       hasTVPreferredFocus={saveFocused}
-      // The column beside the content is narrow: a longer label takes a second line (DECISIONS.md#d-272).
+      // The column beside the content is narrow: a longer label takes a second line (DECISIONS.md#d-274).
       wrap={side}
     />
   ) : null;
@@ -74,6 +74,6 @@ export function DialogActions({
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 12 },
-  // Not `flex: 1`: that counts as no height, and buttons taller than the content then hung out of the box (D-272).
+  // Not `flex: 1`: that counts as no height, and buttons taller than the content then hung out of the box (D-274).
   column: { flexGrow: 1, gap: 12 },
 });

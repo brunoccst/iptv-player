@@ -80,9 +80,9 @@ test('episodes: skip ahead, continue watching + resume, next-episode countdown',
   await titleGrid(page).getByRole('button', { name: 'Test Series' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Version / Stream Quality').selectOption({ label: 'ENG' });
-  // One episode list for both versions (D-066): the 1080p listing has only the pilot.
-  await expect(dialog.getByLabel(/^Version of .*Pilot/)).toBeVisible();
-  await expect(dialog.getByText('Only in ENG')).toBeVisible();
+  // Only the chosen version's episodes (D-272).
+  await expect(dialog.getByRole('button', { name: /^Play .*Pilot/ })).toHaveCount(1);
+  await expect(dialog.getByLabel(/^Version of /)).toHaveCount(0);
   await dialog
     .getByRole('button', { name: /^Play .*Pilot/ })
     .first()
