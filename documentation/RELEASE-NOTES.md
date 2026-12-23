@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **Picture in picture on phones** (2026-12-23, D-256, issue #335): leaving the app while a video plays now keeps it playing in a small window with a play / pause button. Turn it off under the account menu → Library & devices → Playback. Not on the TV.
 - **Next episode on the Android TV home screen** (2026-12-23, D-258, issue #350): after you finish an episode, the Play Next row offers the next one and plays it from the start. It used to drop the series. The Google TV home screen does not show this row.
 - **Favorite channels in every app** (2026-12-23, D-257, issue #337): on Live TV, choose a channel and use **♡ Favorite** under the preview (phones) to add it to Favorites, or again to remove it. In the channel overlay, every channel has a ♡ button (phones); on TV the Red key now works in the overlay too, and favorite channels carry ♥. The overlay's categories include Favorites once there are some. A favorite removed on one device no longer comes back after a sync.
 - **Playback stops when the TV goes to standby** (2026-12-23, D-255, issue #336): on the TV and on phones, turning the screen off or leaving the app now stops the video and closes its connection to your provider. Back in the app, a movie or episode waits paused where you were, Live TV reconnects when you press Play, and the Live TV preview asks for OK again. Downloads carry on.
@@ -172,6 +173,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 
 #### Latest
 
+- **Picture in picture** (2026-12-23, D-256, issue #335): a new button in the player puts the video in a small window that stays on top while you use other programs.
 - **Favorite channels in every app** (2026-12-23, D-257, issue #337): on Live TV, choose a channel and use **♡ Favorite** under the preview to add it to Favorites, or again to remove it. In the channel overlay, every channel has a ♡ button, and its categories include Favorites once there are some. A favorite removed on one device no longer comes back after a sync.
 - **Profile pictures for kids** (2026-12-13, D-254): a profile can now have a picture instead of its coloured letter: a fox, panda, cat, frog, lion, owl, robot or dinosaur. Pick one under **Picture** when you edit or add a profile (Manage Profiles); **No picture** keeps the letter. The picture shows on "Who's watching?", in the top bar and in the account menu, and syncs to your other devices with the profile.
 - **Channel overlay: a click plays, › shows the programme, ☰ the categories** (2026-12-13, D-253): in the channel overlay over Live TV, a click on a channel plays it again, also channels without a guide. The › at the end of a row opens the channel's programme, and the category name above the list lists the categories, so you can switch to a channel of another category. Escape closes them, then the overlay.

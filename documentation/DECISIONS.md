@@ -161,6 +161,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-253](#d-253) | Channel overlay: OK plays, → programme, ← categories |
 | [D-254](#d-254) | Profile pictures: original art, kept in `avatarKey` |
 | [D-255](#d-255) | Standby or leaving the app stops the player, in the native view |
+| [D-256](#d-256) | Picture in picture: the native video view fills the small window |
 | [D-257](#d-257) | Favorite channels: one toggle for every app, removals sync |
 | [D-258](#d-258) | TV home screen row: next episode after a finished one |
 
@@ -1676,6 +1677,16 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - `TvPlayerView` watches the activity's `onStop` and `ACTION_SCREEN_OFF` (some boxes turn the screen off without stopping the activity). Not `onPause` or React Native's background state: those also fire while the app is still on screen (a system panel, split screen).
 - It calls `ExoPlayer.stop()`, not only pause: a paused player keeps buffering over the provider connection, and accounts have few. It is done natively because React Native may not apply prop changes while the activity is stopped. Playing again prepares again (live: from now).
 - The screen is told with `onStandby`: the player shows paused and saves the place; the Live TV preview goes back to "Press OK". Nothing resumes by itself, and there is no idle timer. Downloads are not touched.
+
+## D-256
+
+**Picture in picture: the native video view fills the small window** — 2026-12-23 (issue #335: keep watching after leaving the player, configurable)
+
+- Phones only, when the app is left while the full-screen player plays. Android TV is not offered it: many launchers handle the window poorly and the remote has no easy way back. On by default, a per-device setting in Playback settings (not synced). The desktop app has a button instead of a setting.
+- The whole activity goes into the window, and React Native does not update its screen while the activity is paused. So `PictureInPicture.kt` moves the video view on top of the activity's content while in the window, and back afterwards; controls need no hiding from JavaScript.
+- Android 12+ enters by itself (`setAutoEnterEnabled`, smooth with gesture navigation); Android 8 to 11 on `OnUserLeavesActivity`. Whether it is playing is checked natively.
+- The window's play/pause button is handled natively and reported to the screen. Closing the window stops the activity, which stops the player as in D-255.
+- In the window, JavaScript timers stand still: the place is saved from the player's progress events, and the next episode is not started.
 
 ## D-257
 

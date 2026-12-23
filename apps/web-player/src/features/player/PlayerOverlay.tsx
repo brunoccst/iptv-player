@@ -85,6 +85,8 @@ export function PlayerOverlay({ target }: { target: PlayTarget }) {
   // A short message over the video, e.g. the subtitle OpenSubtitles added (D-111).
   const [notice, setNotice] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  // The video in a small window that stays on top of other windows (D-256).
+  const [inSmallWindow, setInSmallWindow] = useState(false);
   const [idle, setIdle] = useState(false);
   const [panel, setPanel] = useState<'audio' | 'subtitles' | 'episodes' | 'guide' | null>(null);
   const guideBack = useRef<(() => boolean) | null>(null);
@@ -346,6 +348,24 @@ export function PlayerOverlay({ target }: { target: PlayTarget }) {
     else void root.current?.requestFullscreen?.();
   }, []);
 
+  const togglePictureInPicture = useCallback(() => {
+    const request = document.pictureInPictureElement ? document.exitPictureInPicture() : videoRef.current?.requestPictureInPicture();
+    void request?.catch((error: unknown) => appLog.warn('player', `picture in picture failed: ${String(error)}`));
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const enter = () => setInSmallWindow(true);
+    const leave = () => setInSmallWindow(false);
+    video.addEventListener('enterpictureinpicture', enter);
+    video.addEventListener('leavepictureinpicture', leave);
+    return () => {
+      video.removeEventListener('enterpictureinpicture', enter);
+      video.removeEventListener('leavepictureinpicture', leave);
+    };
+  }, []);
+
   // Another episode of this series (next up, previous/next buttons, the episodes drawer) replaces this playback.
   const playEpisode = useCallback(
     (episode: NonNullable<typeof next>) => {
@@ -600,14 +620,26 @@ export function PlayerOverlay({ target }: { target: PlayTarget }) {
               </>
             }
             trailing={
-              <IconButton
-                icon={fullscreen ? 'exitFullscreen' : 'fullscreen'}
-                label={fullscreen ? t('Exit full screen') : t('Full screen')}
-                plain
-                size={44}
-                iconSize={30}
-                onPress={toggleFullscreen}
-              />
+              <>
+                {document.pictureInPictureEnabled && status === 'ready' ? (
+                  <IconButton
+                    icon="pictureInPicture"
+                    label={inSmallWindow ? t('Exit picture in picture') : t('Picture in picture')}
+                    plain
+                    size={44}
+                    iconSize={28}
+                    onPress={togglePictureInPicture}
+                  />
+                ) : null}
+                <IconButton
+                  icon={fullscreen ? 'exitFullscreen' : 'fullscreen'}
+                  label={fullscreen ? t('Exit full screen') : t('Full screen')}
+                  plain
+                  size={44}
+                  iconSize={30}
+                  onPress={toggleFullscreen}
+                />
+              </>
             }
           />
         </div>
