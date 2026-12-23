@@ -128,6 +128,7 @@ export interface ScreenHost {
     | 'useLanguageSettings'
     | 'usePin'
     | 'useFavoriteChannels'
+    | 'toggleFavoriteLiveChannel'
     | 'useRecentChannels'
   >;
   api: AppContext['api'];
