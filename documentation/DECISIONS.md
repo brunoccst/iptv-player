@@ -1839,4 +1839,5 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 
 - `openedFromNav` (TV nav store) is true after a nav link, false after a category chip, a sort choice or a Home "See all". The grid's first card asks for the focus only when it is false, read once when the grid appears.
 - With the focus moved by a chip or the sort box, the page is rebuilt, so the first card still takes it there.
+- My List does the same. Its first card asks for the focus only after the title that was first on opening is removed, so the focus is not lost with that card.
 - `HeldKeyView` (D-267) does not clip its children: it cut the top off the focused card of the first row.

@@ -112,7 +112,7 @@ Back on a page from the top nav (Live TV, Movies, Series, Search, My List, My Do
 
 A grid of titles, loaded as you scroll (D-040), sorted by date added (newest first, the default), name or release date, each either way (D-049), or highest rated first (the provider's rating, D-040).
 
-On the TV, opening either page from the top bar leaves the focus there; ↓ goes into the page. Choosing a category or an order moves it to the first title (D-271).
+On the TV, opening either page (or My List) from the top bar leaves the focus there; ↓ goes into the page. Choosing a category or an order moves it to the first title (D-271).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
