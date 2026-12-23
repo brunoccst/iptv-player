@@ -20,6 +20,7 @@ import type {
   ProgressDto,
   ProgressKind,
   ProgressRequest,
+  SeriesDetails,
   SortOrder,
   WatchlistDto,
   WatchlistLowSource,
@@ -1779,6 +1780,13 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
       async series(categoryId?: string | null, signal?: AbortSignal) {
         const { stored, client } = await session();
         return cached(`series:${stored.account.id}:${categoryId ?? ''}`, CATALOG_CACHE_MS, () => client.series(categoryId, signal));
+      },
+      async savedSeriesDetails(seriesId: string) {
+        const { stored } = await session();
+        const hit = cache.get(`series-details:${stored.account.id}:${seriesId}`);
+        if (hit) return (await (hit.value as Promise<SeriesDetails | null>).catch(() => null)) ?? null;
+        const saved = await catalogDb?.get(stored.account.id, `series:${seriesId}`).catch(() => null);
+        return (saved?.value as SeriesDetails | undefined) ?? null;
       },
       async seriesDetails(seriesId: string, signal?: AbortSignal) {
         const { stored, client } = await session();

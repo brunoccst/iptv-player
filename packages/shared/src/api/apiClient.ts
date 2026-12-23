@@ -128,6 +128,8 @@ export interface ApiClient {
     movie(movieId: string, signal?: AbortSignal): Promise<MovieDetails>;
     series(categoryId?: string | null, signal?: AbortSignal): Promise<SeriesSummary[]>;
     seriesDetails(seriesId: string, signal?: AbortSignal): Promise<SeriesDetails>;
+    /** The series' details only if the device already has them, however old; never asks the provider (D-258). */
+    savedSeriesDetails(seriesId: string): Promise<SeriesDetails | null>;
   };
   library: {
     /** Reads the provider's catalog again and regroups it. */

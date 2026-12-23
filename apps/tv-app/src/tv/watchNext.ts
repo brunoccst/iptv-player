@@ -1,8 +1,18 @@
 import { useEffect } from 'react';
-import { continueWatching, isCompleted, MIN_RESUME_SECONDS, appLog, type ProgressDto } from '@iptv/shared';
+import {
+  appLog,
+  continueSlots,
+  episodeTarget,
+  isCompleted,
+  MIN_RESUME_SECONDS,
+  nextEpisodeResolver,
+  progressDetails,
+  type Episode,
+  type ProgressDto,
+} from '@iptv/shared';
 import { createStore } from 'zustand/vanilla';
 import { TvMedia, type WatchNextEntry, type WatchNextRow } from '../../modules/tv-media';
-import { navStore, stores } from '../appContext';
+import { api, navStore, stores } from '../appContext';
 import { playFromContinue } from '../navigation/navStore';
 
 /** At most this many titles in the system row; Google TV shows only the newest few anyway (D-147). */
@@ -10,17 +20,20 @@ export const WATCH_NEXT_LIMIT = 10;
 /** Saves arrive every few seconds while a title plays; the system row follows a little later (D-147). */
 export const WATCH_NEXT_DELAY_MS = 10_000;
 
-/** One system row entry per title: the profile, the kind and the item, so a click finds it again (D-147). */
-export function watchNextId(profileId: string, entry: Pick<ProgressDto, 'kind' | 'itemId'>): string {
-  return JSON.stringify([profileId, entry.kind, entry.itemId]);
+/**
+ * One system row entry per title: the profile, the kind and the item, so a click finds it again (D-147). A next-episode
+ * entry adds the episode it offers to the finished one it follows (D-258); ids without it are titles in progress.
+ */
+export function watchNextId(profileId: string, entry: Pick<ProgressDto, 'kind' | 'itemId'>, nextEpisodeId?: string): string {
+  return JSON.stringify([profileId, entry.kind, entry.itemId, ...(nextEpisodeId ? [nextEpisodeId] : [])]);
 }
 
-export function parseWatchNextId(id: string): { profileId: string; kind: string; itemId: string } | null {
+export function parseWatchNextId(id: string): { profileId: string; kind: string; itemId: string; nextEpisodeId?: string } | null {
   try {
     const parsed: unknown = JSON.parse(id);
-    if (Array.isArray(parsed) && parsed.length === 3 && parsed.every((part) => typeof part === 'string')) {
-      const [profileId, kind, itemId] = parsed as [string, string, string];
-      return { profileId, kind, itemId };
+    if (Array.isArray(parsed) && (parsed.length === 3 || parsed.length === 4) && parsed.every((part) => typeof part === 'string')) {
+      const [profileId, kind, itemId, nextEpisodeId] = parsed as [string, string, string, string?];
+      return { profileId, kind, itemId, ...(nextEpisodeId ? { nextEpisodeId } : {}) };
     }
   } catch {
     // Not one of ours.
@@ -28,21 +41,55 @@ export function parseWatchNextId(id: string): { profileId: string; kind: string;
   return null;
 }
 
-/** The active profile's Continue Watching, newest first, as the system row shows it (movies and episodes only). */
-export function watchNextEntries(items: ProgressDto[], profileId: string): WatchNextEntry[] {
-  return continueWatching(items, WATCH_NEXT_LIMIT)
-    .filter((p) => (p.kind === 'movie' || p.kind === 'episode') && p.durationSeconds > 0)
-    .map((p) => ({
-      id: watchNextId(profileId, p),
-      type: p.kind === 'episode' ? 'episode' : 'movie',
+/** An episode list the device already has, or null; the row never asks the provider for one (D-258). */
+export type SavedSeries = (seriesId: string) => Promise<{ seasons: { number: number; episodes: Episode[] }[] } | null>;
+
+/**
+ * The active profile's Continue Watching, newest first, as the system row shows it: movies and episodes in progress, and
+ * the next episode of a series whose newest episode was finished (D-245, D-258), unless removed from Home (`hidden`).
+ */
+export async function watchNextEntries(
+  items: ProgressDto[],
+  profileId: string,
+  hidden: string[] = [],
+  savedSeries: SavedSeries = async () => null,
+): Promise<WatchNextEntry[]> {
+  const nextAfter = nextEpisodeResolver(items);
+  const entries: WatchNextEntry[] = [];
+  for (const { progress: p, upNext } of continueSlots(items, hidden, Number.POSITIVE_INFINITY)) {
+    if (entries.length === WATCH_NEXT_LIMIT) break;
+    if (p.kind !== 'movie' && p.kind !== 'episode') continue;
+    const base = {
+      type: p.kind === 'episode' ? ('episode' as const) : ('movie' as const),
       title: p.title,
-      season: p.kind === 'episode' ? p.seasonNumber : null,
-      episode: p.kind === 'episode' ? p.episodeNumber : null,
       posterUrl: p.posterUrl?.trim() || null,
-      positionMs: Math.round(p.positionSeconds * 1000),
-      durationMs: Math.round(p.durationSeconds * 1000),
       lastEngagementMs: Date.parse(p.updatedAt) || 0,
-    }));
+    };
+    if (upNext) {
+      const series = await savedSeries(p.seriesId!);
+      const episode = series ? nextAfter(p, series) : null;
+      if (!episode) continue;
+      entries.push({
+        ...base,
+        id: watchNextId(profileId, p, episode.id),
+        season: episode.seasonNumber,
+        episode: episode.episodeNumber,
+        positionMs: 0,
+        durationMs: 0,
+        next: true,
+      });
+    } else if (p.durationSeconds > 0) {
+      entries.push({
+        ...base,
+        id: watchNextId(profileId, p),
+        season: p.kind === 'episode' ? p.seasonNumber : null,
+        episode: p.kind === 'episode' ? p.episodeNumber : null,
+        positionMs: Math.round(p.positionSeconds * 1000),
+        durationMs: Math.round(p.durationSeconds * 1000),
+      });
+    }
+  }
+  return entries;
 }
 
 export interface WatchNextPlan {
@@ -93,8 +140,10 @@ export function syncWatchNext(entries: WatchNextEntry[]): Promise<void> {
   return syncing;
 }
 
+const hiddenUpNext = (profileId: string) => stores.profilePrefs.getState().prefs[profileId]?.upNextHidden ?? [];
+
 /** What the system row should show now, or null while it is not known yet (starting, profile loading). */
-function currentEntries(): WatchNextEntry[] | null {
+async function currentEntries(): Promise<WatchNextEntry[] | null> {
   const { status, activeProfileId } = stores.session.getState();
   if (status === 'anonymous') return [];
   if (status !== 'authenticated') return null;
@@ -102,7 +151,9 @@ function currentEntries(): WatchNextEntry[] | null {
   if (!activeProfileId) return [];
   const progress = stores.progress.getState();
   if (progress.profileId !== activeProfileId || progress.items.status !== 'success') return null;
-  return watchNextEntries(progress.items.data ?? [], activeProfileId);
+  return watchNextEntries(progress.items.data ?? [], activeProfileId, hiddenUpNext(activeProfileId), (seriesId) =>
+    api.catalog.savedSeriesDetails(seriesId).catch(() => null),
+  );
 }
 
 /** Android TV and Google TV: the active profile's Continue Watching in the home screen's "Continue watching" row (issue #165). */
@@ -111,25 +162,29 @@ export function useWatchNextSync(enabled: boolean) {
     if (!enabled) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let last = '';
+    let latest = 0;
     const schedule = () => {
       if (timer) clearTimeout(timer);
+      // A change also makes entries still being read out of date.
+      latest += 1;
+      const run = latest;
       timer = setTimeout(() => {
         timer = undefined;
-        const entries = currentEntries();
-        if (!entries) return;
-        const key = JSON.stringify(entries);
-        if (key === last) return;
-        last = key;
-        void syncWatchNext(entries);
+        void currentEntries().then((entries) => {
+          if (!entries || run !== latest) return;
+          const key = JSON.stringify(entries);
+          if (key === last) return;
+          last = key;
+          void syncWatchNext(entries);
+        });
       }, WATCH_NEXT_DELAY_MS);
     };
     schedule();
-    const unsubscribeSession = stores.session.subscribe(schedule);
-    const unsubscribeProgress = stores.progress.subscribe(schedule);
+    const unsubscribe = [stores.session.subscribe(schedule), stores.progress.subscribe(schedule), stores.profilePrefs.subscribe(schedule)];
     return () => {
       if (timer) clearTimeout(timer);
-      unsubscribeSession();
-      unsubscribeProgress();
+      latest += 1;
+      unsubscribe.forEach((stop) => stop());
     };
   }, [enabled]);
 }
@@ -149,6 +204,30 @@ export function useWatchNextLaunch(enabled: boolean) {
 }
 
 /**
+ * Plays the episode after the finished `entry` from the start over the series' details, like Home's "Next" card (D-258).
+ * Does nothing once the card is gone from Home, or if the person moved on while the episode list was read.
+ */
+async function playNextEpisode(entry: ProgressDto, profileId: string) {
+  const items = stores.progress.getState().items.data ?? [];
+  const offered = continueSlots(items, hiddenUpNext(profileId), Number.POSITIVE_INFINITY).some(
+    (slot) => slot.upNext && slot.progress.itemId === entry.itemId,
+  );
+  const stack = navStore.getState().stack;
+  const series = offered ? await api.catalog.seriesDetails(entry.seriesId!).catch(() => null) : null;
+  const episode = series ? nextEpisodeResolver(items)(entry, series) : null;
+  if (navStore.getState().stack !== stack || stores.session.getState().activeProfileId !== profileId) return;
+  if (!episode) {
+    appLog.info('watch-next', 'the next episode chosen on the home screen is no longer offered');
+    return;
+  }
+  appLog.info('watch-next', `opened next episode ${episode.id} from the home screen`);
+  const details = progressDetails(entry);
+  if (details) navStore.getState().push({ name: 'details', ...details });
+  const show = { title: entry.title, masterId: entry.masterId, seriesId: entry.seriesId!, posterUrl: entry.posterUrl };
+  navStore.getState().push({ name: 'player', target: episodeTarget(show, episode) });
+}
+
+/**
  * Plays the chosen title once its profile is on and its progress loaded, like "Continue Watching" on Home (over its
  * details page). Another profile, or a title no longer in Continue Watching, only opens Home (D-147).
  */
@@ -164,7 +243,9 @@ export function openPendingWatchNext(): boolean {
     const entry = progress.items.data?.find((p) => p.kind === target.kind && p.itemId === target.itemId);
     watchNextOpen.setState({ pending: null });
     navStore.getState().goSection('home');
-    if (entry && entry.positionSeconds >= MIN_RESUME_SECONDS && !isCompleted(entry.positionSeconds, entry.durationSeconds)) {
+    if (target.nextEpisodeId) {
+      if (entry?.seriesId) void playNextEpisode(entry, activeProfileId);
+    } else if (entry && entry.positionSeconds >= MIN_RESUME_SECONDS && !isCompleted(entry.positionSeconds, entry.durationSeconds)) {
       appLog.info('watch-next', `opened ${entry.kind} ${entry.itemId} from the home screen`);
       playFromContinue(navStore, entry);
     } else appLog.info('watch-next', 'the title chosen on the home screen is no longer in Continue Watching');
