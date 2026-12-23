@@ -68,7 +68,7 @@ const saved = (itemId: string, seriesId: string, episodeNumber: number, updatedA
 });
 const state = (...items: unknown[]) => ({ items: { data: items } }) as never;
 
-describe('one version of a series (D-271)', () => {
+describe('one version of a series (D-272)', () => {
   it('lists the version in watch order', () => {
     const list = listSeriesVersion(en, 'show');
     expect(orderedEpisodes(list).map((e) => e.id)).toEqual(['en-1', 'en-3', 'en-4']);

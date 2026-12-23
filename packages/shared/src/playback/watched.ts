@@ -302,7 +302,7 @@ export function seriesStart(
   const unwatched = (episode: MergedEpisode) => !isEpisodeWatched(progress, episode);
   if (resume) {
     let at = episodes.findIndex((episode) => episodeStreamIds(episode).includes(resume.itemId));
-    // Progress made in another version of the series: the same episode here, by number (D-271).
+    // Progress made in another version of the series: the same episode here, by number (D-272).
     const elsewhere = at < 0 && !!resume.seriesId && !!episodes[0] && resume.seriesId !== episodes[0].seriesId;
     if (elsewhere)
       at = episodes.findIndex((episode) => episode.seasonNumber === resume.seasonNumber && episode.episodeNumber === resume.episodeNumber);
@@ -410,7 +410,7 @@ export async function setSeasonWatched(
     await Promise.all(pending.slice(start, start + 5).map((episode) => setEpisodeWatched(progress, episode, context, watched)));
 }
 
-/** Marks every episode of the series' open version (D-271) watched or not watched, and updates the note. */
+/** Marks every episode of the series' open version (D-272) watched or not watched, and updates the note. */
 export async function setSeriesWatched(
   deps: { api: Pick<ApiClient, 'catalog'>; library: LibraryStore; progress: ProgressStore; profilePrefs: ProfilePrefsStore },
   masterId: string,

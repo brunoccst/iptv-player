@@ -57,7 +57,7 @@ const series = (id: string, seasons: { number: number; episodes: ReturnType<type
   seasons: seasons.map((season) => ({ ...season, name: `Season ${season.number}`, coverUrl: null })),
 });
 
-describe('series details: one version, one season (D-271)', () => {
+describe('series details: one version, one season (D-272)', () => {
   const stub = (sfx = '') => {
     const backend = setupApp();
     backend.on('GET', '/api/library/series/show', {

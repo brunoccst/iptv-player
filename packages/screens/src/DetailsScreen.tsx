@@ -217,7 +217,7 @@ function MovieDetails({ master }: { master: MasterDetails }) {
 }
 
 function SeriesDetailsView({ master }: { master: MasterDetails }) {
-  // One version's episode list (D-271); resume; every episode watched (the tag, D-081).
+  // One version's episode list (D-272); resume; every episode watched (the tag, D-081).
   // The season on show, kept while another version loads.
   const [season, setSeason] = useState<number | null>(null);
   const host = useScreenHost();

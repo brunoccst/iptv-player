@@ -211,6 +211,8 @@ export interface ScreenHost {
   /** The category chosen on the Movies/Series page (`null`: All), kept in the app's navigation. */
   useCategory(): string | null;
   setCategory(categoryId: string | null): void;
+  /** TV: the page was opened from the top nav, which keeps the focus (DECISIONS.md#d-270). */
+  openedFromNav?(): boolean;
   /** TV: the remote's keys while the screen is shown, as down/up pairs (D-028). None on the desktop. */
   useRemote?(handler: (event: RemoteEvent) => void): void;
   /** TV: where Up from the top of a page goes, the current page's link in the top nav. */

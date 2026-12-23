@@ -208,7 +208,7 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
   const { width } = useWindowDimensions();
   const timelineWidth = useRef(0);
 
-  // The playing version's episode list (D-271), and a movie's versions; shared (D-079).
+  // The playing version's episode list (D-272), and a movie's versions; shared (D-079).
   const { series, next, previous, variants } = usePlayerTitle(target);
   // Live: Home's first row and the ↓ strip list the channels watched last (issue #122).
   useNoteRecentChannel(target);

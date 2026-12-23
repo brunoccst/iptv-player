@@ -71,6 +71,8 @@ export function TitleGrid({
   emptyText?: string;
 }) {
   const host = useScreenHost();
+  // Opened from the top nav, the focus stays there. Read once: a later change must not take the focus (D-271).
+  const [takesFocus] = useState(() => !host.openedFromNav?.());
   const page = host.hooks.usePagedLibrary(section, { categoryId, search, sort }, GRID_PAGE);
   const { columns, itemWidth } = useGridColumns();
   const { gutter } = useSizes();
@@ -109,7 +111,7 @@ export function TitleGrid({
           section={section}
           item={item}
           width={itemWidth}
-          hasTVPreferredFocus={Platform.isTV && preferFocus && lineIndex === 0 && index === 0}
+          hasTVPreferredFocus={Platform.isTV && takesFocus && preferFocus && lineIndex === 0 && index === 0}
         />
       ))}
     </FocusRow>

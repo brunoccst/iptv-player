@@ -23,11 +23,36 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     notVisible: "Organizing your library.*"
     timeout: 300000
-- tapOn:
+# Opened with the remote, from Home: Up to the nav, to its first link, two to the right, OK.
+- pressKey: Remote Dpad Up
+- repeat:
+    times: 8
+    commands:
+      - pressKey: Remote Dpad Left
+- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Right
+- assertVisible:
     id: "nav-movies"
+    focused: true
+- pressKey: Remote Dpad Center
 - extendedWaitUntil:
     visible:
       id: "card-Stress Movie.*"
-      focused: true
     timeout: 120000
-- takeScreenshot: 40-grid-hold-start
+- takeScreenshot: 40-grid-opened
+# The nav keeps the focus (D-271).
+- assertVisible:
+    id: "nav-movies"
+    focused: true
+- repeat:
+    while:
+      notVisible:
+        id: "card-Stress Movie.*"
+        focused: true
+    times: 8
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    id: "card-Stress Movie.*"
+    focused: true
+- takeScreenshot: 41-grid-first-card

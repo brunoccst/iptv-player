@@ -969,7 +969,7 @@ describe('PlayerScreen', () => {
     jest.restoreAllMocks();
   });
 
-  it('next and the episode list stay in the playing version; other versions are not loaded (D-271)', async () => {
+  it('next and the episode list stay in the playing version; other versions are not loaded (D-272)', async () => {
     const backend = setupApp();
     stubShow(backend);
     backend.on('GET', '/api/playback/episode/e2', { body: playback('http://relay/e2.mp4', 'mp4') });

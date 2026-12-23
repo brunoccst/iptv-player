@@ -5,7 +5,7 @@ import { findProgress, type ProgressState } from '../stores/progressStore';
 import type { PlayTarget } from './targets';
 
 /**
- * One version, one season (DECISIONS.md#d-271). A series title can have several versions ("EN - Show", "GE - Show 4K");
+ * One version, one season (DECISIONS.md#d-272). A series title can have several versions ("EN - Show", "GE - Show 4K");
  * each is its own series at the provider with its own seasons and episodes. Details and the player load only the open
  * one; progress made in another version counts by title, season and episode number.
  */
