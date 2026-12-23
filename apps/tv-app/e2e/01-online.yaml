@@ -99,13 +99,12 @@ appId: ${APP_ID}
       text: "0:(0[2-9]|[12][0-9]) / 0:30"
     timeout: 30000
 - takeScreenshot: 03-player
-# Play reconnects to the stream and carries on; pause again for the steps below.
+# Play reconnects to the stream and carries on. The controls hide while it plays (too quick for slow screen reads), so
+# pause again and check that the clock moved on.
+- copyTextFrom:
+    id: "player-time"
+- evalScript: ${output.stopped = Number(maestro.copiedText.split(' / ')[0].split(':')[1])}
 - pressKey: Remote Dpad Center
-- extendedWaitUntil:
-    visible:
-      id: "player-toggle"
-      text: "Pause"
-    timeout: 30000
 - extendedWaitUntil:
     visible: "__wait_3s__"
     timeout: 3000
@@ -116,6 +115,9 @@ appId: ${APP_ID}
       id: "player-toggle"
       text: "Play"
     timeout: 30000
+- copyTextFrom:
+    id: "player-time"
+- assertTrue: ${Number(maestro.copiedText.split(' / ')[0].split(':')[1]) > output.stopped}
 - copyTextFrom:
     id: "player-time"
 - evalScript: ${output.before = Number(maestro.copiedText.split(' / ')[0].split(':')[1])}
