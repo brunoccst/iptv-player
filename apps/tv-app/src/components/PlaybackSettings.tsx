@@ -1,4 +1,4 @@
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { AudioDecoderChoice } from '../../modules/tv-media';
 import { playbackSettings } from '../appContext';
 import { usePlaybackSettings } from '../hooks';
@@ -19,13 +19,17 @@ const choices = (): { value: AudioDecoderChoice; label: string; hint: string }[]
   },
 ];
 
-/** Account menu → Playback: which audio decoders the player tries first (D-059). Applies to the next title. */
+/**
+ * Account menu → Playback: which audio decoders the player tries first (D-059), applied to the next title; on phones,
+ * picture in picture (D-256).
+ */
 export function PlaybackSettings({ onClose }: { onClose(): void }) {
   const current = usePlaybackSettings((s) => s.audioDecoder);
+  const pictureInPicture = usePlaybackSettings((s) => s.pictureInPicture);
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.scrim}>
-        <View style={styles.panel} testID="playback-settings">
+        <ScrollView style={styles.panel} contentContainerStyle={styles.content} testID="playback-settings">
           <Text style={styles.title}>{t('Audio decoder')}</Text>
           <Text style={styles.text}>{t('Applies to the next title you start.')}</Text>
           {choices().map((choice) => (
@@ -40,8 +44,20 @@ export function PlaybackSettings({ onClose }: { onClose(): void }) {
               <Text style={styles.hint}>{choice.hint}</Text>
             </View>
           ))}
+          {Platform.isTV ? null : (
+            <View style={styles.choice}>
+              <Text style={styles.title}>{t('Picture in picture')}</Text>
+              <FocusButton
+                label={`${pictureInPicture ? '✓ ' : ''}${t('Keep playing in a small window')}`}
+                variant={pictureInPicture ? 'primary' : 'ghost'}
+                testID="picture-in-picture-toggle"
+                onPress={() => void playbackSettings.getState().setPictureInPicture(!pictureInPicture)}
+              />
+              <Text style={styles.hint}>{t('When you leave the app while a video plays.')}</Text>
+            </View>
+          )}
           <FocusButton label={t('Close')} variant="ghost" onPress={onClose} testID="playback-settings-close" />
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -52,13 +68,14 @@ const styles = StyleSheet.create({
   panel: {
     width: 420,
     maxWidth: '100%',
-    padding: 24,
-    gap: 12,
+    maxHeight: '100%',
+    flexGrow: 0,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 8,
     backgroundColor: colors.surface,
   },
+  content: { padding: 24, gap: 12 },
   title: { color: colors.strong, fontSize: fonts.body, fontWeight: '700' },
   text: { color: colors.text, fontSize: fonts.small },
   choice: { gap: 4 },

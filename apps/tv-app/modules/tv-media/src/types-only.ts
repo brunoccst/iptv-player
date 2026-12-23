@@ -58,6 +58,13 @@ export interface TvPlayerViewProps extends ViewProps {
   onError?(event: NativeSyntheticEvent<{ message: string; code: string; detail?: string }>): void;
   /** The TV went to standby or the app left the screen: the player paused and closed its stream (D-255). */
   onStandby?(event: NativeSyntheticEvent<Record<string, never>>): void;
+  /**
+   * Phones: with labels (the small window's button, in the app's language), leaving the app while this view plays keeps
+   * the video in a picture-in-picture window (D-256). Null or missing: it does not.
+   */
+  pictureInPicture?: { play: string; pause: string } | null;
+  /** `active`: the video entered or left the small window. `paused`: its play/pause button was pressed. */
+  onPictureInPicture?(event: NativeSyntheticEvent<{ active?: boolean; paused?: boolean }>): void;
 }
 
 export interface TvPlayerViewRef {
