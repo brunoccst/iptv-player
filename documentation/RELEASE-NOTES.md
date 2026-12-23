@@ -17,6 +17,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 #### Latest
 
 - **Favorite channels without colour keys** (2026-12-23, D-268): on the TV, hold **OK** on a channel, on Live TV or in the channel list over the video, to add it to Favorites or remove it. Favorite channels show ♥.
+- **Top bar shade reaches the right edge** (2026-12-23): on the TV and on phones, the dark shade behind the top bar over Home now also covers the area behind the profile picture.
 - **Shorter library updates** (2026-12-23, D-265): on TV and phones the app now remembers what it compares, so an update no longer reads the whole saved library first. The first update of a library is as before.
 - **Refresh library downloads and saves at the same time** (2026-12-23, D-264): on TV and phones each list is now saved while the next part of it downloads, so an update should take less time.
 - **Faster backup, no password** (2026-12-23, D-263): backing up no longer asks for a password or takes a long wait. Press **Save backup file**. The file is not encrypted and contains your IPTV sign-in, so keep it private. Older, password-protected backups still restore. Apps from before this change cannot restore the new files; update them first.
