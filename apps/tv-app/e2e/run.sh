@@ -136,13 +136,22 @@ settle_focus() {
   echo "(focus still moving after 20 s)"; printf '%s\n' "$now"
 }
 
-# The grid slows a held key (D-267): a long press sends one repeat at once, which the grid drops. A really held key needs
-# root on the emulator, which it does not give.
+# The grid slows a held key (D-267). Only a really held key has the system's repeats: `uinput` makes a virtual remote
+# that holds Down, then Up (keys 108 and 103).
 held_key_check() {
-  adb shell input keyevent --longpress 20
-  echo "Focused after a long press of Down:"; settle_focus
-  adb shell input keyevent --longpress 19
-  echo "Focused after a long press of Up:"; settle_focus
+  adb shell uinput - <<'JSON' || true
+{"id":1,"command":"register","name":"e2e remote","vid":6353,"pid":1,"bus":"usb","configuration":[{"type":100,"data":[1]},{"type":101,"data":[103,108]}]}
+{"id":1,"command":"delay","duration":2000}
+{"id":1,"command":"inject","events":[1,108,1,0,0,0]}
+{"id":1,"command":"delay","duration":3000}
+{"id":1,"command":"inject","events":[1,108,0,0,0,0]}
+{"id":1,"command":"delay","duration":2000}
+{"id":1,"command":"inject","events":[1,103,1,0,0,0]}
+{"id":1,"command":"delay","duration":2000}
+{"id":1,"command":"inject","events":[1,103,0,0,0,0]}
+{"id":1,"command":"delay","duration":1000}
+JSON
+  echo "Focused after holding Down, then Up:"; settle_focus
   adb logcat -d -v brief -s HeldKey:I | grep 'dropped' || { echo "No held key was slowed on the grid."; return 1; }
 }
 
