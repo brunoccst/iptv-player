@@ -92,7 +92,9 @@ tv_1() {
   sleep 2
   run_flow 09-favorite-check
   # Remotes without colour keys (D-268): OK held on the same row takes it off again.
-  adb shell input keyevent --duration 1500 23 # KEYCODE_DPAD_CENTER
+  # `input keyevent` cannot hold a key on API 33, `keycombination` can: DPAD_CENTER (23) down for 1.5 s with a Shift
+  # key that does nothing here, as it needs two.
+  adb shell input keycombination -t 1500 23 59
   sleep 2
   run_flow 12-favorite-held-ok
   "$HERE/../../../scripts/stop-e2e-stack.sh"
