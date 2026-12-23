@@ -174,6 +174,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-266](#d-266) | TV grid: a held Up or Down waits for lines instead of skipping them |
 | [D-267](#d-267) | TV grid: a held Up or Down moves about 7 rows a second |
 | [D-268](#d-268) | Hold OK makes a channel a favorite on TV |
+| [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
 
 ## Merged and retired IDs
 
@@ -1811,3 +1812,12 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - `Pressable`'s `onLongPress`: react-native-tvos drops the press on release after a hold, so it neither plays nor previews.
 - In Favorites on the Live TV page a removed channel leaves the list; the channel that takes its place gets the focus.
 - One hint line above each list says so.
+
+## D-269
+
+**TV Live TV: a held key stays in the channel list** — 2026-12-23 (issue #386: holding Down moved onto the list itself, then into the programme guide)
+
+- The channel list mounts only the channels near the focus and had no `trapFocusDown`, so a key faster than the mounting found nothing below and went sideways.
+- Same rule as the Movies grid: `trapFocusDown` while there are channels below, and no channel stays mounted far from the focus, not even the first.
+- The list is a `CenteringScrollView` with `onlyCentering`, like the grids: Android's own D-pad scrolling gave the focus to the list itself when the focused channel left the screen. The focused channel now stays in the middle of the list.
+- The window is capped to the list's length, so a list that shrinks (a favorite removed) still shows channels.
