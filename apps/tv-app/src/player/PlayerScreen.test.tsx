@@ -1164,6 +1164,25 @@ describe('PlayerScreen', () => {
       });
     });
 
+    it('hold OK on a channel adds it to the favorites and removes it again, without playing it (D-268)', async () => {
+      jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+      stubGuide();
+      await render(<PlayerScreen target={news} />);
+      await flush();
+      await act(async () => pressRemote('up', 'down'));
+      await flush();
+      expect(screen.getByText('Hold OK: add to or remove from Favorites')).toBeTruthy();
+
+      await fireEvent(screen.getByTestId('guide-channel-3'), 'longPress');
+      await flush();
+      expect(screen.getByTestId('guide-channel-3').props.accessibilityLabel).toContain('favorite');
+      expect(screen.getByTestId('guide-overlay')).toBeTruthy();
+
+      await fireEvent(screen.getByTestId('guide-channel-3'), 'longPress');
+      await flush();
+      expect(screen.getByTestId('guide-channel-3').props.accessibilityLabel).not.toContain('favorite');
+    });
+
     it('← on a channel lists the categories; another category shows its channels (D-253)', async () => {
       const backend = stubGuide();
       await render(<PlayerScreen target={news} />);

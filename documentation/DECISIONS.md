@@ -171,6 +171,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-263](#d-263) | Backups are not encrypted |
 | [D-264](#d-264) | Each list is downloaded and saved on two threads on TV and phone |
 | [D-265](#d-265) | An update reads the last library’s hashes, not its items (TV, phone) |
+| [D-268](#d-268) | Hold OK makes a channel a favorite on TV |
 
 ## Merged and retired IDs
 
@@ -1780,4 +1781,13 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Native code reads and notes a missing key in one transaction, so it only notes what it read.
 - A new library starts without the table and fills it on its next refresh, which therefore is not faster.
 - Another hash or field list needs another table name (`sqlLibrary.ts` and `LibraryDb.kt`).
+
+## D-268
+
+**Hold OK makes a channel a favorite on TV** — 2026-12-23 (a Chromecast remote has no colour keys, so Red (D-154, D-257) could not be reached)
+
+- On the channel rows of the Live TV page and of the channel overlay. A normal OK keeps what it did; no new D-pad stop.
+- `Pressable`'s `onLongPress`: react-native-tvos drops the press on release after a hold, so it neither plays nor previews.
+- In Favorites on the Live TV page a removed channel leaves the list; the channel that takes its place gets the focus.
+- One hint line above each list says so.
 

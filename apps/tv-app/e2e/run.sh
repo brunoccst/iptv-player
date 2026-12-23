@@ -91,6 +91,10 @@ tv_1() {
   adb shell input keyevent 183 # KEYCODE_PROG_RED
   sleep 2
   run_flow 09-favorite-check
+  # Remotes without colour keys (D-268): OK held on the same row takes it off again.
+  adb shell input keyevent --duration 1500 23 # KEYCODE_DPAD_CENTER
+  sleep 2
+  run_flow 12-favorite-held-ok
   "$HERE/../../../scripts/stop-e2e-stack.sh"
   run_flow 02-offline
   sleep 1
