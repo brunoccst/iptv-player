@@ -692,7 +692,7 @@ describe('split or merge titles by hand (issue #243)', () => {
   });
 });
 
-describe('a season of 1,150 episodes is drawn in parts (D-272)', () => {
+describe('a season of 1,150 episodes is drawn in parts (D-273)', () => {
   const show = (id: string) => {
     const backend = setupApp();
     backend.on('GET', `/api/library/series/${id}`, {

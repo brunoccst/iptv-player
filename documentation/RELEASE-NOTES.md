@@ -16,7 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
-- **Long seasons open at once** (2026-12-23, D-272): a season with hundreds of episodes is drawn a part at a time, on the series page and in the player's episode list. The player's list starts at the episode playing.
+- **Long seasons open at once** (2026-12-23, D-273): a season with hundreds of episodes is drawn a part at a time, on the series page and in the player's episode list. The player's list starts at the episode playing.
 - **A series opens one version at a time** (2026-12-23, D-271): a series with many versions, such as One Piece, no longer freezes the app when opened. It loads the version and season you are watching; pick another version and it loads then, with its own episodes. Progress from the other versions still counts, and Next stays in the version playing.
 - **Backup on Chromecast** (2026-12-23, D-270): on a TV that cannot save or open files, **Back up data** now offers **Sync with another device**, so you can back up on your phone. The backup boxes' buttons stand beside the text, so the focused one is no longer cut off.
 - **Favorite channels without colour keys** (2026-12-23, D-268): on the TV, hold **OK** on a channel, on Live TV or in the channel list over the video, to add it to Favorites or remove it. Favorite channels show ♥.
@@ -187,7 +187,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 
 #### Latest
 
-- **Long seasons open at once** (2026-12-23, D-272): a season with hundreds of episodes is drawn a part at a time, on the series page and in the player's episode list. The player's list starts at the episode playing.
+- **Long seasons open at once** (2026-12-23, D-273): a season with hundreds of episodes is drawn a part at a time, on the series page and in the player's episode list. The player's list starts at the episode playing.
 - **A series opens one version at a time** (2026-12-23, D-271): a series with many versions, such as One Piece, no longer freezes the app when opened. It loads the version and season you are watching; pick another version and it loads then, with its own episodes. Progress from the other versions still counts, and Next stays in the version playing.
 - **Restore box on the sign-in page** (2026-12-23, D-270): its buttons now stand beside the text, as in the other boxes.
 - **Faster backup, no password** (2026-12-23, D-263): backing up no longer asks for a password or takes a long wait. Press **Save backup file**. The file is not encrypted and contains your IPTV sign-in, so keep it private. Older, password-protected backups still restore. Apps from before this change cannot restore the new files; update them first.

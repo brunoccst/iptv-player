@@ -268,7 +268,7 @@ export function LoadingMoreNote() {
  * Moving between lines must stay light (D-094): lines are memoised, so a move re-renders nothing; the mounted lines
  * move only when the focus nears their edge, as a low-priority update that never holds up the key press.
  *
- * A line is a row of cards, or anything else with its own `keyOf` (a long season's episodes, D-272). Such a list can
+ * A line is a row of cards, or anything else with its own `keyOf` (a long season's episodes, D-273). Such a list can
  * give the height every line has (`fixedHeight`), so not even the first draw mounts them all, and start away from the
  * top (`initialLine`): the lines there are mounted and in view, and `entry` is where the focus goes on entering.
  *

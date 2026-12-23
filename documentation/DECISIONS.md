@@ -177,7 +177,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
 | [D-270](#d-270) | A TV without a file picker syncs with a phone instead of backing up |
 | [D-271](#d-271) | A series opens one version and one season |
-| [D-272](#d-272) | A long season is drawn in parts |
+| [D-273](#d-273) | A long season is drawn in parts |
 
 ## Merged and retired IDs
 
@@ -1845,7 +1845,7 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 
 Limits: an episode only another version has is not listed until that version is picked; versions that number seasons differently do not share progress.
 
-## D-272
+## D-273
 
 **A long season is drawn in parts** — 2026-12-23 (the One Piece freeze: 1,150 episodes drawn at once took 4.9 s on a PC and 37 s on the TV)
 

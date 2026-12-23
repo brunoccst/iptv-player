@@ -77,7 +77,7 @@ export function QuickDrawer({
   );
   const season = series?.seasons.find((s) => s.number === seasonNumber) ?? series?.seasons[0];
 
-  // TV: the episode list scrolls by the focused row (D-272).
+  // TV: the episode list scrolls by the focused row (D-273).
   const tvEpisodes = Platform.isTV && tab === 'episodes';
   const Scroll = (tvEpisodes ? CenteringScrollView : ScrollView) as typeof CenteringScrollView;
   const moreRows = useRef<(() => void) | null>(null);
@@ -186,7 +186,7 @@ const TV_EPISODE_HEIGHT = 52;
 const episodeKey = (episode: MergedEpisode) => episode.id;
 
 /**
- * The season's episodes, drawn in parts (DECISIONS.md#d-272), starting at the one playing: TV mounts those near the
+ * The season's episodes, drawn in parts (DECISIONS.md#d-273), starting at the one playing: TV mounts those near the
  * focus and scrolls there; phones and desktop start a few above it, with a button for the earlier ones.
  */
 function DrawerEpisodes({

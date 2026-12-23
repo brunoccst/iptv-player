@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Platform, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useScreenHost } from '../host';
 
-/** Rows a long list draws at first, and again each time its end comes near (DECISIONS.md#d-272). */
+/** Rows a long list draws at first, and again each time its end comes near (DECISIONS.md#d-273). */
 export const ROW_PAGE = 50;
 
 /** Set by the scroll view around a long list: the list puts "draw more" here. */

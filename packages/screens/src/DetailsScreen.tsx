@@ -350,7 +350,7 @@ function Episodes({
   // TV: Up/Down go to the same button of the episode above or below (Play, "…", version), not Play or the button the
   // episode last had focused.
   const grid = useFocusGrid();
-  // One line in the Log per opened version: what it holds and where the time went (D-272).
+  // One line in the Log per opened version: what it holds and where the time went (D-273).
   const drawStarted = useRef<{ series: MergedSeries; at: number }>(null);
   if (drawStarted.current?.series !== series) drawStarted.current = { series, at: Date.now() };
   useEffect(() => {
@@ -444,7 +444,7 @@ const tvRowHeight = () => Math.ceil(69 + 78 * PixelRatio.getFontScale());
 const episodeKey = (episode: MergedEpisode) => episode.id;
 
 /**
- * A long season is drawn in parts (DECISIONS.md#d-272): TV mounts only the episodes near the focus, like the Movies
+ * A long season is drawn in parts (DECISIONS.md#d-273): TV mounts only the episodes near the focus, like the Movies
  * grid; phones and desktop draw 50 and more as the list scrolls.
  */
 function EpisodeList({

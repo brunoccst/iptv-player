@@ -42,7 +42,7 @@ jest.mock('react-native/Libraries/Components/View/ViewNativeComponent', () => {
   return { __esModule: true, ...actual, default: actual.default, Commands: { setDestinations: jest.fn() } };
 });
 
-describe('player drawer in a long season (D-272)', () => {
+describe('player drawer in a long season (D-273)', () => {
   beforeEach(() => void setupApp());
   afterEach(() => jest.restoreAllMocks());
 
