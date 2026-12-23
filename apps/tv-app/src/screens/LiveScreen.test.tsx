@@ -653,6 +653,16 @@ describe('LiveScreen (three-column guide)', () => {
       await flush();
     }
     expect(screen.getByTestId('live-channel-20')).toBeTruthy();
+    // The first line is a spacer too: a held key finds nothing far away to skip to (D-269), and waits inside.
+    expect(screen.getByTestId('live-channel-spacer-0')).toBeTruthy();
+    expect(screen.getByTestId('live-channels-lines')).toHaveProp('trapFocusDown', true);
+
+    // On the last channel Down may leave the list.
+    for (const index of [20, 26, 32, 38, 39]) {
+      await fireEvent(screen.getByTestId(`live-channel-${index}`), 'focus');
+      await flush();
+    }
+    expect(screen.getByTestId('live-channels-lines')).toHaveProp('trapFocusDown', false);
   });
 
   it('categoryPage helper calculates correct page size', () => {

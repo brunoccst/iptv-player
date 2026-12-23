@@ -136,6 +136,30 @@ settle_focus() {
   echo "(focus still moving after 20 s)"; printf '%s\n' "$now"
 }
 
+# Holding Down and Up in Live TV's channel list (issue #386): quick bursts stand in for a held key, as below. After each
+# burst the focus must still be on a channel, further along and no more channels away than there were presses.
+live_hold() {
+  "$HERE/../../../scripts/stop-e2e-stack.sh"
+  sleep 1
+  FAKE_PANEL_STRESS=2000 "$HERE/../../../scripts/start-e2e-stack.sh"
+  run_flow 13-live-hold || return 1
+  local key at before round
+  at="$(settle_focus | grep -oE 'resource-id="live-channel-[0-9]+"' | grep -oE '[0-9]+' | head -1)"
+  for round in 20 20 20 20 19 19; do
+    key="$round"
+    before="$at"
+    adb shell input keyevent $(printf "$key %.0s" $(seq 1 24))
+    at="$(settle_focus | grep -oE 'resource-id="live-channel-[0-9]+"' | grep -oE '[0-9]+' | head -1)"
+    echo "Focused channel after a burst of key $key: ${at:-none}"
+    [ -n "$at" ] || { echo "The focus left Live TV's channel list:"; focused_view; return 1; }
+    if [ "$key" = 20 ]; then
+      { [ "$at" -gt "$before" ] && [ $((at - before)) -le 30 ]; } || { echo "Down did not walk the list."; return 1; }
+    else
+      { [ "$at" -lt "$before" ] && [ $((before - at)) -le 30 ]; } || { echo "Up did not walk the list."; return 1; }
+    fi
+  done
+}
+
 # The number of the focused stress movie; empty when the focus is not on one.
 focused_movie() {
   settle_focus | grep -oE 'resource-id="card-Stress Movie [0-9]+"' | grep -oE '[0-9]+' | head -1 | sed 's/^0*//'
@@ -220,12 +244,13 @@ tv_2() {
   done
 
   grid_hold || hold_failed=1
+  live_hold || hold_failed=1
 
   # Back to the normal panel.
   "$HERE/../../../scripts/stop-e2e-stack.sh"
   sleep 1
   "$HERE/../../../scripts/start-e2e-stack.sh"
-  [ -z "$hold_failed" ] || { echo "A held key left the row or skipped lines (see above)."; exit 1; }
+  [ -z "$hold_failed" ] || { echo "A held key left its row or list, or skipped (see above)."; exit 1; }
 }
 
 case "${2:-tv}" in

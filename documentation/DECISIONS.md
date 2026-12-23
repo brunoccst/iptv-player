@@ -173,6 +173,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-265](#d-265) | An update reads the last library’s hashes, not its items (TV, phone) |
 | [D-266](#d-266) | TV grid: a held Up or Down waits for lines instead of skipping them |
 | [D-267](#d-267) | TV grid: a held Up or Down moves about 7 rows a second |
+| [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
 
 ## Merged and retired IDs
 
@@ -1801,3 +1802,12 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - `HeldKeyView` (tv-media) drops a repeated ↑ or ↓ that comes less than 130 ms after the last step: no move, no sound. Single presses are untouched.
 - Only around `TvLines` (Movies, Series, search results). Other pages keep the remote's speed.
 - Native, because focus moves before JavaScript sees the key.
+
+## D-269
+
+**TV Live TV: a held key stays in the channel list** — 2026-12-23 (issue #386: holding Down moved onto the list itself, then into the programme guide)
+
+- The channel list mounts only the channels near the focus and had no `trapFocusDown`, so a key faster than the mounting found nothing below and went sideways.
+- Same rule as the Movies grid: `trapFocusDown` while there are channels below, and no channel stays mounted far from the focus, not even the first.
+- The list is a `CenteringScrollView` with `onlyCentering`, like the grids: Android's own D-pad scrolling gave the focus to the list itself when the focused channel left the screen. The focused channel now stays in the middle of the list.
+- The window is capped to the list's length, so a list that shrinks (a favorite removed) still shows channels.

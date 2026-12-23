@@ -301,6 +301,8 @@ function TvChannelLines({
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [lineHeight, setLineHeight] = useState(0);
   const [onFirstLine, setOnFirstLine] = useState(true);
+  // How many channels there were when the focus reached the last one (0: not on it).
+  const [endedAt, setEndedAt] = useState(0);
   const page = useCenterPage();
   const blockY = useRef(0);
   const count = channels.length;
@@ -312,6 +314,7 @@ function TvChannelLines({
     const now = latest.current;
     if (now.page && now.lineHeight) now.page.centerAt(blockY.current + index * now.lineHeight, now.lineHeight);
     setOnFirstLine(index === 0);
+    setEndedAt(index === now.count - 1 ? now.count : 0);
     if (Math.abs(index - now.windowCenter) > CHANNEL_MOUNTED_AROUND - CHANNEL_WINDOW_EDGE) {
       startTransition(() => setWindowCenter(index));
     }
@@ -392,6 +395,7 @@ function TvChannelLines({
     <TVFocusGuideView
       testID="live-channels-lines"
       trapFocusUp={Platform.isTV && !onFirstLine}
+      trapFocusDown={Platform.isTV && endedAt !== count}
       onLayout={(event: { nativeEvent: { layout: { y: number } } }) => (blockY.current = event.nativeEvent.layout.y)}
     >
       <CenterFocus.Provider value={null}>
@@ -402,8 +406,9 @@ function TvChannelLines({
             style={lineHeight ? { height: lineHeight } : undefined}
             onLayout={index === 0 && !lineHeight ? measureFirst : undefined}
           >
-            {/* Until the first line is measured only the first window is drawn, not the whole category (thousands of channels). */}
-            {Math.abs(index - windowCenter) <= CHANNEL_MOUNTED_AROUND || index === 0
+            {/* Until the first line is measured only the first window is drawn, not the whole category (thousands of channels).
+                No line stays mounted far from the focus, not even the first: a held key would skip to it (DECISIONS.md#d-269). */}
+            {Math.abs(index - Math.min(windowCenter, count - 1)) <= CHANNEL_MOUNTED_AROUND
               ? renderLine(line, index)
               : lineHeight > 0 && <View testID={`live-channel-spacer-${index}`} style={{ height: lineHeight }} />}
           </View>
@@ -473,10 +478,12 @@ function ChannelList({ channels, selectedChannelId, previewPrimed, onPlayChannel
     [selectedChannelId, previewPrimed, onPlayChannel, onPrimePreview, onFocus, onBlur, grid, navUp, last],
   );
 
-  // TV: use TvChannelLines virtualization (like TitleGrid's TvLines)
+  // TV: use TvChannelLines virtualization (like TitleGrid's TvLines). onlyCentering: a ScrollView that scrolls by
+  // itself can take the focus, and a held key then leaves the list (DECISIONS.md#d-269).
   if (Platform.isTV) {
     return (
-      <ScrollView
+      <CenteringScrollView
+        onlyCentering
         style={styles.channelColumn}
         testID="live-channels"
         accessibilityLabel={t('Channel list')}
@@ -493,7 +500,7 @@ function ChannelList({ channels, selectedChannelId, previewPrimed, onPlayChannel
           navUp={navUp}
           grid={grid}
         />
-      </ScrollView>
+      </CenteringScrollView>
     );
   }
 
