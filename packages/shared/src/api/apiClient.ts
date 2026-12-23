@@ -133,6 +133,11 @@ export interface ApiClient {
     /** Reads the provider's catalog again and regroups it. */
     sync(): Promise<void>;
     status(signal?: AbortSignal): Promise<LibraryStatus[]>;
+    /**
+     * Calls `listener` when a library update starts, the delayed daily one too, which nothing else announces
+     * (DECISIONS.md#d-260). Returns a way to stop. Absent where updates only start when asked.
+     */
+    onUpdateStarted?(listener: () => void): () => void;
     list(section: LibrarySection, query?: LibraryListQuery, signal?: AbortSignal): Promise<LibraryPage>;
     get(section: LibrarySection, masterId: string, signal?: AbortSignal): Promise<MasterDetails>;
     /**

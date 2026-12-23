@@ -29,6 +29,8 @@ export type LibraryKind = 'movie' | 'series';
 export interface SqlLibraryKind {
   table: string;
   builtAt: string;
+  /** Changes only when the titles do, unlike `builtAt`: what is worked out from them is kept until then (DECISIONS.md#d-260). */
+  version: string;
   /** Built with the current title rules (D-133); otherwise shown, but out of date. */
   current: boolean;
   /** Saved before D-133: whole titles packed in `${table}_d`, not the provider's items. */
@@ -105,7 +107,7 @@ const SAME_NAMES = [
 
 const META = `CREATE TABLE IF NOT EXISTS library (
   account TEXT NOT NULL, kind TEXT NOT NULL, tbl TEXT NOT NULL, built_at TEXT NOT NULL, rules INTEGER NOT NULL,
-  count INTEGER NOT NULL, sorts TEXT NOT NULL, prefixes TEXT NOT NULL, orders TEXT, fp TEXT, PRIMARY KEY (account, kind))`;
+  count INTEGER NOT NULL, sorts TEXT NOT NULL, prefixes TEXT NOT NULL, orders TEXT, fp TEXT, ver TEXT, PRIMARY KEY (account, kind))`;
 
 /** Which profile filter (`sig`) each slot `f` of a library's `_v` holds, and when it was made (DECISIONS.md#d-244). */
 const VISIBLE_SIGS = `CREATE TABLE IF NOT EXISTS list_visible (tbl TEXT NOT NULL, sig TEXT NOT NULL, f INTEGER NOT NULL,
@@ -632,6 +634,9 @@ export interface SavedItems {
   fingerprint?: string | null;
 }
 
+/** Never the same twice, also for a change that keeps the library's date (a split or merge). */
+const newVersion = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
 /** Share of the progress bar each part of a build takes (D-135): reading new names, then the queries. */
 const PROGRESS_ITEMS = 0.1;
 const PROGRESS_NAMES = 0.4;
@@ -662,6 +667,7 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
       const columns = (await db.query('PRAGMA table_info(library)')).map((row) => String(row[1]));
       if (!columns.includes('orders')) await db.run([{ sql: 'ALTER TABLE library ADD COLUMN orders TEXT' }]);
       if (!columns.includes('fp')) await db.run([{ sql: 'ALTER TABLE library ADD COLUMN fp TEXT' }]);
+      if (!columns.includes('ver')) await db.run([{ sql: 'ALTER TABLE library ADD COLUMN ver TEXT' }]);
       if (!columns.includes('rsig')) await db.run([{ sql: "ALTER TABLE library ADD COLUMN rsig TEXT NOT NULL DEFAULT ''" }]);
       const used = new Set((await db.query('SELECT tbl FROM library')).map((row) => String(row[0])));
       const orphans = (await db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name GLOB 'lib[0-9]*'"))
@@ -688,7 +694,7 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
       counted(null);
       return total;
     }
-    const state = `${saved.builtAt}|${saved.ruleSig}|${saved.count}`;
+    const state = `${saved.version}|${saved.ruleSig}|${saved.count}`;
     const id = sha1Hex(`${state}|${key}`);
     const started = Date.now();
     total = (async () => {
@@ -724,7 +730,7 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
   const visibleBuilds = new Map<string, Promise<unknown>>();
   const visibleTitles = (saved: SqlLibraryKind, clause: string, params: SqlValue[]): Promise<number> => {
     const t = saved.table;
-    const sig = sha1Hex(JSON.stringify([saved.builtAt, saved.ruleSig, saved.count, clause, params]));
+    const sig = sha1Hex(JSON.stringify([saved.version, saved.ruleSig, saved.count, clause, params]));
     const key = `${t}|${sig}`;
     let slot = visible.get(key);
     if (slot) return slot;
@@ -789,10 +795,12 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
     return ready;
   };
 
-  const KIND_COLUMNS = 'kind, tbl, built_at, rules, count, sorts, prefixes, orders, fp, rsig';
-  const kindOf = ([, table, builtAt, rules, count, sorts, prefixes, orders, fp, rsig]: SqlValue[]): SqlLibraryKind => ({
+  const KIND_COLUMNS = 'kind, tbl, built_at, rules, count, sorts, prefixes, orders, fp, rsig, ver';
+  const kindOf = ([, table, builtAt, rules, count, sorts, prefixes, orders, fp, rsig, ver]: SqlValue[]): SqlLibraryKind => ({
     table: String(table),
     builtAt: String(builtAt),
+    // Libraries from before D-260 have no version yet: their date, kept by the next update that changes nothing.
+    version: String(ver ?? builtAt),
     current: Number(rules) === NORMALIZER_RULES,
     packed: Number(rules) < ITEM_RULES,
     count: Number(count),
@@ -1025,7 +1033,12 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
           retire(source.table, 0);
         }
         await markSeen(account, kind, `${last.table}_i`);
-        await db.run([{ sql: 'UPDATE library SET built_at = ? WHERE account = ? AND kind = ?', rows: [[builtAt, account, kind]] }]);
+        await db.run([
+          {
+            sql: 'UPDATE library SET ver = IFNULL(ver, built_at), built_at = ? WHERE account = ? AND kind = ?',
+            rows: [[builtAt, account, kind]],
+          },
+        ]);
         timings.sameList = true;
         timings.changedKeys = 0;
         options.onProgress?.(1);
@@ -1061,7 +1074,7 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
           if (timings.changedKeys === 0) {
             await db.run([
               {
-                sql: 'UPDATE library SET built_at = ?, fp = ?, rsig = ? WHERE account = ? AND kind = ?',
+                sql: 'UPDATE library SET ver = IFNULL(ver, built_at), built_at = ?, fp = ?, rsig = ? WHERE account = ? AND kind = ?',
                 rows: [[builtAt, fingerprint, ruleSig, account, kind]],
               },
             ]);
@@ -1139,17 +1152,18 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
       options.onTimings?.(timings);
       const changes = last ? await changesSince(last.table, last.packed, t, count).catch(() => null) : null;
       const sorts = await sortsOf(t);
+      const version = newVersion();
       await db.run([
         { sql: 'DELETE FROM library WHERE account = ? AND kind = ?', rows: [[account, kind]] },
         {
-          sql: "INSERT INTO library (account, kind, tbl, built_at, rules, count, sorts, prefixes, orders, fp, rsig) VALUES (?, ?, ?, ?, ?, ?, ?, '[]', '[]', ?, ?)",
-          rows: [[account, kind, t, builtAt, NORMALIZER_RULES, count, JSON.stringify(sorts), fingerprint, ruleSig]],
+          sql: "INSERT INTO library (account, kind, tbl, built_at, rules, count, sorts, prefixes, orders, fp, rsig, ver) VALUES (?, ?, ?, ?, ?, ?, ?, '[]', '[]', ?, ?, ?)",
+          rows: [[account, kind, t, builtAt, NORMALIZER_RULES, count, JSON.stringify(sorts), fingerprint, ruleSig, version]],
         },
       ]);
       // Lists still reading the old tables finish first; a start drops them if the app is closed before.
       if (last) retire(last.table);
       return {
-        saved: { table: t, builtAt, current: true, packed: false, count, sorts, prefixes: [], orders: [], fingerprint, ruleSig },
+        saved: { table: t, builtAt, version, current: true, packed: false, count, sorts, prefixes: [], orders: [], fingerprint, ruleSig },
         changes,
       };
     },
@@ -1549,11 +1563,12 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
     );
     const orders = [NEWEST, ...Object.values(ORDERS).filter(({ column }) => made.has(column))];
     const count = last.count - gone + built;
+    const version = newVersion();
     await db.run([
       ...applying(t, o, orders).map((sql) => ({ sql })),
       {
-        sql: 'UPDATE library SET built_at = ?, count = ?, orders = ?, fp = ?, rsig = ? WHERE account = ? AND kind = ?',
-        rows: [[builtAt, count, JSON.stringify(orders.map(({ column }) => column)), fingerprint, ruleSig, account, kind]],
+        sql: 'UPDATE library SET built_at = ?, ver = ?, count = ?, orders = ?, fp = ?, rsig = ? WHERE account = ? AND kind = ?',
+        rows: [[builtAt, version, count, JSON.stringify(orders.map(({ column }) => column)), fingerprint, ruleSig, account, kind]],
       },
     ]);
     for (const key of totals.keys()) if (key.startsWith(`${o}|`)) totals.delete(key);
@@ -1561,7 +1576,7 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
     await db.run([{ sql: 'UPDATE library SET sorts = ? WHERE account = ? AND kind = ?', rows: [[JSON.stringify(sorts), account, kind]] }]);
     retire(t, 0);
     return {
-      saved: { ...last, builtAt, count, sorts, orders: orders.map(({ column }) => column), fingerprint, ruleSig },
+      saved: { ...last, builtAt, version, count, sorts, orders: orders.map(({ column }) => column), fingerprint, ruleSig },
       changes: { added: built - known, changed, removed: Math.max(0, gone - known) },
     };
   }

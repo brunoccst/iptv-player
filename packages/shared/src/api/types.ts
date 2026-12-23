@@ -297,6 +297,8 @@ export type LibraryStatusProgress = LibraryStatus & {
   stage?: LibraryStage | null;
   parsedCount?: number | null;
   changes?: LibraryChanges | null;
+  /** The update left this kind's titles as they were, so lists already shown still hold (DECISIONS.md#d-260). */
+  unchanged?: boolean;
 };
 /** The same stream on the provider's announced stream server (D-088). */
 export type PlaybackInfoWithAlternates = PlaybackInfo & { alternateUrls?: string[] };

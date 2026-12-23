@@ -4,6 +4,7 @@ import type { LibraryStatusProgress } from '../api/types';
 import { createMemoryStorage } from '../stores/storage';
 import { createFakePanel } from '../testing/fakePanel';
 import { appLog } from '../utils/logger';
+import { createLibraryStore, isLibraryProcessing, libraryRowsStale } from '../stores/libraryStore';
 import { createNodeSqlDatabase } from '../testing/nodeSqlDatabase';
 import { withUserDatabase } from '../stores/databaseStorage';
 import { createDirectApiClient } from './directApiClient';
@@ -579,6 +580,49 @@ describe.each([
       for (let attempt = 0; attempt < 100 && downloads() === before; attempt++) await new Promise((r) => setTimeout(r, 5));
       await libraryReady(restarted);
       expect(downloads()).toBe(before + 1);
+    } finally {
+      clockShiftMs = 0;
+    }
+  });
+
+  it.runIf(useDatabase)('works the lists’ filters out at the end of an update, so the first list does not (D-260)', async () => {
+    const { api, panel } = setup();
+    await api.auth.login(login);
+    await libraryReady(api);
+    const query = { hiddenCategoryIds: ['10'], limit: 30 };
+    await api.library.list('movies', query);
+    panel.movies.push({ ...panel.movies[0]!, stream_id: 999, name: 'EN - A Brand New Film (2026)', category_id: '11' });
+    const logged = new Set(appLog.entries());
+    const worked = () =>
+      appLog.entries().filter((entry) => !logged.has(entry) && entry.message.startsWith("titles for the profile's lists worked out"));
+    await api.library.sync();
+    await libraryReady(api);
+    expect(worked()).toHaveLength(1);
+    await api.library.list('movies', query);
+    expect(worked()).toHaveLength(1);
+    expect(libraryRowsStale(await api.library.status())).toBe(true);
+    // The same lists again: the rows on screen stay as they are.
+    await api.library.sync();
+    expect(libraryRowsStale(await libraryReady(api))).toBe(false);
+  });
+
+  it('tells the store when the delayed daily update starts, so it shows and reloads (D-260)', async () => {
+    const first = setup();
+    await first.api.auth.login(login);
+    await libraryReady(first.api);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    clockShiftMs = 2 * 24 * 3600_000;
+    try {
+      const restarted = setup(first.panel, first.storages).api;
+      await restarted.auth.me();
+      const store = createLibraryStore({ api: restarted });
+      const seen: boolean[] = [];
+      store.subscribe((state) => seen.push(isLibraryProcessing(state.status.data ?? null)));
+      // The app reads the status once: "done", so it stops asking. Home's first row then starts the update.
+      await store.getState().refreshStatus();
+      await restarted.library.list('movies', { limit: 30 });
+      await vi.waitFor(() => expect(seen).toContain(true));
+      await libraryReady(restarted);
     } finally {
       clockShiftMs = 0;
     }
