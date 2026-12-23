@@ -171,6 +171,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-263](#d-263) | Backups are not encrypted |
 | [D-264](#d-264) | Each list is downloaded and saved on two threads on TV and phone |
 | [D-265](#d-265) | An update reads the last library’s hashes, not its items (TV, phone) |
+| [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
 
 ## Merged and retired IDs
 
@@ -1781,3 +1782,10 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - A new library starts without the table and fills it on its next refresh, which therefore is not faster.
 - Another hash or field list needs another table name (`sqlLibrary.ts` and `LibraryDb.kt`).
 
+## D-269
+
+**TV Live TV: a held key stays in the channel list** — 2026-12-23 (issue #386: holding Down moved onto the list itself, then into the programme guide)
+
+- The channel list mounts only the channels near the focus and had no `trapFocusDown`, so a key faster than the mounting found nothing below and went sideways.
+- Same rule as the Movies grid: `trapFocusDown` while there are channels below, and no channel stays mounted far from the focus, not even the first.
+- The window is capped to the list's length, so a list that shrinks (a favorite removed) still shows channels.

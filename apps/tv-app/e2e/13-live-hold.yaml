@@ -1,0 +1,47 @@
+# Holding Down and Up in Live TV's channel list (issue #386). Signs in to the stress panel (200 channels in "Stress
+# Channels") and puts the focus in that list. run.sh then sends bursts of quick presses, as a held key repeats, and
+# checks that the focus stays on a channel.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "login-server"
+    timeout: 90000
+- tapOn:
+    id: "login-server"
+- inputText: "http://10.0.2.2:8091"
+- pressKey: Enter
+- inputText: "demo"
+- pressKey: Enter
+- inputText: "demo"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible: "Organizing your library.*"
+    timeout: 300000
+- tapOn:
+    id: "nav-live"
+- extendedWaitUntil:
+    visible: ".*Stress Channels.*"
+    timeout: 90000
+- tapOn: ".*Stress Channels.*"
+- extendedWaitUntil:
+    visible: ".*Stress Channel 0001.*"
+    timeout: 90000
+- repeat:
+    while:
+      notVisible:
+        id: "live-channel-[0-9]+"
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Right
+- assertVisible:
+    id: "live-channel-[0-9]+"
+    focused: true
+- takeScreenshot: 41-live-hold-start
