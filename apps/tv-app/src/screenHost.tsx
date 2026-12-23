@@ -58,6 +58,7 @@ import { useDownload } from './downloads/useDownload';
 import { useExternalPlayer } from './player/useExternalPlayer';
 import { usePlayOnTv } from './pairing/usePlayOnTv';
 import { useRemote } from './tv/remote';
+import { HeldKeyView } from '../modules/tv-media';
 import { useNavFocusTarget } from '@iptv/screens';
 
 /**
@@ -162,6 +163,7 @@ const host: ScreenHost = {
   useCategory: () => useNav((s) => s.categoryId),
   setCategory: (categoryId) => navStore.getState().setCategory(categoryId),
   useRemote,
+  heldKeyView: HeldKeyView,
   useNavFocusTarget,
   Page: function Page({ children, testID }) {
     const navH = useNavHeight();

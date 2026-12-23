@@ -411,6 +411,9 @@ class TvMediaModule : Module() {
         view.addSubtitle(text, language, label)
       }.runOnQueue(Queues.MAIN)
     }
+
+    // A second view, after the player (the module's default view): `requireNativeViewManager('TvMedia', 'HeldKeyView')`.
+    View(HeldKeyView::class) {}
   }
 
   companion object {

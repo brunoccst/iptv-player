@@ -1,0 +1,33 @@
+# Holding Up and Down on the Movies grid (D-094). Signs in to the stress panel and opens Movies. run.sh then sends
+# bursts of quick presses (as a held key repeats) and reads the Log's lines about the focus jumping.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "login-server"
+    timeout: 90000
+- tapOn:
+    id: "login-server"
+- inputText: "http://10.0.2.2:8091"
+- pressKey: Enter
+- inputText: "demo"
+- pressKey: Enter
+- inputText: "demo"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible: "Organizing your library.*"
+    timeout: 300000
+- tapOn:
+    id: "nav-movies"
+- extendedWaitUntil:
+    visible:
+      id: "card-Stress Movie.*"
+      focused: true
+    timeout: 120000
+- takeScreenshot: 40-grid-hold-start
