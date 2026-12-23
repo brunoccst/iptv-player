@@ -136,18 +136,13 @@ settle_focus() {
   echo "(focus still moving after 20 s)"; printf '%s\n' "$now"
 }
 
-# A really held key, with the system's repeats, is slowed on the grid (D-267). Needs root to write to the input device.
+# The grid slows a held key (D-267): a long press sends one repeat at once, which the grid drops. A really held key needs
+# root on the emulator, which it does not give.
 held_key_check() {
-  adb root >/dev/null 2>&1 || true
-  adb wait-for-device
-  sleep 3
-  local device
-  device="$(adb shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/{d=$4} /KEY_DOWN/{print d; exit}')"
-  echo "Holding Down and Up on $device"
-  adb shell "sendevent $device 1 108 1; sendevent $device 0 0 0; sleep 3; sendevent $device 1 108 0; sendevent $device 0 0 0" || true
-  echo "Focused after holding Down:"; settle_focus
-  adb shell "sendevent $device 1 103 1; sendevent $device 0 0 0; sleep 2; sendevent $device 1 103 0; sendevent $device 0 0 0" || true
-  echo "Focused after holding Up:"; settle_focus
+  adb shell input keyevent --longpress 20
+  echo "Focused after a long press of Down:"; settle_focus
+  adb shell input keyevent --longpress 19
+  echo "Focused after a long press of Up:"; settle_focus
   adb logcat -d -v brief -s HeldKey:I | grep 'dropped' || { echo "No held key was slowed on the grid."; return 1; }
 }
 
