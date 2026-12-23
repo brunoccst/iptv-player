@@ -82,7 +82,9 @@ describe('account menu (issue #155)', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'App' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Start with the computer' }));
     const toggle = await screen.findByRole('checkbox', { name: 'Start with the computer' });
-    await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('false'));
+    // Unticked also while the setting loads, when a click does nothing: Save is enabled once it has loaded.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).not.toBe('true'));
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(toggle);
     await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'));
     expect(set).not.toHaveBeenCalled();
