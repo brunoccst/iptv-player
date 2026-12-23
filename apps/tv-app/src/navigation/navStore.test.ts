@@ -40,11 +40,14 @@ describe('nav store', () => {
 describe('nav store: web-style navigation', () => {
   it('remembers that a page was opened from the nav until something on it is chosen (D-271)', () => {
     const nav = createNavStore();
-    nav.getState().goSection('movies');
+    nav.getState().goSection('movies', true);
     expect(nav.getState().openedFromNav).toBe(true);
     nav.getState().setCategory(null);
     expect(nav.getState().openedFromNav).toBe(false);
-    nav.getState().goSection('series');
+    nav.getState().goSection('series', true);
+    nav.getState().back();
+    expect(nav.getState().openedFromNav).toBe(false);
+    nav.getState().goSection('series', true);
     nav.getState().openCategory('movies', '1');
     expect(nav.getState().openedFromNav).toBe(false);
   });

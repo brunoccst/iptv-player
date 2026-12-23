@@ -32,7 +32,7 @@ import {
   type MasterCard,
   t,
 } from '@iptv/shared';
-import { useHeldKeyView, useScreenHost } from './host';
+import { useHeldKeyView, useScreenHost, useTakesFocus } from './host';
 import { GRID_GAP, useGridColumns } from './MyListScreen';
 import { TitleCard } from './TitleCard';
 import { ErrorText, errorText } from './ui/Feedback';
@@ -70,8 +70,7 @@ export function TitleGrid({
   emptyText?: string;
 }) {
   const host = useScreenHost();
-  // Opened from the top nav, the focus stays there. Read once: a later change must not take the focus (D-271).
-  const [takesFocus] = useState(() => !host.openedFromNav?.());
+  const takesFocus = useTakesFocus();
   const page = host.hooks.usePagedLibrary(section, { categoryId, search, sort }, GRID_PAGE);
   const { columns, itemWidth } = useGridColumns();
   const { gutter } = useSizes();

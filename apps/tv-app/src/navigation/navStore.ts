@@ -30,7 +30,8 @@ export interface NavState {
   /** The account menu's open group ("Profiles", "Library & devices", …); `null` = the main list. */
   menuGroup: string | null;
   bumpLibrary(): void;
-  goSection(section: Section): void;
+  /** `fromNav`: chosen in the top bar. */
+  goSection(section: Section, fromNav?: boolean): void;
   /** Movies/Series/Live TV filtered to one category (Home row title links and arrow cards). */
   openCategory(section: LibrarySection | 'live', categoryId: string | null): void;
   setCategory(categoryId: string | null): void;
@@ -67,11 +68,11 @@ export function createNavStore() {
     menuOpen: false,
     menuGroup: null,
     bumpLibrary: () => set({ libraryRevision: get().libraryRevision + 1 }),
-    goSection: (section) =>
+    goSection: (section, fromNav = false) =>
       set({
         stack: [{ name: 'section', section }],
         categoryId: null,
-        openedFromNav: true,
+        openedFromNav: fromNav,
         menuOpen: false,
         scrolled: false,
         ...(section === 'search' ? {} : { search: '' }),
@@ -81,8 +82,9 @@ export function createNavStore() {
     setCategory: (categoryId) => set({ categoryId, openedFromNav: false }),
     setSearch: (search) => {
       const section = currentSection(get());
-      if (search.trim()) set({ search, stack: section === 'search' ? get().stack : [{ name: 'section', section: 'search' }] });
-      else set({ search, stack: section === 'search' ? [{ name: 'section', section: 'home' }] : get().stack });
+      if (search.trim())
+        set({ search, openedFromNav: false, stack: section === 'search' ? get().stack : [{ name: 'section', section: 'search' }] });
+      else set({ search, openedFromNav: false, stack: section === 'search' ? [{ name: 'section', section: 'home' }] : get().stack });
     },
     submitSearch: () => set({ searchSubmits: get().searchSubmits + 1 }),
     openSearch: () => set({ stack: get().stack.slice(0, 1), menuOpen: false, searchRequested: true }),

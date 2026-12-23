@@ -16,7 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
-- **My List leaves the focus on the top bar** (2026-12-23, D-271): on the TV, opening it no longer jumps to the first cover; press ↓ to go in.
+- **Home, My List and My Downloads leave the focus on the top bar** (2026-12-23, D-271): on the TV, picking them there no longer jumps to the first button or cover; press ↓ to go in. Starting the app still lands on Play.
 - **Movies and Series leave the focus on the top bar** (2026-12-23, D-271): on the TV, opening either page no longer jumps to the first cover; press ↓ to go in. The focused cover in the first row is no longer cut off at the top.
 - **Backup on Chromecast** (2026-12-23, D-270): on a TV that cannot save or open files, **Back up data** now offers **Sync with another device**, so you can back up on your phone. The backup boxes' buttons stand beside the text, so the focused one is no longer cut off.
 - **Favorite channels without colour keys** (2026-12-23, D-268): on the TV, hold **OK** on a channel, on Live TV or in the channel list over the video, to add it to Favorites or remove it. Favorite channels show ♥.

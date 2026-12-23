@@ -8,7 +8,8 @@ import { currentSection } from '../navigation/navStore';
 export { useNavFocusTarget } from '@iptv/screens';
 
 const nav = () => navStore.getState();
-const goSection = (section: NavSection) => nav().goSection(section);
+// The focus stays on the link: the page must not take it (DECISIONS.md#d-271).
+const goSection = (section: NavSection) => nav().goSection(section, true);
 const setSearch = (text: string) => nav().setSearch(text);
 const submitSearch = () => nav().submitSearch();
 const setMenuOpen = (open: boolean) => nav().setMenuOpen(open);

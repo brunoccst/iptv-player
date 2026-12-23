@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { formatBytes, formatOfflineDate, t } from '@iptv/shared';
-import { useScreenHost, type DownloadEntry } from './host';
+import { useTakesFocus, useScreenHost, type DownloadEntry } from './host';
 import { FocusRow } from './ui/FocusRow';
 import { IconButton } from './ui/IconButton';
 import { colors, fonts, radius, useSizes } from './ui/theme';
@@ -16,6 +16,14 @@ export function DownloadsScreen() {
   const { entries, notes } = useDownloads();
   const access = hooks.useOfflineAccess();
   const sizes = useSizes();
+
+  // Opened from the top nav, the focus stays there, until the first download or its button changes: the new button then
+  // takes the focus, which would otherwise be lost with the old one (DECISIONS.md#d-271).
+  const takesFocus = useTakesFocus();
+  const firstKey = entries[0] && `${entries[0].id}:${firstButton(entries[0])}`;
+  const [opened, setOpened] = useState<string>();
+  if (opened === undefined && firstKey !== undefined) setOpened(firstKey);
+  const askFocus = takesFocus || (opened !== undefined && firstKey !== opened);
 
   return (
     <Page testID="downloads-screen">
@@ -41,12 +49,16 @@ export function DownloadsScreen() {
           </Text>
         ) : null}
         {entries.map((entry, index) => (
-          <DownloadItem key={entry.id} entry={entry} first={index === 0} playable={access.allowed} />
+          <DownloadItem key={entry.id} entry={entry} first={askFocus && index === 0} playable={access.allowed} />
         ))}
       </View>
     </Page>
   );
 }
+
+/** Which button an entry's row starts with. */
+const firstButton = (entry: DownloadEntry) =>
+  entry.state === 'completed' ? 'play' : entry.state === 'downloading' || entry.state === 'queued' ? 'pause' : 'resume';
 
 function DownloadItem({ entry, first, playable }: { entry: DownloadEntry; first: boolean; playable: boolean }) {
   const percent = Math.round(entry.progress * 100);

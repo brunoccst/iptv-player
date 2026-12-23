@@ -325,7 +325,7 @@ describe('App (TV)', () => {
     await render(<App />);
     await flush();
     await act(async () => void (await stores.watchlist.getState().load('p1', { force: true })));
-    await act(async () => navStore.getState().goSection('mylist'));
+    await act(async () => navStore.getState().goSection('mylist', true));
     await flush();
     const card = (title: string) => within(screen.getByTestId('mylist-screen')).getByLabelText(title);
     expect(card('Big Test Movie').props.hasTVPreferredFocus).toBe(false);
@@ -335,6 +335,22 @@ describe('App (TV)', () => {
     );
     await flush();
     expect(card('Other Movie').props.hasTVPreferredFocus).toBe(true);
+    jest.restoreAllMocks();
+  });
+
+  it('Home takes the focus on start, not when picked in the top bar (D-271)', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    const backend = setupApp();
+    stubLibrary(backend);
+    await render(<App />);
+    await flush();
+    expect((await screen.findByTestId('hero-play')).props.hasTVPreferredFocus).toBe(true);
+
+    await act(async () => navStore.getState().goSection('mylist', true));
+    await flush();
+    await act(async () => navStore.getState().goSection('home', true));
+    await flush();
+    expect((await screen.findByTestId('hero-play')).props.hasTVPreferredFocus).toBe(false);
     jest.restoreAllMocks();
   });
 

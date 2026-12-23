@@ -176,7 +176,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-268](#d-268) | Hold OK makes a channel a favorite on TV |
 | [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
 | [D-270](#d-270) | A TV without a file picker syncs with a phone instead of backing up |
-| [D-271](#d-271) | Movies and Series opened from the top nav leave the focus there (TV) |
+| [D-271](#d-271) | A page picked in the top nav leaves the focus there (TV) |
 
 ## Merged and retired IDs
 
@@ -1835,9 +1835,9 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 
 ## D-271
 
-**Movies and Series leave the focus on the top nav** — 2026-12-23 (Bruno: keep the focus on the nav item instead of the first cover)
+**A page picked in the top nav leaves the focus there** — 2026-12-23 (Bruno: keep the focus on the nav item instead of the first cover or button)
 
-- `openedFromNav` (TV nav store) is true after a nav link, false after a category chip, a sort choice or a Home "See all". The grid's first card asks for the focus only when it is false, read once when the grid appears.
+- `openedFromNav` (TV nav store) is true after a top nav link, false otherwise (app start, Back, the quick drawer, a category chip, a sort choice, a Home "See all"). Home's Play, the grid's first card and the first item of My List and My Downloads ask for the focus only when it is false (`useTakesFocus`), read once when the page appears.
 - With the focus moved by a chip or the sort box, the page is rebuilt, so the first card still takes it there.
-- My List does the same. Its first card asks for the focus only after the title that was first on opening is removed, so the focus is not lost with that card.
+- My List and My Downloads also ask once the item or button first shown is gone (removed, paused, resumed), so the focus is not lost with it.
 - `HeldKeyView` (D-267) does not clip its children: it cut the top off the focused card of the first row.
