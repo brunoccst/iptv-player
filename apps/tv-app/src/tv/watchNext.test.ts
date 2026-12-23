@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 import type { ProgressDto } from '@iptv/shared';
-import { navStore, stores } from '../appContext';
+import type { WatchNextEntry, WatchNextRow } from '../../modules/tv-media';
+import { api, navStore, stores } from '../appContext';
 import { currentRoute } from '../navigation/navStore';
 import { nativeState } from '../../test/tvMediaMock';
 import { account, profile, setupApp } from '../../test/utils';
@@ -47,11 +48,11 @@ const episode = progress({
 });
 
 describe('Watch Next entries (issue #165, D-147)', () => {
-  it("publishes the profile's Continue Watching, newest first, one per series, with position and poster", () => {
+  it("publishes the profile's Continue Watching, newest first, one per series, with position and poster", async () => {
     const older = { ...episode, itemId: 'e6', episodeNumber: 6, updatedAt: '2026-09-30T10:00:00Z' };
     const finished = progress({ itemId: '102', positionSeconds: 5990 });
     const live = progress({ itemId: 'c1', kind: 'live' });
-    const entries = watchNextEntries([movie, older, episode, finished, live], 'p1');
+    const entries = await watchNextEntries([movie, older, episode, finished, live], 'p1');
     expect(entries).toEqual([
       {
         id: watchNextId('p1', episode),
@@ -68,7 +69,7 @@ describe('Watch Next entries (issue #165, D-147)', () => {
     ]);
   });
 
-  it('ids carry the profile, kind and item and read back; anything else is not ours', () => {
+  it('ids carry the profile, kind and item and read back; anything else is not ours', async () => {
     expect(parseWatchNextId(watchNextId('p|1', { kind: 'episode', itemId: 'a"b' }))).toEqual({
       profileId: 'p|1',
       kind: 'episode',
@@ -79,34 +80,100 @@ describe('Watch Next entries (issue #165, D-147)', () => {
   });
 });
 
-describe('Watch Next plan', () => {
-  const [entry] = watchNextEntries([movie], 'p1');
-  const row = { rowId: 5, id: entry!.id, browsable: true, positionMs: entry!.positionMs, lastEngagementMs: entry!.lastEngagementMs };
+const show = {
+  seasons: [
+    {
+      number: 2,
+      episodes: [7, 8, 9].map((number) => ({
+        id: `e${number}`,
+        seasonNumber: 2,
+        episodeNumber: number,
+        title: `Episode ${number}`,
+        containerExtension: 'mkv',
+        durationSeconds: 2400,
+        stillUrl: null,
+        plot: null,
+      })),
+    },
+  ],
+};
+const done = { ...episode, positionSeconds: 2400 };
+const saved = async () => show;
 
-  it('inserts new titles, updates moved ones, removes the rest and duplicates', () => {
-    const [moved] = watchNextEntries([{ ...movie, positionSeconds: 900, updatedAt: '2026-10-03T10:00:00Z' }], 'p1');
+describe('Next episode entries (issue #350, D-258)', () => {
+  it('offers the episode after a finished one, without a position', async () => {
+    expect(await watchNextEntries([done], 'p1', [], saved)).toEqual([
+      {
+        id: watchNextId('p1', done, 'e8'),
+        type: 'episode',
+        title: 'Show',
+        season: 2,
+        episode: 8,
+        posterUrl: null,
+        positionMs: 0,
+        durationMs: 0,
+        lastEngagementMs: Date.parse(done.updatedAt),
+        next: true,
+      },
+    ]);
+  });
+
+  it('gives none for a removed card, after the last episode, or without a saved episode list', async () => {
+    expect(await watchNextEntries([done], 'p1', ['e7'], saved)).toEqual([]);
+    expect(await watchNextEntries([{ ...done, itemId: 'e9', episodeNumber: 9 }], 'p1', [], saved)).toEqual([]);
+    expect(await watchNextEntries([done], 'p1', [], async () => null)).toEqual([]);
+  });
+
+  it('replaces the in-progress row once the episode is finished', async () => {
+    const [before] = await watchNextEntries([episode], 'p1');
+    const [after] = await watchNextEntries([done], 'p1', [], saved);
+    const row = { rowId: 3, id: before!.id, browsable: true, positionMs: before!.positionMs, lastEngagementMs: before!.lastEngagementMs };
+    expect(watchNextPlan([after!], [row])).toEqual({ insert: [after], update: [], remove: [3] });
+  });
+
+  it('ids with the next episode read back, and old three-part ids still do', () => {
+    expect(parseWatchNextId(watchNextId('p1', done, 'e8'))).toEqual({
+      profileId: 'p1',
+      kind: 'episode',
+      itemId: 'e7',
+      nextEpisodeId: 'e8',
+    });
+    expect(parseWatchNextId('["p1","episode","e7"]')).toEqual({ profileId: 'p1', kind: 'episode', itemId: 'e7' });
+  });
+});
+
+describe('Watch Next plan', () => {
+  let entry: WatchNextEntry;
+  let row: WatchNextRow;
+  beforeAll(async () => {
+    [entry] = (await watchNextEntries([movie], 'p1')) as [WatchNextEntry];
+    row = { rowId: 5, id: entry.id, browsable: true, positionMs: entry.positionMs, lastEngagementMs: entry.lastEngagementMs };
+  });
+
+  it('inserts new titles, updates moved ones, removes the rest and duplicates', async () => {
+    const [moved] = await watchNextEntries([{ ...movie, positionSeconds: 900, updatedAt: '2026-10-03T10:00:00Z' }], 'p1');
     expect(watchNextPlan([moved!], [row, { ...row, rowId: 6 }, { ...row, rowId: 7, id: 'gone' }])).toEqual({
       insert: [],
       update: [{ rowId: 5, entry: moved }],
       remove: [6, 7],
     });
-    expect(watchNextPlan([entry!], [row])).toEqual({ insert: [], update: [], remove: [] });
-    expect(watchNextPlan([entry!], [])).toEqual({ insert: [entry], update: [], remove: [] });
+    expect(watchNextPlan([entry], [row])).toEqual({ insert: [], update: [], remove: [] });
+    expect(watchNextPlan([entry], [])).toEqual({ insert: [entry], update: [], remove: [] });
     expect(watchNextPlan([], [row])).toEqual({ insert: [], update: [], remove: [5] });
   });
 
-  it('a title removed on the home screen stays removed until it is watched again', () => {
+  it('a title removed on the home screen stays removed until it is watched again', async () => {
     const removed = { ...row, browsable: false };
-    expect(watchNextPlan([entry!], [removed])).toEqual({ insert: [], update: [], remove: [] });
-    const [again] = watchNextEntries([{ ...movie, positionSeconds: 900, updatedAt: '2026-10-03T10:00:00Z' }], 'p1');
+    expect(watchNextPlan([entry], [removed])).toEqual({ insert: [], update: [], remove: [] });
+    const [again] = await watchNextEntries([{ ...movie, positionSeconds: 900, updatedAt: '2026-10-03T10:00:00Z' }], 'p1');
     expect(watchNextPlan([again!], [removed])).toEqual({ insert: [again], update: [], remove: [5] });
   });
 
   it('syncs the native rows to the entries', async () => {
     nativeState.reset();
-    await syncWatchNext(watchNextEntries([movie, episode], 'p1'));
+    await syncWatchNext(await watchNextEntries([movie, episode], 'p1'));
     expect(nativeState.watchNext.map((r) => r.entry.title)).toEqual(['Show', 'Big Test Movie']);
-    await syncWatchNext(watchNextEntries([movie], 'p1'));
+    await syncWatchNext(await watchNextEntries([movie], 'p1'));
     expect(nativeState.watchNext.map((r) => r.entry.title)).toEqual(['Big Test Movie']);
     await syncWatchNext([]);
     expect(nativeState.watchNext).toEqual([]);
@@ -138,6 +205,18 @@ describe('Opening a title from the home screen', () => {
     stores.progress.setState({ items: { data: [movie], status: 'success', error: null, updatedAt: 0 } });
     expect(openPendingWatchNext()).toBe(true);
     expect(navStore.getState().stack).toEqual([{ name: 'section', section: 'home' }]);
+  });
+
+  it('plays the next episode from the start over the series', async () => {
+    const done = { ...episode, positionSeconds: 2400 };
+    stores.progress.setState({ items: { data: [done], status: 'success', error: null, updatedAt: 0 } });
+    jest.spyOn(api.catalog, 'seriesDetails').mockResolvedValue(show as never);
+    watchNextOpen.setState({ pending: watchNextId('p1', done, 'e8') });
+    expect(openPendingWatchNext()).toBe(true);
+    await act(async () => {});
+    expect(navStore.getState().stack.map((r) => r.name)).toEqual(['section', 'details', 'player']);
+    expect(currentRoute(navStore.getState())).toMatchObject({ target: { kind: 'episode', streamId: 'e8' } });
+    expect((currentRoute(navStore.getState()) as { target: { startAt?: number } }).target.startAt).toBeUndefined();
   });
 
   it("another profile's title only opens Home", () => {

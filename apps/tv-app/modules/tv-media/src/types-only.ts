@@ -111,6 +111,8 @@ export interface WatchNextEntry {
   positionMs: number;
   durationMs: number;
   lastEngagementMs: number;
+  /** The episode after a finished one: Android's "next" type, without a position (D-258). */
+  next?: boolean;
 }
 
 /** A row this app put in the home screen's "Continue watching"; `browsable` false once the person removed it there. */
