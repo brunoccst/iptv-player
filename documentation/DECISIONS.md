@@ -167,6 +167,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-259](#d-259) | Load timings in the Log |
 | [D-260](#d-260) | Home stays fast after a library update |
 | [D-261](#d-261) | New-seasons check after Home, one request at a time |
+| [D-263](#d-263) | Backups are not encrypted |
 
 ## Merged and retired IDs
 
@@ -546,6 +547,7 @@ A round button in details saves a movie or series; saved titles show as a Home r
 - One `.iptvbackup` file holds the saved sign-in, the PIN, per profile the profiles, progress and My List, and the device settings each app lists in `BackupStorages.settingsKeys`. The library, downloads and the log stay out.
 - Encrypted with a password of 8+ characters: PBKDF2-SHA256 (100,000 rounds, random salt; on TV and phone `crypto.getRandomValues` comes from Android's SecureRandom, issue #233), then XChaCha20-Poly1305 (`@noble/hashes`, `@noble/ciphers`: plain JavaScript for browsers and Hermes). A wrong password or a changed file writes nothing. Files from a newer app version are refused.
 - Restore signs in without restarting (`AppContext.reload()`). TV and phone use the system pickers (`expo-file-system`); a TV without a file manager cannot ([#233](https://github.com/brunoccst/iptv-player/issues/233)).
+- No password and no encryption since D-263; restoring older files still works.
 
 ## D-057
 
@@ -1341,7 +1343,7 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 
 **Shared backup dialog** — 2026-10-24 (issue #237)
 
-- Backing up to an encrypted file and restoring it (D-056) is one dialog for every app (`packages/screens/src/BackupDialog.tsx`): `backup` from the TV's account menu, `restore` from the sign-in page, `both` from the desktop's account menu, which can also restore while signed in.
+- Backing up to a file and restoring it (D-056) is one dialog for every app (`packages/screens/src/BackupDialog.tsx`): `backup` from the TV's account menu, `restore` from the sign-in page, `both` from the desktop's account menu, which can also restore while signed in.
 - Each app says where the file goes and comes from (`ScreenHost.backup`): the TV asks for a folder and a file with the system pickers and reloads its data after a restore (`apps/tv-app/src/backupFiles.ts`); the desktop downloads the file, picks one with the browser's file chooser and reloads the page (`apps/web-player/src/features/backup/backupFiles.ts`). What a backup holds differs (the TV also keeps its playback settings), so each app writes that line.
 
 ## D-217
@@ -1734,3 +1736,13 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - At least 40 of them came from the check of D-234, which started when the profile opened and asked for a series' versions three at a time.
 - It now starts when the first library list answers (`homeGate.ts`), at most 20 seconds after it was due, since the app may open on a screen that lists nothing. A profile change or a reload waits for the new rows.
 - One request at a time for this check only. Details pages and the player keep three (D-066), and Continue watching still reads its lists at once (D-245).
+
+## D-263
+
+**Backups are not encrypted** — 2026-12-23 (Bruno: the backup takes a long time, and needs no password or encryption)
+
+- The wait was the key: 100,000 rounds of PBKDF2 in JavaScript (D-056), about 80 s on the TV, which did nothing else meanwhile.
+- The file keeps the same contents, the IPTV sign-in included (Bruno's choice), in plain text. The backup box says to keep it private.
+- Version 2: `data` is the contents as JSON text. It stays a string so that version 1 apps say "made by a newer version". Damaged contents are refused before anything is written.
+- Version 1 files still restore. Only they ask for a password, and that restore is as slow as before.
+- Sync by QR code stays encrypted (D-060).

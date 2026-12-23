@@ -36,7 +36,7 @@ The account menu → IPTV account shows the provider's server, username and pass
 
 ### Backup and restore
 
-A file, encrypted with a password of your choice, with the sign-in, profiles, parental PIN, watch progress, My List and playback settings. Made in the account menu → Library & devices; restored there or from the sign-in page, after a reinstall or on another device (D-056).
+A file with the sign-in, profiles, parental PIN, watch progress, My List and playback settings. Made in the account menu → Library & devices; restored there or from the sign-in page, after a reinstall or on another device (D-056). No password: the file is not encrypted and contains the IPTV sign-in, so keep it private (D-263). A file made by an older version is encrypted and still restores; only for it does the box ask for its password.
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 

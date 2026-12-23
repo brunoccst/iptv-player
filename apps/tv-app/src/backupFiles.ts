@@ -13,13 +13,15 @@ export const backupFiles: ScreenHost['backup'] = {
   fileName: () => `${appConfig.appSlug}-backup-${new Date().toISOString().slice(0, 10)}${BACKUP_FILE_EXTENSION}`,
   contents: () =>
     t(
-      'Saves your sign-in, server settings, profiles, parental PIN, watch progress, My List and playback settings to a file encrypted with a password. Restore it after reinstalling the app or on another device.',
+      'Saves your sign-in, server settings, profiles, parental PIN, watch progress, My List and playback settings to a file. Restore it after reinstalling the app or on another device. The file is not encrypted and contains your IPTV sign-in, so keep it private.',
     ),
   async save(name, text) {
     try {
       const folder = await Directory.pickDirectoryAsync();
+      const started = Date.now();
       folder.createFile(name, 'application/octet-stream').writeSync(text);
-      return t('Saved {name}. Keep it private; the password is needed to restore it.', { name });
+      appLog.info('backup', `file saved in ${Date.now() - started} ms`);
+      return t('Saved {name}. Keep it private: it contains your IPTV sign-in.', { name });
     } catch (error) {
       if (cancelled(error)) return null;
       throw error;

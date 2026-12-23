@@ -7,7 +7,8 @@ import { PROFILE_PREFS_KEY } from '../stores/profilePrefsStore';
 import { SESSION_STORAGE_KEY } from '../stores/sessionStore';
 import { createMemoryStorage } from '../stores/storage';
 import { createFakePanel } from '../testing/fakePanel';
-import { BACKUP_FORMAT, exportUserData, importUserData } from './userData';
+import { BACKUP_FORMAT, exportUserData, importUserData, isEncryptedBackup } from './userData';
+import { ENCRYPTED_BACKUP } from './encryptedBackup.fixture';
 
 const account = { id: 'acc-1' };
 const profiles = [
@@ -37,14 +38,13 @@ function device() {
 describe('user-data backup (D-056)', () => {
   it('round-trips settings, credentials, PIN, profiles, progress, My List and title splits to another device', async () => {
     const old = device();
-    const text = await exportUserData({ ...old, settingsKeys: [PROFILE_PREFS_KEY] }, 'correct horse');
+    const text = await exportUserData({ ...old, settingsKeys: [PROFILE_PREFS_KEY] });
     const file = JSON.parse(text) as { format: string; data: string };
     expect(file.format).toBe(BACKUP_FORMAT);
-    expect(text).not.toContain('demo');
-    expect(text).not.toContain('sécret');
+    expect(isEncryptedBackup(text)).toBe(false);
 
     const fresh = { secure: createMemoryStorage(), data: createMemoryStorage() };
-    await importUserData(fresh, text, 'correct horse');
+    await importUserData(fresh, text);
     for (const [key, value] of old.secure.data) if (key !== 'unrelated.key') expect(fresh.secure.data.get(key)).toBe(value);
     expect(fresh.secure.data.has('unrelated.key')).toBe(false);
     expect(fresh.data.data.get(progressKey('p1'))).toBe(old.data.data.get(progressKey('p1')));
@@ -59,24 +59,43 @@ describe('user-data backup (D-056)', () => {
     const old = device();
     await old.data.setItem('settings.playback', '{"audioDecoder":"ffmpeg"}');
     await old.data.setItem('settings.other', 'not listed, stays out');
-    const text = await exportUserData({ ...old, settingsKeys: ['settings.playback'] }, 'correct horse');
+    const text = await exportUserData({ ...old, settingsKeys: ['settings.playback'] });
     const fresh = { secure: createMemoryStorage(), data: createMemoryStorage() };
-    await importUserData(fresh, text, 'correct horse');
+    await importUserData(fresh, text);
     expect(fresh.data.data.get('settings.playback')).toBe('{"audioDecoder":"ffmpeg"}');
     expect(fresh.data.data.has('settings.other')).toBe(false);
   });
 
-  it('refuses short passwords, empty devices, wrong passwords and foreign files', async () => {
-    await expect(exportUserData(device(), 'short')).rejects.toMatchObject({ reason: 'short-password' });
-    await expect(exportUserData({ secure: createMemoryStorage() }, 'long enough')).rejects.toMatchObject({ reason: 'no-data' });
-    const text = await exportUserData(device(), 'correct horse');
+  it('restores a version 1 file, which is encrypted, with its password only', async () => {
+    expect(isEncryptedBackup(ENCRYPTED_BACKUP)).toBe(true);
     const target = { secure: createMemoryStorage(), data: createMemoryStorage() };
-    await expect(importUserData(target, text, 'wrong horse')).rejects.toMatchObject({ reason: 'wrong-password' });
+    await expect(importUserData(target, ENCRYPTED_BACKUP, 'wrong horse')).rejects.toMatchObject({ reason: 'wrong-password' });
+    await expect(importUserData(target, ENCRYPTED_BACKUP)).rejects.toMatchObject({ reason: 'wrong-password' });
     expect(target.secure.data.size).toBe(0);
-    await expect(importUserData(target, '{"hello":1}', 'x')).rejects.toMatchObject({ reason: 'not-a-backup' });
-    await expect(importUserData(target, text.replace('"version": 1', '"version": 99'), 'correct horse')).rejects.toMatchObject({
-      reason: 'newer-version',
-    });
+    await importUserData(target, ENCRYPTED_BACKUP, 'correct horse');
+    expect(target.secure.data.get(CREDENTIALS_KEY)).toContain('sécret');
+    expect(target.data.data.get('settings.playback')).toContain('ffmpeg');
+  });
+
+  it('refuses empty devices, foreign, newer and damaged files, and writes nothing', async () => {
+    await expect(exportUserData({ secure: createMemoryStorage() })).rejects.toMatchObject({ reason: 'no-data' });
+    const text = await exportUserData(device());
+    const file = JSON.parse(text) as { data: string };
+    const target = { secure: createMemoryStorage(), data: createMemoryStorage() };
+    const refuses = (broken: string, reason: string) => expect(importUserData(target, broken)).rejects.toMatchObject({ reason });
+    await refuses('{"hello":1}', 'not-a-backup');
+    await refuses(text.slice(0, text.length / 2), 'not-a-backup');
+    await refuses(text.replace('"version": 2', '"version": 99'), 'newer-version');
+    await refuses(JSON.stringify({ ...file, data: file.data.slice(0, 40) }), 'damaged');
+    await refuses(JSON.stringify({ ...file, data: '{"secure":{"session":1},"data":{}}' }), 'damaged');
+    await refuses(JSON.stringify({ ...file, data: '{}' }), 'damaged');
+    expect(target.secure.data.size + target.data.data.size).toBe(0);
+  });
+
+  it('writes the contents as text in `data`, so that version 1 apps say the file is from a newer version', async () => {
+    const file = JSON.parse(await exportUserData(device())) as { version: number; data: unknown };
+    expect(file.version).toBe(2);
+    expect(typeof file.data).toBe('string');
   });
 
   it('works on the web, where one storage holds everything', async () => {
@@ -84,9 +103,9 @@ describe('user-data backup (D-056)', () => {
       [SESSION_STORAGE_KEY]: JSON.stringify({ token: 'tok', account, profiles, activeProfileId: null }),
       [pinStorageKey('acc-1')]: '{"salt":"a","hash":"b"}',
     });
-    const text = await exportUserData({ secure: web }, 'long enough');
+    const text = await exportUserData({ secure: web });
     const restored = createMemoryStorage();
-    await importUserData({ secure: restored }, text, 'long enough');
+    await importUserData({ secure: restored }, text);
     expect(restored.data.get(pinStorageKey('acc-1'))).toBe('{"salt":"a","hash":"b"}');
   });
 
@@ -102,14 +121,14 @@ describe('user-data backup (D-056)', () => {
     const old = newDevice();
     await old.app.stores.session.getState().login({ serverUrl: 'panel.test:8080', username: 'demo', password: 'demo' });
     const account = old.app.stores.session.getState().account;
-    const text = await exportUserData(old.storages, 'correct horse');
+    const text = await exportUserData(old.storages);
 
     const fresh = newDevice();
     await fresh.app.stores.session.getState().restore();
     expect(fresh.app.stores.session.getState().status).toBe('anonymous');
     // The direct client has already looked for a login and cached "none".
     await expect(fresh.app.api.auth.me()).rejects.toMatchObject({ status: 401 });
-    await importUserData(fresh.storages, text, 'correct horse');
+    await importUserData(fresh.storages, text);
     await fresh.app.reload();
     expect(fresh.app.stores.session.getState()).toMatchObject({ status: 'authenticated', account });
     expect(fresh.app.stores.session.getState().profiles).toEqual(old.app.stores.session.getState().profiles);

@@ -75,10 +75,10 @@ describe('user data in the database (D-121)', () => {
   it('a backup reads the database and restores into it, PIN included', async () => {
     const session = JSON.stringify({ account: { id: 'a' }, profiles: [{ id: 'p' }] });
     const from = setup({ 'direct.profiles.a': '[{"id":"p"}]', 'direct.progress.p': '[2]' }, { session, 'pin.a': 'hash' });
-    const text = await exportUserData({ ...from.storages, settingsKeys: [] }, 'long password');
+    const text = await exportUserData({ ...from.storages, settingsKeys: [] });
 
     const to = setup({}, {});
-    await importUserData({ ...to.storages, settingsKeys: [] }, text, 'long password');
+    await importUserData({ ...to.storages, settingsKeys: [] }, text);
     expect(await to.storages.data.getItem('direct.progress.p')).toBe('[2]');
     expect(await to.storages.secure.getItem('pin.a')).toBe('hash');
     expect(to.data.data.size + [...to.secure.data.keys()].filter((key) => key.startsWith('pin.')).length).toBe(0);

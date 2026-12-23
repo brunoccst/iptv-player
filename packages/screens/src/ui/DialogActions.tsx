@@ -21,6 +21,7 @@ export function DialogActions({
   saveLabel = t('Save'),
   saveDisabled,
   saveTestID,
+  saveFocused,
   cancelTestID,
   children,
 }: {
@@ -30,12 +31,21 @@ export function DialogActions({
   saveLabel?: string;
   saveDisabled?: boolean;
   saveTestID?: string;
+  /** TV: Save takes the focus, in a dialog with nothing to choose first. */
+  saveFocused?: boolean;
   cancelTestID?: string;
   children?: ReactNode;
 }) {
   const side = useDialogSide();
   const save = onSave ? (
-    <FocusButton label={saveLabel} variant="primary" disabled={saveDisabled} onPress={onSave} testID={saveTestID} />
+    <FocusButton
+      label={saveLabel}
+      variant="primary"
+      disabled={saveDisabled}
+      onPress={onSave}
+      testID={saveTestID}
+      hasTVPreferredFocus={saveFocused}
+    />
   ) : null;
   const cancel = onCancel ? <FocusButton label={t('Cancel')} variant="ghost" onPress={onCancel} testID={cancelTestID} /> : null;
   if (side) {
