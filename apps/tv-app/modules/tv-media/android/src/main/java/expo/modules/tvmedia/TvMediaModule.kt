@@ -171,6 +171,18 @@ class TvMediaModule : Module() {
         ?: android.os.Build.MODEL
     }
 
+    /**
+     * Whether the system can pick a folder to save to and a file to open (DECISIONS.md#d-269). Android TV answers with a
+     * placeholder that only says no app can do this.
+     */
+    Function("canPickFiles") {
+      val open = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+      listOf(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), open).all { intent ->
+        val picker = intent.resolveActivity(context.packageManager)?.packageName
+        picker != null && !picker.endsWith("frameworkpackagestubs")
+      }
+    }
+
     /** Whether the device has a camera, so it can scan another device's QR code (DECISIONS.md#d-178). */
     Function("hasCamera") {
       context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)

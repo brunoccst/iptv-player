@@ -171,6 +171,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-263](#d-263) | Backups are not encrypted |
 | [D-264](#d-264) | Each list is downloaded and saved on two threads on TV and phone |
 | [D-265](#d-265) | An update reads the last library’s hashes, not its items (TV, phone) |
+| [D-269](#d-269) | A TV without a file picker syncs with a phone instead of backing up |
 
 ## Merged and retired IDs
 
@@ -1780,4 +1781,13 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Native code reads and notes a missing key in one transaction, so it only notes what it read.
 - A new library starts without the table and fills it on its next refresh, which therefore is not faster.
 - Another hash or field list needs another table name (`sqlLibrary.ts` and `LibraryDb.kt`).
+
+## D-269
+
+**A TV without a file picker syncs with a phone instead of backing up** — 2026-12-23 (Chromecast: Android TV answers the system pickers with "You don't have an app that can do this")
+
+- `canPickFiles` (native): false when `OPEN_DOCUMENT_TREE` or `OPEN_DOCUMENT` has no answer or only `frameworkpackagestubs`.
+- Back up data then offers **Sync with another device**; the sign-in page hides Restore from a backup (its QR code is already there). The TV's own playback settings are not synced.
+- Not saved to Downloads without a picker: after a reinstall the app could not read its file back.
+- Backup and restore dialogs pass their buttons as the dialog's `actions` (D-232): inside the `ScrollView` the focused button was cut off as it grew.
 

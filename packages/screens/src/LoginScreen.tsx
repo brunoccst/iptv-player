@@ -15,7 +15,7 @@ import { colors, fonts, radius, useSizes } from './ui/theme';
  * desktop. On TV and phone, selecting a field opens the on-screen keyboard.
  */
 export function LoginScreen() {
-  const { hooks, stores, signIn } = useScreenHost();
+  const { hooks, stores, signIn, backup } = useScreenHost();
   const { Restore, DeviceCode } = signIn;
   const busy = hooks.useSession((s) => s.busy);
   const error = hooks.useSession((s) => s.error);
@@ -125,7 +125,10 @@ export function LoginScreen() {
                 disabled={busy}
                 testID="login-submit"
               />
-              <FocusButton label={t('Restore from a backup')} variant="ghost" onPress={() => setRestore(true)} testID="login-restore" />
+              {/* A TV without a file picker cannot restore a file: a phone signs it in instead (D-269). */}
+              {backup.canPickFiles?.() === false ? null : (
+                <FocusButton label={t('Restore from a backup')} variant="ghost" onPress={() => setRestore(true)} testID="login-restore" />
+              )}
               {short ? null : note}
             </View>
           </View>

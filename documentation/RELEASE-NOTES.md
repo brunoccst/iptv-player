@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **Backup on Chromecast** (2026-12-23, D-269): on a TV that cannot save or open files, **Back up data** now offers **Sync with another device**, so you can back up on your phone. The backup boxes' buttons stand beside the text, so the focused one is no longer cut off.
 - **Shorter library updates** (2026-12-23, D-265): on TV and phones the app now remembers what it compares, so an update no longer reads the whole saved library first. The first update of a library is as before.
 - **Refresh library downloads and saves at the same time** (2026-12-23, D-264): on TV and phones each list is now saved while the next part of it downloads, so an update should take less time.
 - **Faster backup, no password** (2026-12-23, D-263): backing up no longer asks for a password or takes a long wait. Press **Save backup file**. The file is not encrypted and contains your IPTV sign-in, so keep it private. Older, password-protected backups still restore. Apps from before this change cannot restore the new files; update them first.
@@ -180,6 +181,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 
 #### Latest
 
+- **Restore box on the sign-in page** (2026-12-23, D-269): its buttons now stand beside the text, as in the other boxes.
 - **Faster backup, no password** (2026-12-23, D-263): backing up no longer asks for a password or takes a long wait. Press **Save backup file**. The file is not encrypted and contains your IPTV sign-in, so keep it private. Older, password-protected backups still restore. Apps from before this change cannot restore the new files; update them first.
 - **Lighter start** (2026-12-23, D-261): the check for new seasons of your series now waits until Home shows its first rows and asks the provider for one series at a time, so it no longer competes with Home or gets refused. The "New seasons" popup can appear a bit later.
 - **Home stays fast after the daily update** (2026-12-23, D-260): lists no longer work everything out again after an update that changed nothing, and after one that did it happens during the update. The daily update also shows its progress now, and new titles appear without reopening the app.
