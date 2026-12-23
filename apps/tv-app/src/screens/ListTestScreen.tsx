@@ -155,7 +155,8 @@ function useMeasurements(version: Version, columns: number, count: () => number,
       },
       focus(index: number) {
         if (elsewhere) elsewhere.current = null;
-        measured.tracker.focus(index);
+        const skip = measured.tracker.focus(index);
+        if (skip) appLog.warn('list-test', `${version}: jumped from line ${skip.from} to ${skip.to} after ${skip.key ?? 'no key'}`);
       },
       blur() {
         measured.tracker.blur();
@@ -355,6 +356,9 @@ function Centred({ columns, itemWidth, measured, elsewhere }: ListProps & { else
   };
 
   const { TVFocusGuideView } = ReactNative;
+  // The first line kept drawn above the focus. Higher ones may be missing, and the focus, which moves faster than lines
+  // are drawn while a key repeats, would jump over the gap to the top lines, the chips or the top bar.
+  const floor = Math.max(0, drawn - DRAWN_AROUND);
   return (
     <TVFocusGuideView
       style={styles.screen}
@@ -404,7 +408,9 @@ function Centred({ columns, itemWidth, measured, elsewhere }: ListProps & { else
         renderItem={({ item, index }) => (
           <View onLayout={(event) => (lineHeight.current ||= event.nativeEvent.layout.height)}>
             <RowFocus.Provider value={() => centre(index)}>
-              <Line line={item} index={index} itemWidth={itemWidth} />
+              <TVFocusGuideView testID={`list-test-line-${index}`} trapFocusUp={floor > 0 && index === floor}>
+                <Line line={item} index={index} itemWidth={itemWidth} />
+              </TVFocusGuideView>
             </RowFocus.Provider>
           </View>
         )}
@@ -415,9 +421,7 @@ function Centred({ columns, itemWidth, measured, elsewhere }: ListProps & { else
         // In VirtualizedList, not in FlatList's types: keeps these lines drawn whatever is on screen.
         {...(lines.length > 0
           ? {
-              additionalRenderRegions: [
-                { first: Math.max(0, drawn - DRAWN_AROUND), last: Math.min(lines.length - 1, drawn + DRAWN_AROUND) },
-              ],
+              additionalRenderRegions: [{ first: floor, last: Math.min(lines.length - 1, drawn + DRAWN_AROUND) }],
             }
           : {})}
       />

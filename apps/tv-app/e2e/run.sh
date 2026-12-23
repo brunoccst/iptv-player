@@ -166,11 +166,15 @@ tv_2() {
     adb shell input keyevent $(printf '20 %.0s' $(seq 1 12))
     settle_focus
   done
+  local left_list=""
   for presses in 1 2; do
-    adb shell input keyevent $(printf '19 %.0s' $(seq 1 24))
-    settle_focus
+    adb shell input keyevent $(printf '19 %.0s' $(seq 1 12))
+    focused="$(settle_focus)"
+    printf '%s\n' "$focused"
+    printf '%s' "$focused" | grep -q 'resource-id="card-' || left_list=1
   done
   run_flow 12-list-test-rest
+  [ -z "$left_list" ] || { echo "Quick Up presses from deep in the list left it (issue #230)."; exit 1; }
 
   # Back to the normal panel.
   "$HERE/../../../scripts/stop-e2e-stack.sh"

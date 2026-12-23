@@ -28,11 +28,16 @@ export function createFocusTracker(columns: number, count: () => number) {
   let lastKey: 'up' | 'down' | null = null;
   return {
     stats,
-    focus(index: number) {
+    /** Returns the lines jumped over, when the move was more than one line. */
+    focus(index: number): { from: number; to: number; key: 'up' | 'down' | null } | null {
+      let skip = null;
       const next = Math.floor(index / columns);
       const nextColumn = index % columns;
       if (line !== null && next !== line) {
-        if (Math.abs(next - line) > 1) stats.skipped++;
+        if (Math.abs(next - line) > 1) {
+          stats.skipped++;
+          skip = { from: line, to: next, key: lastKey };
+        }
         if (nextColumn !== column) stats.columnChanges++;
       }
       line = next;
@@ -40,6 +45,7 @@ export function createFocusTracker(columns: number, count: () => number) {
       inside = true;
       moves++;
       stats.deepest = Math.max(stats.deepest, next);
+      return skip;
     },
     /** The focused item lost the focus; call `checkLeft` shortly after. */
     blur() {
