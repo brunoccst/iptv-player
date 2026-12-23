@@ -38,7 +38,7 @@ describe('nav store', () => {
 });
 
 describe('nav store: web-style navigation', () => {
-  it('remembers that a page was opened from the nav until something on it is chosen (D-270)', () => {
+  it('remembers that a page was opened from the nav until something on it is chosen (D-271)', () => {
     const nav = createNavStore();
     nav.getState().goSection('movies');
     expect(nav.getState().openedFromNav).toBe(true);

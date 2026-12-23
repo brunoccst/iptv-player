@@ -21,7 +21,7 @@ export interface NavState {
   searchRequested: boolean;
   /** Category chip on Movies/Series, or the Live TV category (`null` = All), like the web `uiStore.categoryId`. */
   categoryId: string | null;
-  /** The page was opened from the top nav, which keeps the focus: the grid must not take it (D-270). */
+  /** The page was opened from the top nav, which keeps the focus: the grid must not take it (D-271). */
   openedFromNav: boolean;
   /** Home scrolled: the nav gets a solid background (web `.nav--solid`). */
   scrolled: boolean;

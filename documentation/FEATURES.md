@@ -36,7 +36,7 @@ The account menu → IPTV account shows the provider's server, username and pass
 
 ### Backup and restore
 
-A file with the sign-in, profiles, parental PIN, watch progress, My List and playback settings. Made in the account menu → Library & devices; restored there or from the sign-in page, after a reinstall or on another device (D-056). No password: the file is not encrypted and contains the IPTV sign-in, so keep it private (D-263). A file made by an older version is encrypted and still restores; only for it does the box ask for its password.
+A file with the sign-in, profiles, parental PIN, watch progress, My List and playback settings. Made in the account menu → Library & devices; restored there or from the sign-in page, after a reinstall or on another device (D-056). No password: the file is not encrypted and contains the IPTV sign-in, so keep it private (D-263). A file made by an older version is encrypted and still restores; only for it does the box ask for its password. A TV without a file picker (Chromecast) cannot save or open files: there **Back up data** offers **Sync with another device**, so the backup is made on the phone, and the sign-in page offers no restore (D-270).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -112,7 +112,7 @@ Back on a page from the top nav (Live TV, Movies, Series, Search, My List, My Do
 
 A grid of titles, loaded as you scroll (D-040), sorted by date added (newest first, the default), name or release date, each either way (D-049), or highest rated first (the provider's rating, D-040).
 
-On the TV, opening either page from the top bar leaves the focus there; ↓ goes into the page. Choosing a category or an order moves it to the first title (D-270).
+On the TV, opening either page from the top bar leaves the focus there; ↓ goes into the page. Choosing a category or an order moves it to the first title (D-271).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 

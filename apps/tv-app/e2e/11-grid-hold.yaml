@@ -40,7 +40,7 @@ appId: ${APP_ID}
       id: "card-Stress Movie.*"
     timeout: 120000
 - takeScreenshot: 40-grid-opened
-# The nav keeps the focus (D-270).
+# The nav keeps the focus (D-271).
 - assertVisible:
     id: "nav-movies"
     focused: true
