@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle } from 'react';
+import { forwardRef, useImperativeHandle, type ReactNode } from 'react';
 import { View } from 'react-native';
 import type {
   ExternalPlayerResult,
@@ -313,6 +313,10 @@ export const playerState = {
     this.subtitles = [];
   },
 };
+
+export function HeldKeyView({ children }: { children?: ReactNode }) {
+  return <View testID="held-key">{children}</View>;
+}
 
 export const TvPlayerView = forwardRef<TvPlayerViewRef, TvPlayerViewProps>(function TvPlayerView(props, ref) {
   playerState.props = props;

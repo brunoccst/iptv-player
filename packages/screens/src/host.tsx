@@ -254,6 +254,8 @@ export interface ScreenHost {
   blurLiveChannel?(id: string): void;
   /** TV: the native TvPlayerView component (react-native-tvos); null on other platforms. */
   tvPlayerView?: TvPlayerViewComponent;
+  /** TV: a native view that slows a held ↑ or ↓ for what is inside it (DECISIONS.md#d-267). */
+  heldKeyView?: React.ComponentType<{ children?: ReactNode }>;
 }
 
 const HostContext = createContext<ScreenHost | null>(null);
@@ -264,6 +266,11 @@ export function setScreenHost(host: ScreenHost) {
   appHost = host;
 }
 export const ScreenHostProvider = HostContext.Provider;
+
+/** The host's held-key view, if the app has one; works without a host, for `TvLines` on its own. */
+export function useHeldKeyView() {
+  return (useContext(HostContext) ?? appHost)?.heldKeyView;
+}
 
 export function useScreenHost(): ScreenHost {
   const host = useContext(HostContext) ?? appHost;

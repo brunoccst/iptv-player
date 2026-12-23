@@ -87,6 +87,8 @@ describe('BrowseScreen (TV)', () => {
     await flush();
     // Only the centering moves the page: Android's own D-pad scrolling is off (D-094).
     expect(screen.getByTestId('browse-movies')).toHaveProp('scrollEnabled', false);
+    // A held ↑ / ↓ is slowed in the grid (D-267).
+    expect(screen.getByTestId('held-key')).toBeTruthy();
     // Before a line is measured every line is mounted; once its height is known, far lines become spacers.
     await fireEvent(screen.getByTestId('grid-line-0'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 900, height: 400 } } });
     expect(screen.getByTestId('grid-line-6')).toBeTruthy();
@@ -101,7 +103,7 @@ describe('BrowseScreen (TV)', () => {
     await fireEvent(within(screen.getByTestId('grid-line-12')).getAllByRole('button')[0]!, 'focus');
     expect(screen.getByTestId('grid-line-18')).toBeTruthy();
     expect(screen.getByTestId('grid-spacer-1')).toHaveStyle({ height: 400 });
-    // The first line stays mounted: its first card takes the focus when it mounts (D-094).
-    expect(screen.getByTestId('grid-line-0')).toBeTruthy();
+    // The first line is a spacer when far too, so held Up cannot skip to it (D-266).
+    expect(screen.getByTestId('grid-spacer-0')).toHaveStyle({ height: 400 });
   });
 });
