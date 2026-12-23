@@ -377,7 +377,7 @@ class TvMediaModule : Module() {
     }
 
     View(TvPlayerView::class) {
-      Events("onStatus", "onProgress", "onTracks", "onEnd", "onError")
+      Events("onStatus", "onProgress", "onTracks", "onEnd", "onError", "onStandby")
 
       Prop("source") { view: TvPlayerView, source: PlayerSource? ->
         view.load(source)
