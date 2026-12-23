@@ -161,6 +161,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-253](#d-253) | Channel overlay: OK plays, → programme, ← categories |
 | [D-254](#d-254) | Profile pictures: original art, kept in `avatarKey` |
 | [D-255](#d-255) | Standby or leaving the app stops the player, in the native view |
+| [D-257](#d-257) | Favorite channels: one toggle for every app, removals sync |
 
 ## Merged and retired IDs
 
@@ -1674,3 +1675,11 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - `TvPlayerView` watches the activity's `onStop` and `ACTION_SCREEN_OFF` (some boxes turn the screen off without stopping the activity). Not `onPause` or React Native's background state: those also fire while the app is still on screen (a system panel, split screen).
 - It calls `ExoPlayer.stop()`, not only pause: a paused player keeps buffering over the provider connection, and accounts have few. It is done natively because React Native may not apply prop changes while the activity is stopped. Playing again prepares again (live: from now).
 - The screen is told with `onStandby`: the player shows paused and saves the place; the Live TV preview goes back to "Press OK". Nothing resumes by itself, and there is no idle timer. Downloads are not touched.
+
+## D-257
+
+**Favorite channels: one toggle for every app, removals sync** — 2026-12-23 (issue #337: only the TV's Red key could add one)
+
+- The toggle is `toggleFavoriteLiveChannel` in the shared hooks; the Red key and the ♡ buttons call it. TV has no ♡ button, so the D-pad has no new stops; the overlay handles Red itself because `ColourKeys` leaves the player alone.
+- The overlay reads the favorite ids when the Favorites category is chosen, not after each change: a removed row would take the focus with it. It offers Favorites only when there are some, since an empty list leaves the remote nothing to focus.
+- Sync merges favorites per channel like the other dated lists (D-229): before, the two lists were joined, so a removed channel came back.

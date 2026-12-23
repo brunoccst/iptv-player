@@ -1,4 +1,5 @@
 import { KEEP_REMOVALS_MS } from '../direct/removals';
+import { MAX_FAVORITE_CHANNELS } from '../playback/favoriteChannels';
 import { MAX_RECENT_CHANNELS, type RecentChannel } from '../playback/recentChannels';
 import type { Reminder } from '../playback/reminders';
 import type { ProfilePrefs } from '../stores/profilePrefsStore';
@@ -96,7 +97,7 @@ const laterDates = (a: Record<string, string> = {}, b: Record<string, string> = 
   return dates;
 };
 
-/** Watched series, reminders and recent channels of one profile from both devices, with their dates. */
+/** Watched series, reminders, recent and favorite channels of one profile from both devices, with their dates. */
 export function mergeDatedLists(
   phone: ProfilePrefs,
   local: ProfilePrefs,
@@ -136,23 +137,17 @@ export function mergeDatedLists(
   }
   if (phone.favoriteChannels || local.favoriteChannels) {
     const dates = laterDates(phoneAt.favoriteChannels, localAt.favoriteChannels);
-    const phoneFavorites = phone.favoriteChannels ?? [];
-    const localFavorites = local.favoriteChannels ?? [];
-    // Union of both; the later change wins for each channel
-    const allIds = new Set([...phoneFavorites.map((c) => c.id), ...localFavorites.map((c) => c.id)]);
-    const favorites = Array.from(allIds).map((channelId) => {
-      const phoneChannel = phoneFavorites.find((c) => c.id === channelId);
-      const localChannel = localFavorites.find((c) => c.id === channelId);
-      if (phoneChannel && localChannel) {
-        // Both have it - keep the one with the later date
-        return (localAt.favoriteChannels?.[channelId] ?? '') > (phoneAt.favoriteChannels?.[channelId] ?? '') ? localChannel : phoneChannel;
-      }
-      return localChannel ?? phoneChannel!;
-    });
-    // Keep order: most recently added first (dated ones first, then undated)
-    result.favoriteChannels = favorites.sort((a, b) =>
-      (dates[b.id] ?? '') > (dates[a.id] ?? '') ? 1 : (dates[b.id] ?? '') < (dates[a.id] ?? '') ? -1 : 0,
-    );
+    // Per channel the later add or removal wins, so a channel removed on one device stays removed (issue #337).
+    result.favoriteChannels = mergeDated(
+      phone.favoriteChannels ?? [],
+      local.favoriteChannels ?? [],
+      phoneAt.favoriteChannels ?? {},
+      localAt.favoriteChannels ?? {},
+      (channel) => channel.id,
+    )
+      // Most recently added first, the undated ones after them.
+      .sort((a, b) => ((dates[b.id] ?? '') > (dates[a.id] ?? '') ? 1 : (dates[b.id] ?? '') < (dates[a.id] ?? '') ? -1 : 0))
+      .slice(0, MAX_FAVORITE_CHANNELS);
   }
   if (phone.listChangedAt || local.listChangedAt) {
     const dates: ListDates = {};
