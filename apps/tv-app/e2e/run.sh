@@ -102,6 +102,15 @@ tv_1() {
   sleep 1
   FAKE_PANEL_STRESS=1 "$HERE/../../../scripts/start-e2e-stack.sh"
   run_flow 10-refresh -e EXPECT=".*: 1 new, 0 changed and 0 removed.*"
+  # A list cut off before its end, then one with an entry that cannot be read: both are refused and nothing is removed,
+  # so the refresh after them still finds the one title gone (D-264).
+  local broken
+  for broken in cut bad; do
+    "$HERE/../../../scripts/stop-e2e-stack.sh"
+    sleep 1
+    FAKE_PANEL_MOVIES=$broken "$HERE/../../../scripts/start-e2e-stack.sh"
+    run_flow 10-refresh -e EXPECT=".*library could not be updated.*"
+  done
   "$HERE/../../../scripts/stop-e2e-stack.sh"
   sleep 1
   "$HERE/../../../scripts/start-e2e-stack.sh"

@@ -179,7 +179,7 @@ class Handler(BaseHTTPRequestHandler):
             key = {"get_vod_categories": "vodCategories", "get_series_categories": "seriesCategories"}.get(action, "liveCategories")
             return self.json([{"category_id": c["id"], "category_name": c["name"], "parent_id": 0} for c in CATALOG[key]])
         if action == "get_vod_streams":
-            return self.json(
+            return self.movie_list(
                 [
                     {
                         "num": i + 1,
@@ -422,6 +422,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Accept-Ranges", "bytes")
         self.end_headers()
         self.wfile.write(data)
+
+    def movie_list(self, movies: list[dict]) -> None:
+        text = json.dumps(movies)
+        # FAKE_PANEL_MOVIES breaks the list as a provider can (D-264): "cut" stops it before its end, "bad" spoils the
+        # last entry.
+        broken = os.environ.get("FAKE_PANEL_MOVIES", "")
+        if broken == "cut":
+            text = text[: len(text) * 3 // 4]
+        elif broken == "bad":
+            text = text[:-2] + ", ?}]"
+        self.body(text.encode(), "application/json")
 
     def json(self, value: object) -> None:
         self.body(json.dumps(value).encode(), "application/json")

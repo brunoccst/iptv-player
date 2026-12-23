@@ -455,6 +455,13 @@ describe('lists read by native code (D-115)', () => {
     expect(appLog.entries().map((entry) => entry.message)).toContain(
       'get_vod_streams: waiting for the provider 900 ms, parsing 40 ms, writing 60 ms',
     );
+    // With the saving on its own thread (D-264), each step is named.
+    const threads = { readMs: 1, splitMs: 2, handMs: 3, oldMs: 4, parseMs: 5, hashMs: 6, writeMs: 7 };
+    const two = nativeReader([{ kind: 'end', chars: 1, saved: 1, tmdb: 0, ...threads }]);
+    await createXtreamClient(credentials, { listReader: two.reader }).saveList('movie', 'lib7_r');
+    expect(appLog.entries().map((entry) => entry.message)).toContain(
+      'get_vod_streams: waiting for the provider 1 ms, splitting 2 ms, waiting for the saver 3 ms, reading the saved list 4 ms, parsing 5 ms, hashing 6 ms, writing 7 ms',
+    );
     // Not an array, or nothing: nothing saved, as when JavaScript reads it.
     for (const text of ['{"1": {}}', '']) {
       const whole = nativeReader([{ kind: 'whole', text, chars: text.length }]);
