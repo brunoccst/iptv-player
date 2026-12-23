@@ -35,6 +35,29 @@ internal object LibraryDb {
 
   @Volatile private var db: SQLiteDatabase? = null
 
+  /** Calls that waited [SLOW_WAIT_MS] or more behind others since the last [takeWaits] (DECISIONS.md#d-259). */
+  private const val SLOW_WAIT_MS = 10L
+  private var waitCalls = 0
+  private var waitTotalMs = 0L
+  private var waitLongestMs = 0L
+
+  /** Notes how long a call queued at [queued] (`System.nanoTime`) waited for its thread. */
+  @Synchronized private fun waited(queued: Long) {
+    val ms = (System.nanoTime() - queued) / 1_000_000
+    if (ms < SLOW_WAIT_MS) return
+    waitCalls++
+    waitTotalMs += ms
+    waitLongestMs = maxOf(waitLongestMs, ms)
+  }
+
+  @Synchronized fun takeWaits(): Map<String, Double> {
+    val waits = mapOf("calls" to waitCalls.toDouble(), "totalMs" to waitTotalMs.toDouble(), "longestMs" to waitLongestMs.toDouble())
+    waitCalls = 0
+    waitTotalMs = 0
+    waitLongestMs = 0
+    return waits
+  }
+
   private fun open(context: Context): SQLiteDatabase =
     db ?: synchronized(this) {
       db ?: SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(NAME).apply { parentFile?.mkdirs() }, null).also {
@@ -113,7 +136,9 @@ internal object LibraryDb {
 
   /** `statements`: `[{ sql, rows? }]`; each statement runs once per row of parameters (once without rows). */
   fun run(context: Context, statements: String, promise: Promise) {
+    val queued = System.nanoTime()
     writer.execute {
+      waited(queued)
       try {
         val database = open(context)
         val list = JSONArray(statements)
@@ -144,7 +169,9 @@ internal object LibraryDb {
 
   /** Rows as a JSON array of arrays. Parameters are bound with their types (numbers stay numbers). */
   fun query(context: Context, sql: String, params: String, promise: Promise) {
+    val queued = System.nanoTime()
     reader.execute {
+      waited(queued)
       try {
         val values = JSONArray(params)
         val cursor = open(context).rawQueryWithFactory(

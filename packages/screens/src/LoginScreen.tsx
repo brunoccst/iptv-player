@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { fluid, t, useUiLanguage, UI_LANGUAGES } from '@iptv/shared';
-import { Dimensions, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Dimensions, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { useScreenHost } from './host';
 import { ErrorText, errorText } from './ui/Feedback';
 import { Field } from './ui/Field';
@@ -32,8 +33,8 @@ export function LoginScreen() {
   // (TVs, wide tablets), below it otherwise.
   const side = width >= 760 && !!DeviceCode;
   // Enter on the keyboard moves to the next field; on the password it signs in.
-  const usernameRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
+  const usernameRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
   const available = width - 32 - (side ? PHONE_CARD_WIDTH + 16 : 0);
 
   const noteText = signIn.note();

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Image, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import {
   DEFAULT_LIBRARY_SORT,
   episodeTarget,
@@ -9,6 +10,7 @@ import {
   recentChannelTarget,
   t,
   TOP_RATED_POOL,
+  appLog,
   topRated,
   watchlistCard,
   type ContinueCard,
@@ -43,6 +45,27 @@ const SERIES_ROWS = 3;
 const FIRST_ROWS = 4;
 const ROWS_AHEAD = 2;
 
+/** Writes once per Home how long its first row of titles took, for the Log (DECISIONS.md#d-259). */
+const FirstRow = createContext<() => void>(() => undefined);
+
+function firstRowLogger() {
+  const opened = Date.now();
+  let logged = false;
+  return () => {
+    if (logged) return;
+    logged = true;
+    appLog.info('library', `Home: first row of titles ${Date.now() - opened} ms after opening`);
+  };
+}
+
+/** Reports a row that got its titles. */
+function useRowShown(count: number) {
+  const shown = useContext(FirstRow);
+  useEffect(() => {
+    if (count > 0) shown();
+  }, [count, shown]);
+}
+
 /**
  * Home (DECISIONS.md#d-197): featured movie, Continue Watching, My List, Live TV, Top rated, Series and category rows.
  * One screen for TV, phone and desktop. `banner`: the library's progress or notice above the rows (desktop);
@@ -58,8 +81,9 @@ export function HomeScreen({ banner, overlay }: { banner?: ReactNode; overlay?: 
   const seriesCategories = hooks.useCatalog((s) => s.categories.series?.data ?? NO_CATEGORIES);
   const { rowGap } = useSizes();
   const { height: screenHeight } = useWindowDimensions();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const [shownRows, setShownRows] = useState(FIRST_ROWS);
+  const [rowShown] = useState(firstRowLogger);
   // The row below the focused one always exists, so the D-pad can move down into it.
   const showThrough = (index: number) => setShownRows((count) => Math.max(count, index + 1 + ROWS_AHEAD));
   // Where each row sits in the page, so a focused row can be scrolled to the middle of the screen (TV).
@@ -122,7 +146,7 @@ export function HomeScreen({ banner, overlay }: { banner?: ReactNode; overlay?: 
             : null
         }
       >
-        {row.render()}
+        <FirstRow.Provider value={rowShown}>{row.render()}</FirstRow.Provider>
       </RowFocus.Provider>
     </View>
   );
@@ -308,6 +332,7 @@ function LiveRow() {
 function TitleRow({ section, category, title }: { section: LibrarySection; category?: MediaCategory; title: string }) {
   const { hooks, openSection } = useScreenHost();
   const page = hooks.usePagedLibrary(section, { categoryId: category?.id }, ROW_SIZE);
+  useRowShown(page.items.length);
   if (page.done && page.items.length === 0) return null;
   const open = () => openSection(section, category?.id ?? null);
   return (
@@ -330,6 +355,7 @@ function TopRatedRow({ section, title }: { section: LibrarySection; title: strin
   const { hooks } = useScreenHost();
   const page = hooks.usePagedLibrary(section, { sort: DEFAULT_LIBRARY_SORT }, TOP_RATED_POOL);
   const items = topRated(page.items);
+  useRowShown(items.length);
   // Only the first page is read: the row hides once it is in and has no rated title.
   if (!page.loadingFirst && !page.error && items.length === 0) return null;
   return (

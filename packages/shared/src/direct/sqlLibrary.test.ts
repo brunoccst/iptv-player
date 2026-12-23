@@ -298,6 +298,13 @@ describe('library in SQLite (D-121)', () => {
     let newNames = -1;
     const first = await library.build('acc', 'movie', '2026-01-01T00:00:00Z', items, { onTimings: (time) => (newNames = time.newNames) });
     expect(newNames).toBe(7);
+    // The names step's parts, for the Log (D-259).
+    let parts: number[] = [];
+    await library.build('other', 'movie', '2026-01-01T00:00:00Z', [{ id: 1, name: 'Heat (1995)' }], {
+      onTimings: (time) => (parts = [time.namesFound, time.namesRead, time.namesSeen, time.names]),
+    });
+    expect(parts.every((ms) => ms >= 0)).toBe(true);
+    expect(parts[0]! + parts[1]! + parts[2]!).toBeLessThanOrEqual(parts[3]!);
     expect(first.changes).toBeNull();
     const page = await library.list(first.saved, { sort: 'title' });
     expect(page.items.map(({ title, year, variantCount }) => [title, year, variantCount])).toEqual([

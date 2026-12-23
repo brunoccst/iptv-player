@@ -1,7 +1,7 @@
 import { useState, type ReactNode, useRef } from 'react';
-import { Platform, StyleSheet, Text, type FocusDestination, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, fonts, radius } from './theme';
-import { AnimatedPressable, focus, useFocusScale } from './focus';
+import { AnimatedPressable, focus, useFocusScale, nextFocus, type FocusDestination } from './focus';
 import { useCenterFocus, type Measurable } from './CenterScroll';
 import { useDialogContent } from './dialogFocus';
 import { Icon, type IconName } from './Icon';
@@ -67,7 +67,7 @@ export function FocusButton({
       aria-expanded={expanded}
       disabled={disabled}
       hasTVPreferredFocus={hasTVPreferredFocus}
-      nextFocusUp={nextFocusUp}
+      nextFocusUp={nextFocus(nextFocusUp)}
       onPress={onPress}
       onFocus={() => {
         setFocused(true);

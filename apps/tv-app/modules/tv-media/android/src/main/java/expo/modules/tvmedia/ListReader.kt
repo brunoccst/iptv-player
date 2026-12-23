@@ -156,18 +156,26 @@ internal object ListReader {
       var saved = 0
       var tmdb = 0
       val digest = MessageDigest.getInstance("SHA-1")
+      // Where the time goes, summed per batch, for the Log (DECISIONS.md#d-259).
+      var readNanos = 0L
+      var parseNanos = 0L
+      var writeNanos = 0L
       var broken: String? = null
       val entries = ArrayList<SavedEntry>()
       val splitter = JsonArraySplitter(batchChars) { batch ->
         if (broken != null || closed) return@JsonArraySplitter
         entries.clear()
+        val parsing = System.nanoTime()
         try {
           ListItems.read(batch, save.kind) { entries.add(it) }
         } catch (error: IllegalArgumentException) {
           broken = batch.take(PREVIEW_CHARS)
           return@JsonArraySplitter
         }
+        val writing = System.nanoTime()
+        parseNanos += writing - parsing
         LibraryDb.saveItems(save.context, save.table, entries)
+        writeNanos += System.nanoTime() - writing
         for (entry in entries) fingerprint(digest, entry)
         saved += entries.size
         tmdb += entries.count { it.tmdbId != null }
@@ -175,7 +183,9 @@ internal object ListReader {
       InputStreamReader(response.inputStream, Charsets.UTF_8).use { reader ->
         val buffer = CharArray(64 * 1024)
         while (!closed && broken == null) {
+          val waiting = System.nanoTime()
           val count = reader.read(buffer)
+          readNanos += System.nanoTime() - waiting
           if (count < 0 || !splitter.feed(buffer, count)) break
         }
       }
@@ -193,6 +203,9 @@ internal object ListReader {
               "chars" to chars,
               "saved" to saved.toDouble(),
               "tmdb" to tmdb.toDouble(),
+              "readMs" to (readNanos / 1_000_000).toDouble(),
+              "parseMs" to (parseNanos / 1_000_000).toDouble(),
+              "writeMs" to (writeNanos / 1_000_000).toDouble(),
               "fingerprint" to "n1:" + digest.digest().joinToString("") { "%02x".format(it) },
             )
           is JsonArraySplitter.End.Whole -> mapOf("kind" to "whole", "text" to end.text, "chars" to chars)

@@ -1,5 +1,5 @@
+import type { ViewInstance } from 'react-native';
 import { useReducer, useRef, useState } from 'react';
-import type { View } from 'react-native';
 
 /** The column Up/Down lands on in a neighbouring line: the same one, or that line's last when it has fewer. */
 export function alignedColumn(column: number, count: number): number {
@@ -14,8 +14,8 @@ export function alignedColumn(column: number, count: number): number {
  * line drawn on its own (`memo`) is not drawn again for them.
  */
 export function useFocusGrid() {
-  const views = useRef(new Map<string, View>());
-  const refs = useRef(new Map<string, (view: View | null) => void>());
+  const views = useRef(new Map<string, ViewInstance>());
+  const refs = useRef(new Map<string, (view: ViewInstance | null) => void>());
   const [revision, redraw] = useReducer((n: number) => n + 1, 0);
   const [grid] = useState(() => ({
     ref: (key: string) => {
@@ -30,12 +30,12 @@ export function useFocusGrid() {
       }
       return set;
     },
-    at: (key: string): View | undefined => views.current.get(key),
+    at: (key: string): ViewInstance | undefined => views.current.get(key),
   }));
   return { ...grid, revision };
 }
 
 /** TV: puts the focus on `view` (react-native-tvos `requestTVFocus`), e.g. a page further down a list. */
-export function moveFocus(view: View | undefined) {
+export function moveFocus(view: ViewInstance | undefined) {
   (view as unknown as { requestTVFocus?(): void } | undefined)?.requestTVFocus?.();
 }

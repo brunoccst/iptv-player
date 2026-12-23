@@ -1,6 +1,7 @@
+import type { ViewInstance } from 'react-native';
 import type { CSSProperties } from 'react';
-import type { FocusDestination, View } from 'react-native';
 import { colors, fonts, radius } from './theme';
+import { type FocusDestination } from './focus';
 
 export interface SelectOption {
   value: string;
@@ -43,7 +44,7 @@ export function Select({
   compact?: boolean;
   onFocus?(): void;
   onBlur?(): void;
-  focusRef?: (view: View | null) => void;
+  focusRef?: (view: ViewInstance | null) => void;
   nextFocusUp?: FocusDestination;
   nextFocusDown?: FocusDestination;
 }) {

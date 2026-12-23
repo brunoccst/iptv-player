@@ -16,6 +16,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import type { ViewInstance, ScrollViewInstance } from 'react-native';
 import {
   bestVariant,
   chooseVersion,
@@ -61,7 +62,7 @@ import { WatchlistButton } from './ui/WatchlistButton';
 /** Space above the panel in the scroll view. */
 const PANEL_TOP = 32;
 
-const CenterFocus = createContext<((view: View | null) => void) | null>(null);
+const CenterFocus = createContext<((view: ViewInstance | null) => void) | null>(null);
 
 /**
  * Wide landscape screens (TV, a phone on its side) show the details in two columns over the whole screen: title,
@@ -74,7 +75,7 @@ const SplitLayout = createContext(false);
 /** A part of the panel that scrolls to the middle of the screen when something in it gets focus (TV). */
 function Centered({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
   const center = useContext(CenterFocus);
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   return (
     <View ref={ref} style={style} testID={testID} onFocus={center ? () => center(ref.current) : undefined}>
       {children}
@@ -96,9 +97,9 @@ export function DetailsScreen({ section, masterId }: { section: LibrarySection; 
   const close = host.details.close;
   const split = width > height && width >= SPLIT_MIN_WIDTH;
   // A focused part (version, season, an episode) scrolls to the middle of the screen, not just into view at the edge.
-  const scroll = useRef<ScrollView>(null);
-  const panel = useRef<View>(null);
-  const center = (view: View | null) => {
+  const scroll = useRef<ScrollViewInstance>(null);
+  const panel = useRef<ViewInstance>(null);
+  const center = (view: ViewInstance | null) => {
     if (!view || !panel.current) return;
     view.measureLayout(panel.current, (_x, y, _w, h) =>
       scroll.current?.scrollTo({ y: Math.max(0, PANEL_TOP + y - (height - h) / 2), animated: true }),
@@ -429,8 +430,8 @@ const EpisodeRow = memo(function EpisodeRow({
   master: MasterDetails;
   compact: boolean;
   split: boolean;
-  gridRef(key: string): (view: View | null) => void;
-  gridAt(key: string): View | undefined;
+  gridRef(key: string): (view: ViewInstance | null) => void;
+  gridAt(key: string): ViewInstance | undefined;
   /** Goes up when a button of the list appears or goes away, so the neighbours' views are read again. */
   gridRevision: number;
   onEpisodeFocus(id: string): void;
@@ -532,11 +533,11 @@ const EpisodeRow = memo(function EpisodeRow({
  */
 function EpisodeScroll({ children }: { children: ReactNode }) {
   const split = useContext(SplitLayout);
-  const scroll = useRef<ScrollView>(null);
-  const content = useRef<View>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const content = useRef<ViewInstance>(null);
   const [visible, setVisible] = useState(0);
   if (!split) return <>{children}</>;
-  const center = (view: View | null) => {
+  const center = (view: ViewInstance | null) => {
     if (!view || !content.current) return;
     view.measureLayout(content.current, (_x, y, _w, h) =>
       scroll.current?.scrollTo({ y: Math.max(0, y - (visible - h) / 2), animated: true }),

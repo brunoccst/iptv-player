@@ -69,6 +69,8 @@ declare class TvMediaModule extends NativeModule<TvMediaEvents> {
   parseNames(names: string): Promise<string>;
   /** The library database (D-121): `[{ sql, rows? }]` as JSON, run in one transaction. */
   dbRun(statements: string): Promise<void>;
+  /** Database calls that waited behind others since the last ask (DECISIONS.md#d-259). */
+  dbWaits?(): { calls: number; totalMs: number; longestMs: number };
   /** The rows of a query as a JSON array of arrays; `params` is a JSON array (D-121). */
   dbQuery(sql: string, params: string): Promise<string>;
   startDownload(id: string, uri: string, isHls: boolean, metadata: string): void;

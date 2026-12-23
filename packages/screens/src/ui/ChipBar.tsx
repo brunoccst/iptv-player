@@ -11,6 +11,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import type { ViewInstance, ScrollViewInstance } from 'react-native';
 import { colors } from './theme';
 import { Icon } from './Icon';
 import { focus } from './focus';
@@ -112,7 +113,7 @@ export function ChipBar({ chips, label, testID }: { chips: ChipItem[]; label: st
     activeIndex >= BOX_PAGE ? [chips[0]!, chips[activeIndex]!, ...chips.slice(1, activeIndex), ...chips.slice(activeIndex + 1)] : chips;
   const lineCount = Math.min(chips.length, lineLimit);
   const boxCount = Math.min(chips.length, boxLimit);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   // Scroll the active chip into view once it is laid out: on open (e.g. from a Home row) and after collapsing.
   const reveal = useRef(true);
   const overflows = contentWidth > lineWidth + 1;
@@ -382,7 +383,7 @@ function Toggle({
   const text = expanded ? t('Show less') : t('Show all');
   const centering = useCenterOnFocus();
   const page = usePageFocusable(hasTVPreferredFocus);
-  const ref = useMemo(() => mergeRefs<View>(centering.ref, page.ref), [centering.ref, page.ref]);
+  const ref = useMemo(() => mergeRefs<ViewInstance>(centering.ref, page.ref), [centering.ref, page.ref]);
   return (
     <Pressable
       ref={ref}
@@ -428,8 +429,8 @@ export function Chip({
   const [focused, setFocused] = useState(false);
   const centering = useCenterOnFocus();
   const page = usePageFocusable(hasTVPreferredFocus);
-  const self = useRef<View>(null);
-  const ref = useMemo(() => mergeRefs<View>(centering.ref, page.ref, self), [centering.ref, page.ref]);
+  const self = useRef<ViewInstance>(null);
+  const ref = useMemo(() => mergeRefs<ViewInstance>(centering.ref, page.ref, self), [centering.ref, page.ref]);
   const dialog = useDialogContent();
   return (
     <Pressable

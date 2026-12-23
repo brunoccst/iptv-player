@@ -12,6 +12,7 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import {
   appLog,
   describeProbe,
@@ -68,7 +69,7 @@ import { providerUserAgent } from '../config';
 import { ErrorText, Loading } from '../components/Feedback';
 import { FocusButton } from '../components/FocusButton';
 import { selectDownload } from '../downloads/downloadsStore';
-import { useLibrary, useNoteRecentChannel, usePlayerTitle, useSession } from '../hooks';
+import { useLibrary, useNoteRecentChannel, usePlaybackSettings, usePlayerTitle, useSession } from '../hooks';
 import { toggleOnMyList } from '../tv/colourKeys';
 import { useRemote } from '../tv/remote';
 import { Gradient } from '../components/Gradient';
@@ -76,6 +77,7 @@ import { IconButton } from '../components/IconButton';
 import { colors, useSizes } from '../theme';
 import { savePlaybackProgress } from '@iptv/shared';
 import { GuideOverlay } from './GuideOverlay';
+import { pictureInPictureAllowed } from './pictureInPicture';
 import { RecentChannelsOverlay } from './RecentChannelsOverlay';
 import { QuickDrawer, type DrawerTab } from './QuickDrawer';
 import { NextUp } from './NextUp';
@@ -387,6 +389,12 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
     return () => clearInterval(timer);
   }, [paused, isLive, saveProgress]);
   useEffect(() => () => saveProgress(), [saveProgress]);
+
+  // Picture in picture (D-256): the app is paused behind the small window, so its timers stand still; the place is then
+  // saved as the player reports its progress.
+  const pictureInPictureSetting = usePlaybackSettings((s) => s.pictureInPicture);
+  const inSmallWindow = useRef(false);
+  const savedInSmallWindow = useRef(0);
 
   const seekTo = useCallback((seconds: number) => {
     const clamped = clampTime(seconds, durationRef.current);
@@ -776,6 +784,18 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
         style={StyleSheet.absoluteFill}
         source={source}
         paused={paused}
+        pictureInPicture={
+          pictureInPictureAllowed({ isTV: Platform.isTV, enabled: pictureInPictureSetting, ready, halted })
+            ? { play: t('Play'), pause: t('Pause') }
+            : null
+        }
+        onPictureInPicture={(e) => {
+          const { active, paused: pausedThere } = e.nativeEvent;
+          if (active !== undefined) inSmallWindow.current = active;
+          if (pausedThere === undefined) return;
+          setPaused(pausedThere);
+          if (pausedThere && !isLive) saveProgress();
+        }}
         onStatus={(e) => {
           const playing = e.nativeEvent.state === 'ready' || e.nativeEvent.isPlaying;
           setReady(playing || ready);
@@ -790,6 +810,10 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
           durationRef.current = e.nativeEvent.durationMs / 1000;
           setTime(timeRef.current);
           setDuration(durationRef.current);
+          if (inSmallWindow.current && !isLive && Date.now() - savedInSmallWindow.current >= PROGRESS_SAVE_MS) {
+            savedInSmallWindow.current = Date.now();
+            saveProgress();
+          }
         }}
         onTracks={(e) => onTracks(e.nativeEvent.tracks)}
         // TV off or the app left (D-255): the player already stopped; shown paused, so Play reconnects.
@@ -799,7 +823,8 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
         }}
         onEnd={() => {
           saveProgress();
-          if (next && !nextDismissed) playNext();
+          // In the small window the screen is not redrawn, so the next episode could not start there (D-256).
+          if (next && !nextDismissed && !inSmallWindow.current) playNext();
         }}
         onError={(e) => {
           const { message, code, detail } = e.nativeEvent;
@@ -987,7 +1012,7 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
                 {...timelinePan.panHandlers}
                 onLayout={(event) => {
                   timelineWidth.current = event.nativeEvent.layout.width;
-                  event.currentTarget.measure((_x, _y, _w, _h, pageX) => (timelineLeft.current = pageX));
+                  (event.currentTarget as ViewInstance).measure((_x, _y, _w, _h, pageX) => (timelineLeft.current = pageX));
                 }}
               >
                 <TimelineRail

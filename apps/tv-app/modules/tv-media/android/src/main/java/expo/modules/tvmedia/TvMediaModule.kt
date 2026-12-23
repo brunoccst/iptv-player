@@ -54,6 +54,11 @@ class TvMediaModule : Module() {
       WatchNext.take(intent)?.let { sendEvent("onWatchNextOpen", mapOf("id" to it)) }
     }
 
+    // Home or recents pressed while the phone's player plays: the small window (D-256).
+    OnUserLeavesActivity {
+      PictureInPicture.current?.get()?.userLeaves()
+    }
+
     // Another player returned (issue #234): where it stopped, for the title's progress.
     OnActivityResult { _, payload ->
       if (payload.requestCode != EXTERNAL_PLAYER_REQUEST) return@OnActivityResult
@@ -88,6 +93,9 @@ class TvMediaModule : Module() {
     AsyncFunction("readList") { id: Int, promise: Promise ->
       ListReader.next(id, promise)
     }
+
+    /** How long database calls waited behind others since the last ask, for the Log (DECISIONS.md#d-259). */
+    Function("dbWaits") { LibraryDb.takeWaits() }
 
     Function("closeList") { id: Int ->
       ListReader.close(id)
@@ -377,7 +385,11 @@ class TvMediaModule : Module() {
     }
 
     View(TvPlayerView::class) {
-      Events("onStatus", "onProgress", "onTracks", "onEnd", "onError", "onStandby")
+      Events("onStatus", "onProgress", "onTracks", "onEnd", "onError", "onStandby", "onPictureInPicture")
+
+      Prop("pictureInPicture") { view: TvPlayerView, labels: PictureInPictureLabels? ->
+        view.setPictureInPicture(labels)
+      }
 
       Prop("source") { view: TvPlayerView, source: PlayerSource? ->
         view.load(source)

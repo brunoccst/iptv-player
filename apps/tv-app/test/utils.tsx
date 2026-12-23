@@ -47,7 +47,7 @@ export function setupApp(options: { signedIn?: boolean } = {}): FakeBackend {
   void SecureStore.deleteItemAsync(pinStorageKey(account.id));
   stores.pin.setState({ status: 'none', lockedUntil: null });
   navStore.setState({ stack: [{ name: 'section', section: 'home' }], categoryId: null, search: '' });
-  playbackSettings.setState({ audioDecoder: 'device' });
+  playbackSettings.setState({ audioDecoder: 'device', pictureInPicture: true });
   stores.profilePrefs.setState({ prefs: {} });
   pairingDialog.setState({ open: false });
   pairedTv.setState({ tv: null });
