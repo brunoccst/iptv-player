@@ -233,22 +233,43 @@ const SAME_ITEM = ['name', 'cat', 'poster', 'rating', 'added', 'released', 'ext'
   .map((c) => `x.${c} IS r.${c}`)
   .join(' AND ');
 
+/** The columns of `ITEM_COLUMNS`, from an item of the last library (`x`). */
+const OLD_ITEM = 'x.sid, x.name, x.cat, x.poster, x.rating, x.added, x.released, x.ext, x.tmdb, x.ryear';
+
+/**
+ * When native code saved only the new and changed items (DECISIONS.md#d-262): puts the unchanged ones it paired
+ * (`${t}_x`) back beside them, at their places in the new list, those `where` lets through. Grouping then finds the same
+ * rows as when everything was saved.
+ */
+const bringBack = (t: string, o: string, where = '') =>
+  `INSERT OR IGNORE INTO ${t}_r (rowid, sid, name, cat, poster, rating, added, released, ext, tmdb, ryear)
+    SELECT m.rid, ${OLD_ITEM} FROM ${o}_i x JOIN ${t}_x m ON m.oid = x.rowid${where}`;
+
 /**
  * What changed against the last library `o` (D-135): `${t}_x` pairs each new item with an old one that is the same
  * (each old and each new item at most once, so repeated stream ids count), and `${t}_k` holds the compact keys of every
  * item that is not paired, old or new. Only titles with those keys can come out different.
  */
-const comparing = (t: string, o: string): string[][] => [
-  [`CREATE INDEX IF NOT EXISTS ${o}_is ON ${o}_i(sid)`],
-  [
-    `CREATE TABLE ${t}_x (rid INTEGER PRIMARY KEY, oid INTEGER NOT NULL UNIQUE)`,
-    `INSERT OR IGNORE INTO ${t}_x (rid, oid) SELECT r.rowid, x.rowid FROM ${t}_r r JOIN ${o}_i x ON x.sid = r.sid WHERE ${SAME_ITEM}`,
-  ],
+const comparing = (t: string, o: string, paired: boolean): string[][] => [
+  ...(paired
+    ? // Native code paired them while downloading: `_x`, and the old items no new one matched (`_n`, D-262).
+      []
+    : [
+        [`CREATE INDEX IF NOT EXISTS ${o}_is ON ${o}_i(sid)`],
+        [
+          // Left by a reply that was not a list.
+          `DROP TABLE IF EXISTS ${t}_x`,
+          `CREATE TABLE ${t}_x (rid INTEGER PRIMARY KEY, oid INTEGER NOT NULL UNIQUE)`,
+          `INSERT OR IGNORE INTO ${t}_x (rid, oid) SELECT r.rowid, x.rowid FROM ${t}_r r JOIN ${o}_i x ON x.sid = r.sid WHERE ${SAME_ITEM}`,
+        ],
+      ]),
   [
     `CREATE TABLE ${t}_k (ckey TEXT PRIMARY KEY) WITHOUT ROWID`,
     `INSERT OR IGNORE INTO ${t}_k (ckey) SELECT n.ckey FROM ${t}_r r JOIN ${NAMES} n ON n.name = r.name
       WHERE NOT EXISTS (SELECT 1 FROM ${t}_x WHERE rid = r.rowid)`,
-    `INSERT OR IGNORE INTO ${t}_k (ckey) SELECT ckey FROM ${o}_i x WHERE NOT EXISTS (SELECT 1 FROM ${t}_x WHERE oid = x.rowid)`,
+    paired
+      ? `INSERT OR IGNORE INTO ${t}_k (ckey) SELECT ckey FROM ${o}_i WHERE rowid IN (SELECT oid FROM ${t}_n)`
+      : `INSERT OR IGNORE INTO ${t}_k (ckey) SELECT ckey FROM ${o}_i x WHERE NOT EXISTS (SELECT 1 FROM ${t}_x WHERE oid = x.rowid)`,
   ],
 ];
 
@@ -321,6 +342,7 @@ const grouping = (t: string, o: string | null, base: number): string[][] => [
       }
       ORDER BY r.rowid`,
     ...['_r', '_p', '_y', '_t', '_g', '_u', ...(o ? ['_x', '_k', '_m'] : [])].map((suffix) => `DROP TABLE ${t}${suffix}`),
+    `DROP TABLE IF EXISTS ${t}_n`,
   ],
   [`CREATE INDEX ${t}_ig ON ${t}_i(g)`, `CREATE INDEX ${t}_is ON ${t}_i(sid)`],
   ...newTitles(t, base),
@@ -507,6 +529,7 @@ const drops = (t: string) =>
     '_z',
     '_u',
     '_m',
+    '_n',
     ...[NEWEST, ...Object.values(ORDERS)].map(({ column }) => `_o${column}`),
   ].map((suffix) => `DROP TABLE IF EXISTS ${t}${suffix}`);
 
@@ -644,6 +667,17 @@ export interface SavedItems {
   table: string;
   /** A fingerprint of the list (D-135); null when native code does not make one. */
   fingerprint?: string | null;
+  /**
+   * Only the new and changed items are in the table (DECISIONS.md#d-262): what they were saved against, and how many
+   * entries the whole list had.
+   */
+  delta?: DeltaBase & { saved: number };
+}
+
+/** The last library native code pairs a new list with (`prepareDelta`, D-262). */
+export interface DeltaBase {
+  table: string;
+  version: string;
 }
 
 /** Never the same twice, also for a change that keeps the library's date (a split or merge). */
@@ -981,6 +1015,28 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
 
     createItems,
 
+    /**
+     * Before native code saves a list into `t`: when the last library can be a starting point, makes the tables it
+     * pairs the list with (`${t}_x`, `${t}_n`) and says which library; null when the whole list has to be saved.
+     */
+    async prepareDelta(t: string, account: string, kind: LibraryKind): Promise<DeltaBase | null> {
+      const old = (await db.query(`SELECT ${KIND_COLUMNS} FROM library WHERE account = ? AND kind = ?`, [account, kind]))[0];
+      const last = old ? kindOf(old) : null;
+      if (!last || !last.current || last.packed) return null;
+      if (last.ruleSig !== signature(await rulesOf(account, kind)) || !(await tableExists(`${last.table}_i`))) return null;
+      const o = last.table;
+      await db.run(
+        [
+          // For finding the items of changed titles without reading them all.
+          `CREATE INDEX IF NOT EXISTS ${o}_ick ON ${o}_i(ckey)`,
+          `CREATE INDEX IF NOT EXISTS ${o}_igk ON ${o}_i(gk)`,
+          `CREATE TABLE ${t}_x (rid INTEGER PRIMARY KEY, oid INTEGER NOT NULL UNIQUE)`,
+          `CREATE TABLE ${t}_n (oid INTEGER PRIMARY KEY)`,
+        ].map((sql) => ({ sql })),
+      );
+      return { table: o, version: last.version };
+    },
+
     /** Drops a library that was not finished (its items failed to download). */
     async discard(t: string): Promise<void> {
       await db.run(drops(t).map((sql) => ({ sql }))).catch(() => undefined);
@@ -1066,7 +1122,8 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
       try {
         if (Array.isArray(source)) await saveItems(t, source, progress(0, PROGRESS_ITEMS));
         took('items');
-        await readNewNames(t, account, kind, options, timings, progress(PROGRESS_ITEMS, PROGRESS_NAMES));
+        const delta = Array.isArray(source) ? undefined : source.delta;
+        await readNewNames(t, account, kind, options, timings, progress(PROGRESS_ITEMS, PROGRESS_NAMES), delta?.table);
         took('names');
         // The last library is a starting point when its items were saved with the same title rules (D-135), and grouped
         // with the same split and merge rules, or the keys those changed for are grouped again (issue #243).
@@ -1074,6 +1131,9 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
           last && last.current && !last.packed && (sameRules || options.changedKeys) && (await tableExists(`${last.table}_i`))
             ? last.table
             : null;
+        // Items paired with a library that changed since cannot be trusted: the next update saves everything.
+        if (delta && (previous !== delta.table || last!.version !== delta.version))
+          throw new Error('The library changed while the list was downloading.');
         await db.run([
           { sql: `CREATE TABLE ${t}_u (rule TEXT NOT NULL, src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (rule, src)) WITHOUT ROWID` },
           ...(rules.length
@@ -1081,7 +1141,7 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
             : []),
         ]);
         if (previous) {
-          await steps(comparing(t, previous));
+          await steps(comparing(t, previous, !!delta));
           if (options.changedKeys?.length)
             await db.run([{ sql: `INSERT OR IGNORE INTO ${t}_k (ckey) VALUES (?)`, rows: options.changedKeys.map((key) => [key]) }]);
           timings.changedKeys = Number((await db.query(`SELECT COUNT(*) FROM ${t}_k`))[0]?.[0] ?? 0);
@@ -1099,6 +1159,7 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
             return { saved: { ...last!, builtAt, fingerprint, ruleSig }, changes: { added: 0, changed: 0, removed: 0 } };
           }
           base = Number((await db.query(`SELECT IFNULL(MAX(g), 0) FROM ${previous}_i`))[0]?.[0] ?? 0);
+          if (delta) await db.run([{ sql: bringBack(t, previous, ' WHERE x.ckey IN (SELECT ckey FROM ' + t + '_k)') }]);
         }
         const groupSteps = grouping(t, previous, base);
         // Every query step moves the bar the same; the ids count as one more step.
@@ -1110,6 +1171,7 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
           // A merge's target got a new key (issue #311): the titles merged into it go along, so their keys are grouped
           // again too, and the keys looked for again with them.
           await db.run([`DROP TABLE ${t}_p`, `DROP TABLE ${t}_y`, `DROP TABLE ${t}_t`, `DROP TABLE ${t}_m`].map((sql) => ({ sql })));
+          if (delta) await db.run([{ sql: bringBack(t, previous, ` WHERE x.ckey IN (SELECT ckey FROM ${t}_k)`) }]);
           await steps(groupSteps.slice(0, RENAMED_KEYS));
           timings.changedKeys = Number((await db.query(`SELECT COUNT(*) FROM ${t}_k`))[0]?.[0] ?? 0);
         }
@@ -1136,10 +1198,12 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
         if (previous && last!.orders !== null) {
           const [[regrouped], [items]] = await Promise.all([
             db.query(`SELECT COUNT(*) FROM ${t}_p`).then((rows) => rows.map(Number)),
-            db.query(`SELECT COUNT(*) FROM ${t}_r`).then((rows) => rows.map(Number)),
+            delta ? [delta.saved] : db.query(`SELECT COUNT(*) FROM ${t}_r`).then((rows) => rows.map(Number)),
           ]);
           timings.inPlace = (regrouped ?? 0) <= (items ?? 0) * IN_PLACE_SHARE;
         }
+        // A whole new library is built from every item.
+        if (delta && !timings.inPlace) await db.run([{ sql: bringBack(t, previous!) }]);
         const rest = timings.inPlace ? inPlace(t, previous!, base) : groupSteps.slice(GROUPED_KEYS);
         const finishSteps = timings.inPlace ? [] : finishing(t, previous, base);
         total = GROUPED_KEYS + rest.length + 1 + Math.max(1, finishSteps.length);
@@ -1630,6 +1694,7 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
     options: LibraryBuildOptions,
     timings: LibraryBuildTimings,
     progress: (fraction: number) => void,
+    paired?: string,
   ) {
     await keepSameNames();
     let part = Date.now();
@@ -1686,7 +1751,8 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
     }
     timings.namesRead = Date.now() - part;
     part = Date.now();
-    await markSeen(account, kind, `${t}_r`);
+    // With only the changed items saved (D-262), the others' names are in the last library.
+    await markSeen(account, kind, `${t}_r`, paired && `${paired}_i`);
     timings.namesSeen = Date.now() - part;
   }
 
@@ -1694,12 +1760,16 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
    * Names seen today stay; names no update has seen for a while go. Once a day per account and kind (D-135): `table`
    * holds the list's names.
    */
-  async function markSeen(account: string, kind: LibraryKind, table: string) {
+  async function markSeen(account: string, kind: LibraryKind, table: string, also?: string) {
     const today = Math.floor(Date.now() / 86_400_000);
     const list = `${account}|${kind}`;
     if (Number((await db.query('SELECT day FROM names_seen WHERE list = ?', [list]))[0]?.[0] ?? -1) === today) return;
     await db.run([
-      { sql: `UPDATE ${NAMES} SET seen = ? WHERE seen < ? AND name IN (SELECT name FROM ${table})`, rows: [[today, today]] },
+      {
+        sql: `UPDATE ${NAMES} SET seen = ? WHERE seen < ? AND name IN
+          (SELECT name FROM ${table}${also ? ` UNION ALL SELECT name FROM ${also}` : ''})`,
+        rows: [[today, today]],
+      },
       { sql: `DELETE FROM ${NAMES} WHERE seen < ?`, rows: [[today - NAME_KEEP_DAYS]] },
       { sql: 'INSERT OR REPLACE INTO names_seen (list, day) VALUES (?, ?)', rows: [[list, today]] },
     ]);

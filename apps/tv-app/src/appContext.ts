@@ -57,7 +57,15 @@ export const appContext = createAppContext({
     listReader: {
       saves: true,
       open: (url, headers, timeoutMs, batchChars, guide, save) =>
-        TvMedia.openList(url, headers, timeoutMs, batchChars, guide?.from ?? 0, guide?.to ?? 0, save ? `${save.kind}:${save.table}` : ''),
+        TvMedia.openList(
+          url,
+          headers,
+          timeoutMs,
+          batchChars,
+          guide?.from ?? 0,
+          guide?.to ?? 0,
+          save ? [save.kind, save.table, ...(save.base ? [save.base] : [])].join(':') : '',
+        ),
       next: (id) => TvMedia.readList(id),
       close: (id) => TvMedia.closeList(id),
     },

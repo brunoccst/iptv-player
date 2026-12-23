@@ -440,6 +440,15 @@ describe('lists read by native code (D-115)', () => {
     expect(new URL(saving.opened[0]!.url).searchParams.get('action')).toBe('get_series');
     expect(saving.opened[0]!.save).toEqual({ kind: 'series', table: 'lib7_r' });
     expect(saving.closed).toEqual([7]);
+    // Against the last library (D-262): native code saves only what changed and says how much it only paired.
+    const changed = nativeReader([{ kind: 'end', chars: 1, saved: 3, tmdb: 0, kept: 2 }]);
+    expect(await createXtreamClient(credentials, { listReader: changed.reader }).saveList('movie', 'lib8_r', 'lib7')).toEqual({
+      saved: 3,
+      tmdb: 0,
+      fingerprint: null,
+      paired: true,
+    });
+    expect(changed.opened[0]!.save).toEqual({ kind: 'movie', table: 'lib8_r', base: 'lib7' });
     // Where the time went, when native code says (D-259).
     const timed = nativeReader([{ kind: 'end', chars: 1, saved: 1, tmdb: 0, readMs: 900, parseMs: 40, writeMs: 60 }]);
     await createXtreamClient(credentials, { listReader: timed.reader }).saveList('movie', 'lib7_r');

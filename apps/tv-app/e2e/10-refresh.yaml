@@ -1,0 +1,19 @@
+# Refresh library against a panel whose movie list changed: only the new and changed entries are saved (D-262).
+# EXPECT: the notice the change must give.
+appId: ${APP_ID}
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "hero-play"
+    timeout: 90000
+- tapOn:
+    id: "nav-account"
+- tapOn:
+    id: "menu-group-library"
+- tapOn:
+    id: "menu-refresh"
+- extendedWaitUntil:
+    visible: "${EXPECT}"
+    timeout: 120000
+- takeScreenshot: 26-refresh

@@ -516,8 +516,15 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
             let withTmdb: number;
             if (client.savesLists) {
               table = await database.createItems();
-              const savedList = await client.saveList(kind, `${table}_r`);
-              source = { table, fingerprint: savedList.fingerprint };
+              // A split or merge still running rewrites the items the new list is paired with (D-262).
+              await regrouping;
+              const base = await database.prepareDelta(table, accountId, kind);
+              const savedList = await client.saveList(kind, `${table}_r`, base?.table);
+              source = {
+                table,
+                fingerprint: savedList.fingerprint,
+                ...(base && savedList.paired && { delta: { ...base, saved: savedList.saved } }),
+              };
               itemCount = savedList.saved;
               withTmdb = savedList.tmdb;
             } else {
