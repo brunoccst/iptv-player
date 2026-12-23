@@ -1,13 +1,13 @@
 import type { ApiClient } from '../api/apiClient';
-import type { Episode, MasterDetails, ProgressDto, Season, SeriesDetails } from '../api/types';
+import type { Episode, MasterDetails, ProgressDto, Season, SeriesDetails, VariantInfo } from '../api/types';
+import { selectVariant } from '../stores/libraryStore';
 import { findProgress, type ProgressState } from '../stores/progressStore';
-import type { Resource } from '../stores/resource';
 import type { PlayTarget } from './targets';
 
 /**
- * One episode list per series (D-066). A series title can have several versions ("EN - Show", "GE - Show 4K"); each
- * is its own series at the provider with its own seasons and episodes, and they are often incomplete in different
- * ways. The details page and the player load every version and merge the lists by season and episode number.
+ * One version, one season (DECISIONS.md#d-272). A series title can have several versions ("EN - Show", "GE - Show 4K");
+ * each is its own series at the provider with its own seasons and episodes. Details and the player load only the open
+ * one; progress made in another version counts by title, season and episode number.
  */
 
 /** One version of a series, in the title's version order (best first). */
@@ -18,7 +18,7 @@ export interface SeriesVersion {
   details: SeriesDetails;
 }
 
-/** The same episode in one version. */
+/** One copy of an episode in the listed version. */
 export interface EpisodeVersion {
   seriesId: string;
   label: string;
@@ -26,12 +26,13 @@ export interface EpisodeVersion {
 }
 
 /**
- * An episode of the merged list. Its own fields (id, container, …) are those of the version it plays by default
- * (`seriesId`), so it can be passed wherever an `Episode` is expected; `versions` lists every version that has it,
- * the default first.
+ * An episode of the list. Its own fields (id, container, …) are those of the copy it plays by default, so it can be
+ * passed wherever an `Episode` is expected; `versions` lists every copy the version has of it, the default first.
  */
 export interface MergedEpisode extends Episode {
   seriesId: string;
+  /** The library title, to find progress made in another version. */
+  masterId?: string | null;
   versions: EpisodeVersion[];
 }
 
@@ -76,56 +77,36 @@ export async function loadSeriesVersions(
 }
 
 /**
- * Merges the versions' episode lists. Episodes match by season and episode number; episodes without a number cannot
- * be matched and stay separate. `preferredSeriesId` (the chosen version, or the one playing) plays by default where
- * it has the episode; otherwise the best version that has it does. Title, plot and picture come from the first
- * version that has them.
+ * The episode list of one version. Episodes without a number stay separate; a number listed twice becomes one episode
+ * with two copies, when they are the same episode.
  */
-export function mergeSeriesVersions(versions: SeriesVersion[], preferredSeriesId?: string | null): MergedSeries | null {
-  const ordered = [...versions].sort((a, b) => Number(b.seriesId === preferredSeriesId) - Number(a.seriesId === preferredSeriesId));
-  const main = ordered[0];
-  if (!main) return null;
-
-  const seasons = new Map<number, { season: Season; episodes: Map<string, EpisodeVersion[]> }>();
-  for (const version of ordered) {
-    for (const season of version.details.seasons) {
-      let entry = seasons.get(season.number);
-      if (!entry) seasons.set(season.number, (entry = { season, episodes: new Map() }));
-      const seen = new Set<string>();
-      for (const episode of season.episodes) {
-        let key = episode.episodeNumber == null ? `id:${version.seriesId}:${episode.id}` : `e:${episode.episodeNumber}`;
-        let label = version.label;
-        if (seen.has(key)) {
-          // The same number twice in one version (a provider mistake). Another copy of the same episode becomes one
-          // more choice in its version picker; two different episodes stay separate.
-          const copies = entry.episodes.get(key)!.filter((v) => v.seriesId === version.seriesId);
-          if (copies.some((copy) => sameEpisode(copy.episode, episode))) label = `${version.label} #${copies.length + 1}`;
-          else key = `id:${version.seriesId}:${episode.id}`;
-        }
-        seen.add(key);
-        const list = entry.episodes.get(key) ?? [];
-        list.push({ seriesId: version.seriesId, label, episode });
-        entry.episodes.set(key, list);
-      }
-    }
-  }
-
-  const mergedSeasons = [...seasons.values()]
-    .sort((a, b) => a.season.number - b.season.number)
-    .map(({ season, episodes }) => ({
-      ...season,
-      coverUrl: season.coverUrl ?? null,
-      episodes: [...episodes.values()].map(mergeEpisode).sort(byNumber),
-    }));
+export function listSeriesVersion(version: SeriesVersion, masterId?: string | null): MergedSeries {
   return {
-    ...main.details,
-    backdropUrls: ordered.find((v) => v.details.backdropUrls.length > 0)?.details.backdropUrls ?? [],
-    cast: main.details.cast ?? ordered.find((v) => v.details.cast)?.details.cast ?? null,
-    summary: {
-      ...main.details.summary,
-      plot: main.details.summary.plot ?? ordered.find((v) => v.details.summary.plot)?.details.summary.plot ?? null,
-    },
-    seasons: mergedSeasons,
+    ...version.details,
+    seasons: [...version.details.seasons]
+      .sort((a, b) => a.number - b.number)
+      .map((season) => {
+        const episodes = new Map<string, EpisodeVersion[]>();
+        for (const episode of season.episodes) {
+          let key = episode.episodeNumber == null ? `id:${episode.id}` : `e:${episode.episodeNumber}`;
+          let label = version.label;
+          const listed = episodes.get(key);
+          if (listed) {
+            // The same number twice (a provider mistake). Another copy of the same episode becomes one more choice in
+            // its picker; two different episodes stay separate.
+            if (listed.some((copy) => sameEpisode(copy.episode, episode))) label = `${version.label} #${listed.length + 1}`;
+            else key = `id:${episode.id}`;
+          }
+          const list = episodes.get(key) ?? [];
+          list.push({ seriesId: version.seriesId, label, episode });
+          episodes.set(key, list);
+        }
+        return {
+          ...season,
+          coverUrl: season.coverUrl ?? null,
+          episodes: [...episodes.values()].map((copies) => mergeEpisode(copies, masterId)).sort(byNumber),
+        };
+      }),
   };
 }
 
@@ -144,7 +125,7 @@ function sameEpisode(a: Episode, b: Episode): boolean {
   return !!markA && !!markB && Number(markA[1]) === Number(markB[1]) && Number(markA[2]) === Number(markB[2]);
 }
 
-function mergeEpisode(versions: EpisodeVersion[]): MergedEpisode {
+function mergeEpisode(versions: EpisodeVersion[], masterId?: string | null): MergedEpisode {
   const [first] = versions as [EpisodeVersion];
   const pick = <K extends 'plot' | 'stillUrl' | 'durationSeconds'>(key: K) =>
     first.episode[key] ?? versions.find((v) => v.episode[key] != null)?.episode[key] ?? null;
@@ -154,6 +135,7 @@ function mergeEpisode(versions: EpisodeVersion[]): MergedEpisode {
     stillUrl: pick('stillUrl'),
     durationSeconds: pick('durationSeconds'),
     seriesId: first.seriesId,
+    masterId,
     versions,
   };
 }
@@ -168,41 +150,95 @@ const byNumber = (a: MergedEpisode, b: MergedEpisode) => (a.episodeNumber ?? 0) 
 export function episodeInVersion(episode: MergedEpisode, episodeId: string | null | undefined): MergedEpisode {
   const version = episode.versions.find((v) => v.episode.id === episodeId);
   if (!version || version === episode.versions[0]) return episode;
-  return { ...version.episode, seriesId: version.seriesId, versions: episode.versions };
+  return { ...version.episode, seriesId: version.seriesId, masterId: episode.masterId, versions: episode.versions };
 }
 
-/** Stream ids of every version of this episode, e.g. to find saved progress for any of them. */
+/** Stream ids of every copy of this episode, e.g. to find saved progress for any of them. */
 export const episodeStreamIds = (episode: Episode | MergedEpisode): string[] =>
   'versions' in episode ? episode.versions.map((v) => v.episode.id) : [episode.id];
 
-/** Saved progress of this episode in any of its versions. */
-export function findEpisodeProgress(state: Pick<ProgressState, 'items'>, episode: Episode | MergedEpisode): ProgressDto | null {
-  for (const id of episodeStreamIds(episode)) {
-    const saved = findProgress(state, 'episode', id);
-    if (saved) return saved;
-  }
-  return null;
+/** What tells two versions' entries are one episode. */
+export interface EpisodeKey {
+  masterId?: string | null;
+  seriesId?: string | null;
+  seasonNumber?: number | null;
+  episodeNumber?: number | null;
 }
 
-/** The versions of a series title, best first, for `loadSeriesVersions`. */
-export const seriesVersionsOf = (master: Pick<MasterDetails, 'variants'>) =>
-  master.variants.map((variant) => ({ seriesId: variant.streamId, label: variant.label }));
+const numberKey = (e: EpisodeKey) =>
+  e.masterId && e.seasonNumber != null && e.episodeNumber != null ? `${e.masterId}|${e.seasonNumber}|${e.episodeNumber}` : null;
+
+/** Episode progress by id and by title and number, built once per progress list: a long season asks thousands of times. */
+const indexes = new WeakMap<ProgressDto[], { byId: Map<string, ProgressDto>; byNumber: Map<string, ProgressDto[]> }>();
+
+function indexOf(items: ProgressDto[]) {
+  let index = indexes.get(items);
+  if (index) return index;
+  index = { byId: new Map(), byNumber: new Map() };
+  for (const item of items) {
+    if (item.kind !== 'episode') continue;
+    if (!index.byId.has(item.itemId)) index.byId.set(item.itemId, item);
+    const key = numberKey(item);
+    if (!key) continue;
+    const list = index.byNumber.get(key);
+    if (list) list.push(item);
+    else index.byNumber.set(key, [item]);
+  }
+  indexes.set(items, index);
+  return index;
+}
 
 /**
- * The versions a player loads for next-up and its episode list: all versions of the title once its details are
- * known (the playing one first by `mergeSeriesVersions`), only the playing one when there are none or they cannot
- * load. `null` while the details are still loading, so the lists are not loaded twice.
+ * Every saved progress entry of this episode: by its ids, and by title, season and episode number from the other
+ * versions of the series. In one version only ids count: two episodes there can carry one number.
  */
-export function playerSeriesVersions(
-  target: Pick<PlayTarget, 'kind' | 'seriesId' | 'masterId'>,
-  master: Resource<Pick<MasterDetails, 'variants'>> | undefined,
-): { seriesId: string; label: string }[] | null {
-  if (target.kind !== 'episode' || !target.seriesId) return null;
-  const alone = [{ seriesId: target.seriesId, label: '' }];
-  if (!target.masterId) return alone;
-  if (master?.data) {
-    const versions = seriesVersionsOf(master.data);
-    return versions.some((v) => v.seriesId === target.seriesId) ? versions : alone;
-  }
-  return master?.status === 'error' ? alone : null;
+export function episodeProgressEntries(state: Pick<ProgressState, 'items'>, ids: string[], episode: EpisodeKey): ProgressDto[] {
+  const items = state.items.data;
+  if (!items) return [];
+  const { byId, byNumber } = indexOf(items);
+  const found = ids.flatMap((id) => byId.get(id) ?? []);
+  const key = numberKey(episode);
+  if (key && episode.seriesId)
+    for (const item of byNumber.get(key) ?? []) if (item.seriesId && item.seriesId !== episode.seriesId) found.push(item);
+  return found;
 }
+
+const newest = (entries: ProgressDto[]) =>
+  entries.reduce<ProgressDto | null>((best, entry) => (!best || entry.updatedAt > best.updatedAt ? entry : best), null);
+
+/** The newest saved progress of this episode, in any version of the series. */
+export function findEpisodeProgress(state: Pick<ProgressState, 'items'>, episode: Episode | MergedEpisode): ProgressDto | null {
+  return newest(episodeProgressEntries(state, episodeStreamIds(episode), episode as MergedEpisode));
+}
+
+/** The saved progress a player resumes `target` from: its own, or the same episode's in another version. */
+export function findTargetProgress(
+  state: Pick<ProgressState, 'items'>,
+  target: Pick<PlayTarget, 'kind' | 'streamId' | 'masterId' | 'seriesId' | 'seasonNumber' | 'episodeNumber'>,
+): ProgressDto | null {
+  if (target.kind === 'live') return null;
+  if (target.kind === 'movie') return findProgress(state, 'movie', target.streamId);
+  return newest(episodeProgressEntries(state, [target.streamId], target));
+}
+
+/**
+ * The version a series opens on: the one picked for it since the app started, else the one of its newest progress
+ * (`resume`), else the one a title starts with (D-087).
+ */
+export function openSeriesVersion(
+  state: Parameters<typeof selectVariant>[0],
+  master: MasterDetails,
+  resume: Pick<ProgressDto, 'seriesId'> | null,
+): VariantInfo | null {
+  const picked = master.variants.some((v) => v.streamId === state.selectedVariants[master.id]);
+  const watching = picked ? undefined : master.variants.find((v) => v.streamId === resume?.seriesId);
+  return watching ?? selectVariant(state, master);
+}
+
+/** A title's newest progress of this kind, in any version. */
+export const masterProgress = (items: ProgressDto[], master: MasterDetails, kind: 'movie' | 'episode'): ProgressDto | null =>
+  items.find(
+    (p) =>
+      p.kind === kind &&
+      (p.masterId === master.id || master.variants.some((v) => v.streamId === (kind === 'movie' ? p.itemId : p.seriesId))),
+  ) ?? null;

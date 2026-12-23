@@ -1,7 +1,7 @@
 import {
   appLog,
   errorMessage,
-  findProgress,
+  findTargetProgress,
   probeStream,
   resumePosition,
   savePlaybackProgress,
@@ -41,7 +41,7 @@ export async function openInVlc(target: PlayTarget): Promise<string | null> {
     const playback: PlaybackInfoWithAlternates = await api.playback.get(target.kind, target.streamId, step.container);
     const url = await answeringUrl([playback.url, ...(playback.alternateUrls ?? [])]);
     const title = target.kind === 'episode' && target.subtitle ? `${target.title} · ${target.subtitle}` : target.title;
-    const saved = target.kind === 'live' ? null : findProgress(stores.progress.getState(), target.kind, target.streamId);
+    const saved = findTargetProgress(stores.progress.getState(), target);
     const startAt = target.startAt ?? resumePosition(saved);
     const watchId = desktop.onVlcProgress ? watchVlc(target) : undefined;
     const result = await desktop.openInVlc(url, title, startAt, watchId);

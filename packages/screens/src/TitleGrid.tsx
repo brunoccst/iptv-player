@@ -21,6 +21,7 @@ import {
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ViewInstance,
 } from 'react-native';
 import {
   appLog,
@@ -175,7 +176,9 @@ export function TitleGrid({
 }
 
 /** `preferFocus`: false once the focus has been on these lines, so a line that mounts again never takes it. */
-type RenderLine = (line: MasterCard[], index: number, preferFocus?: boolean) => ReactElement;
+type RenderLine<L = MasterCard[]> = (line: L, index: number, preferFocus?: boolean) => ReactElement;
+
+const cardLineKey = (line: unknown) => (line as MasterCard[])[0]!.id;
 
 /** Lines kept mounted above and below the focused one on TV; the rest are empty spacers of the same height. */
 const MOUNTED_AROUND = 8;
@@ -266,28 +269,41 @@ export function LoadingMoreNote() {
  * Moving between lines must stay light (D-094): lines are memoised, so a move re-renders nothing; the mounted lines
  * move only when the focus nears their edge, as a low-priority update that never holds up the key press.
  *
+ * A line is a row of cards, or anything else with its own `keyOf` (a long season's episodes, D-273). Such a list can
+ * give the height every line has (`fixedHeight`), so not even the first draw mounts them all, and start away from the
+ * top (`initialLine`): the lines there are mounted and in view, and `entry` is where the focus goes on entering.
+ *
  * A held key is faster than lines are mounted. At the edge of the mounted lines the focus must wait: it is kept inside
  * the block while there are lines above or below it, and no line stays mounted far from the focus (not even the first),
  * so the focus search finds nothing to skip to. A first line kept mounted caught held Up from line 33 (D-266).
  */
-export function TvLines({
+export function TvLines<L = MasterCard[]>({
   lines,
   renderLine,
   onNearEnd,
   testPrefix = 'grid',
   parentY,
+  keyOf = cardLineKey,
+  fixedHeight,
+  initialLine = 0,
+  entry,
 }: {
-  lines: MasterCard[][];
-  renderLine: RenderLine;
+  lines: L[];
+  renderLine: RenderLine<L>;
   onNearEnd?(): void;
   testPrefix?: string;
   parentY?: RefObject<number>;
+  keyOf?: (line: L) => string;
+  fixedHeight?: number;
+  initialLine?: number;
+  entry?: ViewInstance;
 }) {
   const { TVFocusGuideView } = ReactNative;
   const HeldKey = useHeldKeyView() ?? Fragment;
-  const [windowCenter, setWindowCenter] = useState(0);
-  const [lineHeight, setLineHeight] = useState(0);
-  const [onFirstLine, setOnFirstLine] = useState(true);
+  const [windowCenter, setWindowCenter] = useState(initialLine);
+  const [lineHeight, setLineHeight] = useState(fixedHeight ?? 0);
+  const [onFirstLine, setOnFirstLine] = useState(initialLine === 0);
+  const [entered, setEntered] = useState(false);
   // How many lines there were when the focus reached the last one (0: not on it); a new page makes more below again.
   const [endedAt, setEndedAt] = useState(0);
   const page = useCenterPage();
@@ -295,13 +311,15 @@ export function TvLines({
   // The focused line and what was on it, to note a jump in the Log.
   const last = useRef<{ index: number; first?: string }>(undefined);
   // The latest values for the focus handler, which stays the same function so the lines never re-render for it.
-  const latest = useRef({ page, lineHeight, windowCenter, lines, onNearEnd, parentY, testPrefix });
-  latest.current = { page, lineHeight, windowCenter, lines, onNearEnd, parentY, testPrefix };
+  const latest = useRef({ page, lineHeight, windowCenter, lines, onNearEnd, parentY, testPrefix, keyOf });
+  latest.current = { page, lineHeight, windowCenter, lines, onNearEnd, parentY, testPrefix, keyOf };
+  const startedAt = useRef(false);
   const focusLine = useCallback((index: number) => {
     const now = latest.current;
     // One key press moves one line. More means the focus search skipped lines (D-094): a TV log must show it.
     const before = last.current;
-    const first = now.lines[0]?.[0]?.id;
+    const first = now.lines[0] === undefined ? undefined : now.keyOf(now.lines[0]);
+    setEntered(true);
     if (before && before.first === first && Math.abs(index - before.index) > 1)
       appLog.warn('focus', `${now.testPrefix}: jumped from line ${before.index} to line ${index}`);
     last.current = { index, first };
@@ -318,7 +336,16 @@ export function TvLines({
       testID={`${testPrefix}-lines`}
       trapFocusUp={Platform.isTV && !onFirstLine}
       trapFocusDown={Platform.isTV && endedAt !== lines.length}
-      onLayout={(event) => (blockY.current = event.nativeEvent.layout.y)}
+      // Emptied once the focus has been in: the guide keeps its last destinations otherwise.
+      destinations={entry ? (entered ? [] : [entry]) : undefined}
+      onLayout={(event) => {
+        blockY.current = event.nativeEvent.layout.y;
+        // Starting away from the top: bring that line into view, once.
+        if (initialLine > 0 && !startedAt.current && page && lineHeight) {
+          startedAt.current = true;
+          page.centerAt((parentY?.current ?? 0) + blockY.current + initialLine * lineHeight, lineHeight);
+        }
+      }}
     >
       {/* Held ↑ / ↓ moves slowly enough to follow (D-267). Inside the guide, so the block's place in the page stays. */}
       <HeldKey>
@@ -326,16 +353,21 @@ export function TvLines({
         <CenterFocus.Provider value={null}>
           {lines.map((line, index) => (
             <TvLine
-              key={line[0]!.id}
+              key={keyOf(line)}
+              lineKey={keyOf(line)}
               line={line}
               index={index}
-              mounted={Math.abs(index - Math.min(windowCenter, lines.length - 1)) <= MOUNTED_AROUND || !lineHeight}
               focused={last}
               lineHeight={lineHeight}
               testPrefix={testPrefix}
-              renderLine={renderLine}
+              // A spacer gets none, so a new `renderLine` draws only the mounted lines again.
+              renderLine={
+                Math.abs(index - Math.min(windowCenter, lines.length - 1)) <= MOUNTED_AROUND || !lineHeight
+                  ? (renderLine as RenderLine<unknown>)
+                  : undefined
+              }
               onFocusLine={focusLine}
-              onFirstHeight={index === 0 ? measureFirst : undefined}
+              onFirstHeight={index === 0 && !fixedHeight ? measureFirst : undefined}
             />
           ))}
         </CenterFocus.Provider>
@@ -347,8 +379,8 @@ export function TvLines({
 /** One line of `TvLines`, or its spacer; re-renders only when its own props change. */
 const TvLine = memo(function TvLine({
   line,
+  lineKey,
   index,
-  mounted,
   lineHeight,
   testPrefix,
   renderLine,
@@ -356,18 +388,19 @@ const TvLine = memo(function TvLine({
   onFirstHeight,
   focused,
 }: {
-  line: MasterCard[];
+  line: unknown;
+  lineKey: string;
   index: number;
-  mounted: boolean;
   focused: RefObject<{ first?: string } | undefined>;
   lineHeight: number;
   testPrefix: string;
-  renderLine: RenderLine;
+  /** Missing: not mounted. */
+  renderLine: RenderLine<unknown> | undefined;
   onFocusLine(index: number): void;
   onFirstHeight?(height: number): void;
 }) {
   const focus = useCallback(() => onFocusLine(index), [onFocusLine, index]);
-  if (!mounted) return <View testID={`${testPrefix}-spacer-${index}`} style={{ height: lineHeight }} />;
+  if (!renderLine) return <View testID={`${testPrefix}-spacer-${index}`} style={{ height: lineHeight }} />;
   return (
     <View
       testID={`${testPrefix}-line-${index}`}
@@ -376,7 +409,7 @@ const TvLine = memo(function TvLine({
     >
       <RowFocus.Provider value={focus}>
         {/* The first line's first card asks for the focus only until the focus has been here. */}
-        {renderLine(line, index, index !== 0 || focused.current?.first !== line[0]!.id)}
+        {renderLine(line, index, index !== 0 || focused.current?.first !== lineKey)}
       </RowFocus.Provider>
     </View>
   );
