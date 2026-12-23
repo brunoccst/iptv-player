@@ -316,6 +316,7 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
               </Pressable>
               <Text style={styles.clock}>{formatGuideTime(now)}</Text>
             </View>
+            {Platform.isTV && <Text style={styles.favoriteHint}>{t('Hold OK: add to or remove from Favorites')}</Text>}
             {!channels ? (
               failed ? (
                 <Text style={styles.muted}>{t('The guide could not be loaded.')}</Text>
@@ -411,7 +412,7 @@ function ChannelRow({
   playing: boolean;
   open: boolean;
   favorite: boolean;
-  /** Adds it to the favorites or removes it: the ♥ button on phones and the desktop (TV: the Red key). */
+  /** Adds it to the favorites or removes it: the ♥ button on phones and the desktop (TV: hold OK, or the Red key). */
   onFavorite(): void;
   /** Has the focus when the list shows (the playing channel, or the one whose programme was open). */
   preferred: boolean;
@@ -451,6 +452,8 @@ function ChannelRow({
       onHoverIn={() => setFocused(true)}
       onHoverOut={() => setFocused(false)}
       onPress={() => onPress(onNow)}
+      // TV remotes without colour keys (Chromecast): OK held, DECISIONS.md#d-268. Phone and desktop have the ♥ button.
+      onLongPress={Platform.isTV ? onFavorite : undefined}
       style={[
         styles.row,
         Platform.OS === 'web' && webNoOutline,
@@ -870,6 +873,7 @@ const styles = StyleSheet.create({
   openButton: { width: 22, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
   openText: { color: colors.muted, fontSize: fonts.heading },
   openTextOn: { color: colors.accent },
+  favoriteHint: { color: colors.muted, fontSize: fonts.small, paddingHorizontal: spacing.sm, paddingBottom: 4 },
   favoriteButtonText: { color: colors.muted, fontSize: fonts.body },
   favoriteMark: { color: colors.gold, fontSize: fonts.body },
   programmePanel: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.12)', paddingBottom: spacing.sm },

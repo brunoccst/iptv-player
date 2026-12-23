@@ -173,6 +173,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-265](#d-265) | An update reads the last library’s hashes, not its items (TV, phone) |
 | [D-266](#d-266) | TV grid: a held Up or Down waits for lines instead of skipping them |
 | [D-267](#d-267) | TV grid: a held Up or Down moves about 7 rows a second |
+| [D-268](#d-268) | Hold OK makes a channel a favorite on TV |
 | [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
 
 ## Merged and retired IDs
@@ -1802,6 +1803,15 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - `HeldKeyView` (tv-media) drops a repeated ↑ or ↓ that comes less than 130 ms after the last step: no move, no sound. Single presses are untouched.
 - Only around `TvLines` (Movies, Series, search results). Other pages keep the remote's speed.
 - Native, because focus moves before JavaScript sees the key.
+
+## D-268
+
+**Hold OK makes a channel a favorite on TV** — 2026-12-23 (a Chromecast remote has no colour keys, so Red (D-154, D-257) could not be reached)
+
+- On the channel rows of the Live TV page and of the channel overlay. A normal OK keeps what it did; no new D-pad stop.
+- `Pressable`'s `onLongPress`: react-native-tvos drops the press on release after a hold, so it neither plays nor previews.
+- In Favorites on the Live TV page a removed channel leaves the list; the channel that takes its place gets the focus.
+- One hint line above each list says so.
 
 ## D-269
 

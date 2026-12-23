@@ -670,4 +670,33 @@ describe('LiveScreen (three-column guide)', () => {
     expect(categoryPage(60, 50)).toBe(1);
     expect(categoryPage(0, 50)).toBe(5);
   });
+
+  it('hold OK on a channel adds it to the favorites with a ♥; in Favorites, removing it moves the focus on (D-268)', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    const backend = setupApp();
+    navStore.getState().goSection('live');
+    backend.on('GET', '/api/catalog/live/categories', { body: [{ id: '1', name: 'News', kind: 'live' }] });
+    backend.on('GET', '/api/catalog/live/channels', { body: [channel('1', 'News HD'), channel('2', 'Sports HD')] });
+    backend.on('GET', '/api/epg', ({ url }) => ({
+      body: { status: 'ready', updatedAt: at(0), from: url.searchParams.get('from'), to: at(120), totalChannels: 0, channels: [] },
+    }));
+    navStore.getState().setCategory('1');
+
+    await render(<LiveScreen />);
+    await screen.findByTestId('live-channel-0');
+    expect(screen.getByText('Hold OK: add to or remove from Favorites')).toBeTruthy();
+
+    await fireEvent(screen.getByTestId('live-channel-1'), 'longPress');
+    await flush();
+    expect(screen.getByLabelText('Watch Sports HD, favorite')).toBeTruthy();
+    // A hold is not a press: no preview starts.
+    expect(screen.getByText('Press OK to load preview')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('live-category-0'));
+    await flush();
+    moveFocus.mockClear();
+    await fireEvent(screen.getByTestId('live-channel-0'), 'longPress');
+    await flush();
+    expect(screen.queryByTestId('live-channel-0')).toBeNull();
+  });
 });
