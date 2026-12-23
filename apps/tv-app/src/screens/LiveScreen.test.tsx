@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { navStore, stores } from '../appContext';
 import { setupApp } from '../../test/utils';
 import { pressRemote } from '../../test/remoteMock';
+import { playerState } from '../../test/tvMediaMock';
 import { LiveScreen, categoryPage } from './LiveScreen';
 
 // The test renderer has no native tags: a category's `nextFocusUp`/`nextFocusDown` becomes the testID it points to.
@@ -286,6 +287,50 @@ describe('LiveScreen (three-column guide)', () => {
 
     // Video preview updates to show selected channel
     expect(screen.getAllByText('Sports HD').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('TV off or the app left: the preview stops and asks for OK again (D-255)', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    const backend = setupApp();
+    navStore.getState().goSection('live');
+    backend.on('GET', '/api/catalog/live/categories', { body: [{ id: '1', name: 'News', kind: 'live' }] });
+    backend.on('GET', '/api/catalog/live/channels', ({ url }) => {
+      const catId = url.searchParams.get('categoryId');
+      if (!catId || catId === '1') {
+        return { body: [channel('1', 'News HD'), channel('2', 'Sports HD')] };
+      }
+      return { body: [] };
+    });
+    backend.on('GET', '/api/epg', ({ url }) => ({
+      body: {
+        status: 'ready',
+        updatedAt: at(0),
+        from: url.searchParams.get('from'),
+        to: at(120),
+        totalChannels: 2,
+        channels: [
+          {
+            channel: channel('1', 'News HD'),
+            programmes: [{ start: at(-30), end: at(30), title: 'Morning Briefing', description: 'Top stories.' }],
+          },
+          { channel: channel('2', 'Sports HD'), programmes: [{ start: at(0), end: at(60), title: 'Match', description: null }] },
+        ],
+      },
+    }));
+    backend.on('GET', '/api/playback/live/1', { body: { url: 'http://stream/1.m3u8', deliveryMode: 'hls' } });
+    backend.on('GET', '/api/live/1/auto', { body: { url: 'http://stream/1', deliveryMode: 'hls' } });
+    backend.on('GET', '/api/live/2/auto', { body: { url: 'http://stream/2', deliveryMode: 'hls' } });
+
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    await render(<LiveScreen />);
+    await screen.findByText('Press OK to load preview');
+    await fireEvent.press(screen.getByTestId('live-channel-0'));
+    await flush();
+    expect(screen.getByTestId('tv-player-view')).toBeTruthy();
+
+    await act(async () => playerState.props?.onStandby?.({ nativeEvent: {} } as never));
+    expect(screen.queryByTestId('tv-player-view')).toBeNull();
+    expect(screen.getByText('Press OK to load preview')).toBeTruthy();
   });
 
   it('EPG schedule shows programmes for selected channel', async () => {

@@ -792,6 +792,11 @@ export function PlayerScreen({ target }: { target: PlayTarget }) {
           setDuration(durationRef.current);
         }}
         onTracks={(e) => onTracks(e.nativeEvent.tracks)}
+        // TV off or the app left (D-255): the player already stopped; shown paused, so Play reconnects.
+        onStandby={() => {
+          setPaused(true);
+          if (!isLive) saveProgress();
+        }}
         onEnd={() => {
           saveProgress();
           if (next && !nextDismissed) playNext();
