@@ -1,6 +1,7 @@
 package expo.modules.tvmedia
 
 import android.content.Context
+import android.os.Process
 import expo.modules.kotlin.Promise
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
@@ -18,8 +19,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * stays at a few MB whatever the list's size.
  *
  * A movie or series list can instead be saved here (D-135): each batch is read by [ListItems] and written straight into
- * a library items table on this thread, while the next part downloads, and only the counts go to JavaScript. Each list
- * has its own thread, so the lists (and the cores) work side by side.
+ * a library items table, and only the counts go to JavaScript. Each list has two threads of its own, one that downloads
+ * and one that saves (D-264), so the lists (and the cores) work side by side.
  */
 internal object ListReader {
   private val lists = ConcurrentHashMap<Int, Reading>()
@@ -50,7 +51,7 @@ internal object ListReader {
   private const val GONE_BATCH = 5000
 
   /**
-   * The last library's items by a hash of their saved fields; each is paired with at most one new entry, so repeated
+   * The last library's items by a hash of their saved fields (kept in its `_sum2` table, D-265); each is paired with at most one new entry, so repeated
    * entries count (D-262).
    */
   private class OldItems {
@@ -75,6 +76,130 @@ internal object ListReader {
     /** The rows no entry took. */
     fun left(): List<Long> = first.values + more.values.flatten()
   }
+
+  /** A batch that is not JSON. */
+  private class NotJson(val preview: String) : RuntimeException("not JSON")
+
+  /**
+   * What the second thread does with a list's batches (D-135, D-262); the first one reads [result] and calls [saveGone]
+   * only after that thread has ended.
+   */
+  private class Saving(private val save: Save) {
+    private var saved = 0
+    private var tmdb = 0
+    private var kept = 0
+    private var old: OldItems? = null
+    private val prefix = save.table.removeSuffix("_r")
+    private val list = MessageDigest.getInstance("SHA-1")
+    private val one = MessageDigest.getInstance("SHA-1")
+    // Where the time goes, summed per batch, for the Log (DECISIONS.md#d-259).
+    private var oldNanos = 0L
+    private var parseNanos = 0L
+    private var hashNanos = 0L
+    private var writeNanos = 0L
+
+    /** The last library's items, which the entries are compared with as they arrive (D-262), by their hashes (D-265). */
+    fun readOld() {
+      val base = save.base ?: return
+      val started = System.nanoTime()
+      val items = OldItems()
+      LibraryDb.readKeys(save.context, base, { keyOf(hash(it)) }) { rowId, key -> items.add(key, rowId) }
+      old = items
+      oldNanos = System.nanoTime() - started
+    }
+
+    fun batch(text: String) {
+      val parsing = System.nanoTime()
+      val entries = ArrayList<SavedEntry>()
+      try {
+        ListItems.read(text, save.kind) { entries.add(it) }
+      } catch (error: IllegalArgumentException) {
+        throw NotJson(text.take(PREVIEW_CHARS))
+      }
+      val hashing = System.nanoTime()
+      parseNanos += hashing - parsing
+      // Each entry is hashed once, for comparing it and for the list's fingerprint (D-264).
+      val hashes = entries.map(::hash)
+      hashes.forEach { list.update(it) }
+      val writing = System.nanoTime()
+      hashNanos += writing - hashing
+      val old = old
+      if (old == null) {
+        LibraryDb.saveItems(save.context, save.table, entries)
+      } else {
+        val fresh = ArrayList<SavedEntry>()
+        val places = ArrayList<Long>()
+        val pairs = ArrayList<Pair<Long, Long>>()
+        entries.forEachIndexed { index, entry ->
+          // The entry's place in the list, the row id it would have if everything were saved.
+          val place = (saved + index + 1).toLong()
+          val same = old.take(keyOf(hashes[index]))
+          if (same != null) {
+            pairs.add(place to same)
+          } else {
+            fresh.add(entry)
+            places.add(place)
+          }
+        }
+        LibraryDb.saveItems(save.context, save.table, fresh, places)
+        LibraryDb.savePairs(save.context, "${prefix}_x", pairs)
+        kept += pairs.size
+      }
+      writeNanos += System.nanoTime() - writing
+      saved += entries.size
+      tmdb += entries.count { it.tmdbId != null }
+    }
+
+    /** The last library's items no entry matched are gone: only for a list that ended properly (D-262). */
+    fun saveGone() {
+      val writing = System.nanoTime()
+      old?.left()?.chunked(GONE_BATCH)?.forEach { LibraryDb.saveGone(save.context, "${prefix}_n", it) }
+      writeNanos += System.nanoTime() - writing
+    }
+
+    /** The counts, timings and fingerprint of the list's "end". */
+    fun result(): Map<String, Any> =
+      mapOf(
+        "saved" to saved.toDouble(),
+        "tmdb" to tmdb.toDouble(),
+        "oldMs" to millis(oldNanos),
+        "parseMs" to millis(parseNanos),
+        "hashMs" to millis(hashNanos),
+        "writeMs" to millis(writeNanos),
+        // "n2": made from the entries' hashes (D-264), so one made the old way never matches.
+        "fingerprint" to "n2:" + list.digest().joinToString("") { "%02x".format(it) },
+      ) + (if (old == null) emptyMap() else mapOf("kept" to kept.toDouble()))
+
+    private fun keyOf(hash: ByteArray): Long = ByteBuffer.wrap(hash).long
+
+    /** A SHA-1 of an entry's saved fields; a field ends with 1, a missing one is 2 (D-135). */
+    private fun hash(entry: SavedEntry): ByteArray {
+      val fields = listOf(
+        entry.streamId,
+        entry.name,
+        entry.categoryId,
+        entry.posterUrl,
+        entry.rating?.toString(),
+        entry.addedAt?.toString(),
+        entry.released?.toString(),
+        entry.containerExtension,
+        entry.tmdbId,
+        entry.releaseYear?.toString(),
+      )
+      for (field in fields) {
+        if (field == null) {
+          one.update(MISSING)
+        } else {
+          one.update(field.toByteArray(Charsets.UTF_8))
+          one.update(FIELD_END)
+        }
+      }
+      // `digest` also resets, for the next entry.
+      return one.digest()
+    }
+  }
+
+  private fun millis(nanos: Long): Double = (nanos / 1_000_000).toDouble()
 
   /**
    * Resolves with `{ id, status }` once the reply's status is known; rejects when the provider cannot be reached.
@@ -186,141 +311,78 @@ internal object ListReader {
 
     /**
      * A movie or series list saved batch by batch into [Save.table], then `{ kind: "end", chars, saved, tmdb,
-     * fingerprint }`; a reply that is not an array ends as when it is read in JavaScript. The fingerprint is a SHA-1 of
-     * every saved field in the list's order: the same list as last time needs no comparing (D-135).
+     * fingerprint }`; a reply that is not an array ends as when it is read in JavaScript. This thread downloads and cuts
+     * the list into batches; a second one parses, compares and saves them in the same order (DECISIONS.md#d-264). An
+     * error on either side fails the list, and only a list that ended properly and was saved whole gets its "end".
      */
     private fun saveList(response: HttpURLConnection, save: Save) {
-      var saved = 0
-      var tmdb = 0
-      val digest = MessageDigest.getInstance("SHA-1")
-      // Where the time goes, summed per batch, for the Log (DECISIONS.md#d-259).
+      lowPriority()
+      val saving = Saving(save)
+      val saver = SecondThread<String>("list-saver-$id", READY, { closed }, {
+        lowPriority()
+        saving.readOld()
+      }, saving::batch)
+      // Where this thread's time goes, for the Log.
       var readNanos = 0L
-      var parseNanos = 0L
-      var writeNanos = 0L
-      var broken: String? = null
-      // Read before the list: its entries are compared with these as they arrive (D-262).
-      val old = save.base?.let { oldItems(save.context, it) }
-      val prefix = save.table.removeSuffix("_r")
-      var kept = 0
-      val entries = ArrayList<SavedEntry>()
-      val fresh = ArrayList<SavedEntry>()
-      val places = ArrayList<Long>()
-      val pairs = ArrayList<Pair<Long, Long>>()
+      var splitNanos = 0L
+      var handNanos = 0L
+      var refused = false
       val splitter = JsonArraySplitter(batchChars) { batch ->
-        if (broken != null || closed) return@JsonArraySplitter
-        entries.clear()
-        val parsing = System.nanoTime()
-        try {
-          ListItems.read(batch, save.kind) { entries.add(it) }
-        } catch (error: IllegalArgumentException) {
-          broken = batch.take(PREVIEW_CHARS)
-          return@JsonArraySplitter
+        if (!refused) {
+          val handing = System.nanoTime()
+          refused = !saver.put(batch)
+          handNanos += System.nanoTime() - handing
         }
-        val writing = System.nanoTime()
-        parseNanos += writing - parsing
-        if (old == null) {
-          LibraryDb.saveItems(save.context, save.table, entries)
-        } else {
-          fresh.clear()
-          places.clear()
-          pairs.clear()
-          entries.forEachIndexed { index, entry ->
-            // The entry's place in the list, the row id it would have if everything were saved.
-            val place = (saved + index + 1).toLong()
-            val same = old.take(keyOf(entry))
-            if (same != null) {
-              pairs.add(place to same)
-            } else {
-              fresh.add(entry)
-              places.add(place)
-            }
+      }
+      val saved: Boolean
+      try {
+        InputStreamReader(response.inputStream, Charsets.UTF_8).use { reader ->
+          val buffer = CharArray(64 * 1024)
+          while (!closed && !refused) {
+            val waiting = System.nanoTime()
+            val count = reader.read(buffer)
+            val splitting = System.nanoTime()
+            readNanos += splitting - waiting
+            if (count < 0) break
+            val handed = handNanos
+            val more = splitter.feed(buffer, count)
+            splitNanos += System.nanoTime() - splitting - (handNanos - handed)
+            if (!more) break
           }
-          LibraryDb.saveItems(save.context, save.table, fresh, places)
-          LibraryDb.savePairs(save.context, "${prefix}_x", pairs)
-          kept += pairs.size
         }
-        writeNanos += System.nanoTime() - writing
-        for (entry in entries) fingerprint(digest, entry)
-        saved += entries.size
-        tmdb += entries.count { it.tmdbId != null }
-      }
-      InputStreamReader(response.inputStream, Charsets.UTF_8).use { reader ->
-        val buffer = CharArray(64 * 1024)
-        while (!closed && broken == null) {
-          val waiting = System.nanoTime()
-          val count = reader.read(buffer)
-          readNanos += System.nanoTime() - waiting
-          if (count < 0 || !splitter.feed(buffer, count)) break
-        }
-      }
-      val chars = splitter.chars.toDouble()
-      val text = broken
-      if (text != null) {
-        deliver(mapOf("kind" to "incomplete", "text" to text, "chars" to chars))
+        saved = saver.finish()
+      } catch (error: NotJson) {
+        deliver(mapOf("kind" to "incomplete", "text" to error.preview, "chars" to splitter.chars.toDouble()))
         return
+      } finally {
+        // A download that failed: nothing more is saved once this returns.
+        saver.cancel()
       }
+      // Closed: nobody waits for the rest.
+      if (closed) return
+      check(saved) { "the list was not saved whole" }
+      val chars = splitter.chars.toDouble()
       val end = splitter.finish()
       // Only a list that ended properly says which items are gone: a cut-off one must not remove titles (D-262).
-      if (old != null && end is JsonArraySplitter.End.Complete) {
-        old.left().chunked(GONE_BATCH).forEach { LibraryDb.saveGone(save.context, "${prefix}_n", it) }
-      }
+      if (end is JsonArraySplitter.End.Complete) saving.saveGone()
       deliver(
         when (end) {
           is JsonArraySplitter.End.Complete ->
             mapOf(
               "kind" to "end",
               "chars" to chars,
-              "saved" to saved.toDouble(),
-              "tmdb" to tmdb.toDouble(),
-              "readMs" to (readNanos / 1_000_000).toDouble(),
-              "parseMs" to (parseNanos / 1_000_000).toDouble(),
-              "writeMs" to (writeNanos / 1_000_000).toDouble(),
-              "fingerprint" to "n1:" + digest.digest().joinToString("") { "%02x".format(it) },
-            ) + (if (old == null) emptyMap() else mapOf("kept" to kept.toDouble()))
+              "readMs" to millis(readNanos),
+              "splitMs" to millis(splitNanos),
+              "handMs" to millis(handNanos),
+            ) + saving.result()
           is JsonArraySplitter.End.Whole -> mapOf("kind" to "whole", "text" to end.text, "chars" to chars)
           is JsonArraySplitter.End.Incomplete -> mapOf("kind" to "incomplete", "text" to end.preview, "chars" to chars)
         },
       )
     }
 
-    private val keys = MessageDigest.getInstance("SHA-1")
-
-    /** 64 bits of an entry's saved fields: equal for equal entries. */
-    private fun keyOf(entry: SavedEntry): Long {
-      fingerprint(keys, entry)
-      // `digest` also resets, for the next entry.
-      return ByteBuffer.wrap(keys.digest()).long
-    }
-
-    private fun oldItems(context: Context, base: String): OldItems {
-      val old = OldItems()
-      LibraryDb.readItems(context, "${base}_i") { rowId, entry -> old.add(keyOf(entry), rowId) }
-      return old
-    }
-
-    /** Adds an entry's saved fields to [digest]; a field ends with 1, a missing one is 2 (D-135). */
-    private fun fingerprint(digest: MessageDigest, entry: SavedEntry) {
-      val fields = listOf(
-        entry.streamId,
-        entry.name,
-        entry.categoryId,
-        entry.posterUrl,
-        entry.rating?.toString(),
-        entry.addedAt?.toString(),
-        entry.released?.toString(),
-        entry.containerExtension,
-        entry.tmdbId,
-        entry.releaseYear?.toString(),
-      )
-      for (field in fields) {
-        if (field == null) {
-          digest.update(MISSING)
-        } else {
-          digest.update(field.toByteArray(Charsets.UTF_8))
-          digest.update(FIELD_END)
-        }
-      }
-    }
+    /** So the remote stays smooth while a list is saved. */
+    private fun lowPriority() = Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
 
     /** XMLTV: whole programmes in the window, in batches, then `{ kind: "end", chars }`. */
     private fun readGuide(response: HttpURLConnection) {

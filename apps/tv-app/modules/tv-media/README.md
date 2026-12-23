@@ -32,7 +32,7 @@ Tests replace this module with `test/tvMediaMock.tsx` (Jest `moduleNameMapper`).
 
 `ListReader.kt`, `JsonArraySplitter.kt` (D-115): provider lists downloaded on a background thread and cut into batches of whole entries (`openList`, `readList`, `closeList`); JavaScript parses each batch with `JSON.parse`.
 
-`ListItems.kt` (D-135): with `openList`'s `save` ("movie:lib1_r"), a movie or series list is not handed to JavaScript: each batch is read here, with the same fields as the JavaScript reader (`looseJson.ts`, `xtream.ts`, `pipeline.ts`; change them together), and saved by `LibraryDb.saveItems` into that library items table on the list's own thread. With the last library named too ("movie:lib2_r:lib1"), only new and changed entries are saved (D-262). `readList` then gives only the end with the counts.
+`ListItems.kt` (D-135): with `openList`'s `save` ("movie:lib1_r"), a movie or series list is not handed to JavaScript: each batch is read here, with the same fields as the JavaScript reader (`looseJson.ts`, `xtream.ts`, `pipeline.ts`; change them together), and saved by `LibraryDb.saveItems` into that library items table on a second thread per list (`SecondThread.kt`, D-264), while the first one downloads; an error on either fails the list. The last library’s items are compared by the hashes in its `_sum2` table (`LibraryDb.readKeys`, D-265). With the last library named too ("movie:lib2_r:lib1"), only new and changed entries are saved (D-262). `readList` then gives only the end with the counts.
 
 `Sha1Batch.kt` (D-093): `sha1Batch` hashes many title ids at once with `MessageDigest`, a large batch over every core (D-135).
 

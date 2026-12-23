@@ -644,6 +644,14 @@ describe('library in SQLite (D-121)', () => {
      * What `ListReader.kt` does with a `base` (D-262): each entry the last library holds unchanged is only paired with its
      * row; the others are saved at their place in the list; at the end of a whole list, the rows nothing took are noted.
      */
+    /** No item of a library keeps the hash of another one (D-265). */
+    async function expectTrueHashes(db: ReturnType<typeof createNodeSqlDatabase>, table: string) {
+      const columns = 'i.sid, i.name, i.cat, i.poster, i.rating, i.added, i.released, i.ext, i.tmdb, i.ryear';
+      const rows = await db.query(`SELECT h.k, ${columns} FROM ${table}_sum2 h LEFT JOIN ${table}_i i ON i.rowid = h.rid`);
+      for (const [key, ...fields] of rows) expect(JSON.stringify(fields)).toBe(key);
+      return rows.length;
+    }
+
     async function saveChanged(
       db: ReturnType<typeof createNodeSqlDatabase>,
       library: ReturnType<typeof createSqlLibrary>,
@@ -653,11 +661,14 @@ describe('library in SQLite (D-121)', () => {
       const table = await library.createItems();
       const base = (await library.prepareDelta(table, 'acc', 'movie'))!;
       const columns = 'sid, name, cat, poster, rating, added, released, ext, tmdb, ryear';
+      // As `ListReader.kt`: hashes the items that have no hash yet, then compares with the hashes alone (D-265).
+      for (const [rowid, ...fields] of await db.query(
+        `SELECT rowid, ${columns} FROM ${base.table}_i WHERE rowid NOT IN (SELECT rid FROM ${base.table}_sum2)`,
+      ))
+        await db.run([{ sql: `INSERT INTO ${base.table}_sum2 (rid, k) VALUES (?, ?)`, rows: [[rowid!, JSON.stringify(fields)]] }]);
       const old = new Map<string, number[]>();
-      for (const [rowid, ...fields] of await db.query(`SELECT rowid, ${columns} FROM ${base.table}_i`)) {
-        const key = JSON.stringify(fields);
-        old.set(key, [...(old.get(key) ?? []), Number(rowid)]);
-      }
+      for (const [rowid, key] of await db.query(`SELECT rid, k FROM ${base.table}_sum2`))
+        old.set(String(key), [...(old.get(String(key)) ?? []), Number(rowid)]);
       const saved = list.map((item) => savedItem(item)!);
       for (const [index, item] of saved.slice(0, cut).entries()) {
         const fields = [
@@ -706,6 +717,7 @@ describe('library in SQLite (D-121)', () => {
         await library.build('acc', 'movie', '2026-01-01T00:00:00Z', before);
         const source = await saveChanged(db, library, after);
         const built = await library.build('acc', 'movie', '2026-01-02T00:00:00Z', source);
+        if (built.saved.table === source.delta.table) await expectTrueHashes(db, built.saved.table);
         // The same as the update that saves everything (which the tests above compare with a whole build).
         const other = createNodeSqlDatabase();
         const usual = createSqlLibrary(other, async () => undefined);
@@ -724,6 +736,27 @@ describe('library in SQLite (D-121)', () => {
       },
       60_000,
     );
+
+    it('removed and changed items lose their hashes, so a reused row id never keeps an old one (D-265)', async () => {
+      const before = items(600);
+      const db = createNodeSqlDatabase();
+      const library = createSqlLibrary(db, async () => undefined);
+      const first = await library.build('acc', 'movie', '2026-01-01T00:00:00Z', before);
+      // The last items change, so their rows are the highest ones: removed and given out again in place.
+      const after = before.map((item, index) => (index >= 590 ? { ...item, rating: 9.1 } : item));
+      const built = await library.build('acc', 'movie', '2026-01-02T00:00:00Z', await saveChanged(db, library, after));
+      const table = built.saved.table;
+      expect(table).toBe(first.saved.table);
+      // The rows that were removed or put back have no hash until the next update reads them.
+      const hashed = await expectTrueHashes(db, table);
+      expect(hashed).toBeLessThan(600);
+      expect(hashed).toBeGreaterThan(500);
+      // An update then hashes only those.
+      await saveChanged(db, library, after);
+      expect(await expectTrueHashes(db, table)).toBe(600);
+      await db.run([{ sql: `UPDATE ${table}_i SET name = 'Other' WHERE rowid = 1` }]);
+      expect(await expectTrueHashes(db, table)).toBe(599);
+    });
 
     it('a cut-off list removes nothing, and pairs made against a changed library are refused (D-262)', async () => {
       const before = items(200);

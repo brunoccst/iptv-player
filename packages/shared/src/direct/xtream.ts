@@ -105,6 +105,12 @@ export type ListPiece =
       readMs?: number;
       parseMs?: number;
       writeMs?: number;
+      /** Cutting the text into batches, and waiting for the saving thread to take them (D-264). */
+      splitMs?: number;
+      handMs?: number;
+      /** Reading the last library's items, and hashing each entry (D-264). */
+      oldMs?: number;
+      hashMs?: number;
     }
   | { kind: 'whole'; text: string; chars: number }
   | { kind: 'incomplete'; text: string; chars: number }
@@ -420,11 +426,23 @@ export function createXtreamClient(credentials: XtreamCredentials, options: Xtre
         tmdb = piece.tmdb ?? 0;
         fingerprint = piece.fingerprint ?? null;
         kept = piece.kept;
-        if (piece.readMs !== undefined)
+        if (piece.readMs !== undefined) {
+          // Two threads (D-264): each one's times add up on their own, and they overlap.
+          const spent = (parts: [string, number | undefined][]) =>
+            parts.flatMap(([label, ms]) => (ms === undefined ? [] : [`${label} ${ms} ms`])).join(', ');
           appLog.info(
             'provider',
-            `${operation}: waiting for the provider ${piece.readMs} ms, parsing ${piece.parseMs} ms, writing ${piece.writeMs} ms`,
+            `${operation}: ${spent([
+              ['waiting for the provider', piece.readMs],
+              ['splitting', piece.splitMs],
+              ['waiting for the saver', piece.handMs],
+              ['reading the saved list', piece.oldMs],
+              ['parsing', piece.parseMs],
+              ['hashing', piece.hashMs],
+              ['writing', piece.writeMs],
+            ])}`,
           );
+        }
       }
       appLog.info(
         'provider',

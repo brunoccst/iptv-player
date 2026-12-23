@@ -20,7 +20,7 @@ import java.util.concurrent.Executors
  * - Settings for big updates (D-135): `synchronous = NORMAL` (safe with write-ahead logging: a power cut can lose the
  *   last commit, never the database), a larger page cache, and helper threads for SQLite's sorts (indexes, ORDER BY,
  *   GROUP BY), one per core, where the device's SQLite has them.
- * - A movie or series list is saved by its reader's thread ([saveItems], D-135), never through JavaScript.
+ * - A movie or series list is saved by a thread of its own ([saveItems], D-135, D-264), never through JavaScript.
  * - Characters outside the BMP (emoji) are written as JSON escapes both ways: Expo hands text across as modified
  *   UTF-8, which would garble them (see [JsonArraySplitter]).
  */
@@ -30,6 +30,8 @@ internal object LibraryDb {
   private const val CACHE_KB = 16 * 1024
   private const val READERS = 2
   private const val READ_ROWS = 2000
+  /** Rows of one INSERT (SQLite before 3.8.8 takes no more than 500). */
+  private const val VALUES_ROWS = 500
   private val writer = Executors.newSingleThreadExecutor { Thread(it, "library-db-write") }
   /** Two readers: Android's pool gives each thread its own connection with write-ahead logging (D-242). */
   private val reader = Executors.newFixedThreadPool(READERS) { Thread(it, "library-db-read") }
@@ -96,7 +98,7 @@ internal object LibraryDb {
 
   /**
    * Saves movie or series entries into a library items table (`sqlLibrary.ts`, `_r`) in one transaction, on the
-   * calling thread: the list's reader (D-135). Throws when the database fails; the list then ends with an error.
+   * calling thread: the list's saver (D-264). Throws when the database fails; the list then ends with an error.
    */
   fun saveItems(context: Context, table: String, entries: List<SavedEntry>, rowIds: List<Long>? = null) {
     if (entries.isEmpty()) return
@@ -132,11 +134,21 @@ internal object LibraryDb {
     }
   }
 
-  /** Which row of the last library (second) each unchanged entry, by its place in the new list, is (D-262). */
+  /**
+   * Which row of the last library (second) each unchanged entry, by its place in the new list, is (D-262). Many rows
+   * per statement: nearly every entry of a list is one, and a call into SQLite for each took seconds (D-264).
+   */
   fun savePairs(context: Context, table: String, pairs: List<Pair<Long, Long>>) {
-    insertLongs(context, "INSERT INTO $table (rid, oid) VALUES (?, ?)", pairs.size) { insert, index ->
-      insert.bindLong(1, pairs[index].first)
-      insert.bindLong(2, pairs[index].second)
+    if (pairs.isEmpty()) return
+    val database = open(context)
+    database.beginTransactionNonExclusive()
+    try {
+      for (rows in pairs.chunked(VALUES_ROWS)) {
+        database.execSQL("INSERT INTO $table (rid, oid) VALUES " + rows.joinToString(",") { "(${it.first},${it.second})" })
+      }
+      database.setTransactionSuccessful()
+    } finally {
+      database.endTransaction()
     }
   }
 
@@ -163,40 +175,71 @@ internal object LibraryDb {
     }
   }
 
-  /** Every row of a library's items table as it was saved, a part at a time so no cursor holds them all (D-262). */
-  fun readItems(context: Context, table: String, out: (Long, SavedEntry) -> Unit) {
+  /**
+   * Gives `out` every item of a library as (row id, key of its saved fields), from the library's table of hashes
+   * (D-265, `sqlLibrary.ts` makes it with its triggers). Items without a hash yet are read, hashed with `keyOf` and
+   * noted first: each part is read and written in one transaction, so no other writer can change an item in between.
+   */
+  fun readKeys(context: Context, library: String, keyOf: (SavedEntry) -> Long, out: (Long, Long) -> Unit) {
+    val items = "${library}_i"
+    val hashes = "${library}_sum2"
     val database = open(context)
+    val missing = ArrayList<Long>()
+    database.rawQuery("SELECT rowid FROM $items WHERE rowid NOT IN (SELECT rid FROM $hashes)", null).use { cursor ->
+      while (cursor.moveToNext()) missing.add(cursor.getLong(0))
+    }
+    for (part in missing.chunked(VALUES_ROWS)) hashItems(database, items, hashes, part, keyOf)
     var after = 0L
     do {
       var rows = 0
+      database.rawQuery("SELECT rid, k FROM $hashes WHERE rid > $after ORDER BY rid LIMIT $READ_ROWS", null).use { cursor ->
+        while (cursor.moveToNext()) {
+          after = cursor.getLong(0)
+          rows++
+          out(after, cursor.getLong(1))
+        }
+      }
+    } while (rows == READ_ROWS)
+  }
+
+  private fun hashItems(
+    database: SQLiteDatabase,
+    items: String,
+    hashes: String,
+    rowIds: List<Long>,
+    keyOf: (SavedEntry) -> Long,
+  ) {
+    database.beginTransactionNonExclusive()
+    try {
+      val values = ArrayList<String>(rowIds.size)
       database.rawQuery(
-        "SELECT rowid, sid, name, cat, poster, rating, added, released, ext, tmdb, ryear FROM $table " +
-          "WHERE rowid > $after ORDER BY rowid LIMIT $READ_ROWS",
+        "SELECT rowid, sid, name, cat, poster, rating, added, released, ext, tmdb, ryear FROM $items x " +
+          "WHERE rowid IN (${rowIds.joinToString(",")}) AND NOT EXISTS (SELECT 1 FROM $hashes h WHERE h.rid = x.rowid)",
         null,
       ).use { cursor ->
         fun text(column: Int): String? = if (cursor.isNull(column)) null else cursor.getString(column)
         fun long(column: Int): Long? = if (cursor.isNull(column)) null else cursor.getLong(column)
         while (cursor.moveToNext()) {
-          after = cursor.getLong(0)
-          rows++
-          out(
-            after,
-            SavedEntry(
-              streamId = cursor.getString(1),
-              name = cursor.getString(2),
-              categoryId = text(3),
-              posterUrl = text(4),
-              rating = if (cursor.isNull(5)) null else cursor.getDouble(5),
-              addedAt = long(6),
-              released = long(7),
-              containerExtension = text(8),
-              tmdbId = text(9),
-              releaseYear = long(10),
-            ),
+          val entry = SavedEntry(
+            streamId = cursor.getString(1),
+            name = cursor.getString(2),
+            categoryId = text(3),
+            posterUrl = text(4),
+            rating = if (cursor.isNull(5)) null else cursor.getDouble(5),
+            addedAt = long(6),
+            released = long(7),
+            containerExtension = text(8),
+            tmdbId = text(9),
+            releaseYear = long(10),
           )
+          values.add("(${cursor.getLong(0)},${keyOf(entry)})")
         }
       }
-    } while (rows == READ_ROWS)
+      if (values.isNotEmpty()) database.execSQL("INSERT INTO $hashes (rid, k) VALUES " + values.joinToString(","))
+      database.setTransactionSuccessful()
+    } finally {
+      database.endTransaction()
+    }
   }
 
   private fun bindText(program: SQLiteProgram, index: Int, value: String?) {
