@@ -179,6 +179,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-271](#d-271) | A page picked in the top nav leaves the focus there (TV) |
 | [D-272](#d-272) | A series opens one version and one season |
 | [D-273](#d-273) | A long season is drawn in parts |
+| [D-274](#d-274) | A dialog's button column counts in the dialog's height |
 
 ## Merged and retired IDs
 
@@ -1863,3 +1864,10 @@ Limits: an episode only another version has is not listed until that version is 
 - Phones and desktop draw 50, then 50 more near the end of the scroll (desktop: the host's `EndSensor`).
 - The player's drawer does the same and starts at the episode playing; phones and desktop get an "Earlier episodes" button above it.
 - The Log has one `series` line per opened version: seasons, episodes, reading and drawing time.
+
+## D-274
+
+**A dialog's button column counts in the dialog's height** — 2026-12-23 (Chromecast photo: Cancel below the Back up data box, "Sync with another d…")
+
+- The column beside the content (D-233) had `flex: 1`. Yoga then counts it as no height, so the box was only as tall as its text and the buttons hung out. `flexGrow: 1` keeps the column filling the box and counts the buttons.
+- Its Save button's label may take two lines.

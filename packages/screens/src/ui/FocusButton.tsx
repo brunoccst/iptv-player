@@ -29,6 +29,8 @@ interface FocusButtonProps {
   nextFocusUp?: FocusDestination;
   /** For a button that opens options: whether they are open (`aria-expanded`). */
   expanded?: boolean;
+  /** A label too long for one line takes a second one instead of being cut. */
+  wrap?: boolean;
 }
 
 const TEXT: Record<Variant, string> = { primary: '#000', secondary: colors.strong, accent: colors.strong, ghost: colors.text };
@@ -48,6 +50,7 @@ export function FocusButton({
   onFocus,
   nextFocusUp,
   expanded,
+  wrap,
   focusRef,
 }: FocusButtonProps) {
   // Phones show no focus look: Android still hands focus to the first button when the focused view goes (the player's
@@ -85,7 +88,7 @@ export function FocusButton({
       style={[styles.base, styles[variant], lit && styles.focused, disabled && styles.disabled, { transform: [{ scale }] }, style]}
     >
       {iconAfter ? null : iconNode}
-      <Text style={[styles.label, { color: textColor }]} numberOfLines={1}>
+      <Text style={[styles.label, wrap && styles.wrapped, { color: textColor }]} numberOfLines={wrap ? 2 : 1}>
         {label}
       </Text>
       {iconAfter ? iconNode : null}
@@ -111,4 +114,5 @@ const styles = StyleSheet.create({
   focused: { backgroundColor: focus.solid, borderColor: focus.solid, ...focus.glow },
   disabled: { opacity: 0.5 },
   label: { fontSize: fonts.body, fontWeight: '700' },
+  wrapped: { flexShrink: 1, textAlign: 'center' },
 });
