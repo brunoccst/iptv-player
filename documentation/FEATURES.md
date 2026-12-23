@@ -122,7 +122,7 @@ Above the grid, the categories sit on one line with "Show all" / "Show less"; ex
 
 ### Focus in the middle (TV)
 
-On TV the focused title is kept in the middle of the screen on every page, so you always see where you are (D-094). Holding ↑ or ↓ on Movies, Series and the search results moves row by row; when the key is faster than the covers, the focus waits for them instead of skipping (D-266). Phones and computers scroll by touch, wheel or keyboard instead.
+On TV the focused title is kept in the middle of the screen on every page, so you always see where you are (D-094). Holding ↑ or ↓ on Movies, Series and the search results moves row by row, at most about 7 rows a second (D-267); when the key is faster than the covers, the focus waits for them instead of skipping (D-266). Phones and computers scroll by touch, wheel or keyboard instead.
 
 In a row of covers, the focused cover always stays a little away from the screen sides, the first and last ones included, so it and its glow are never cut (D-181).
 

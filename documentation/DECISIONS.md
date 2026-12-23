@@ -172,6 +172,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-264](#d-264) | Each list is downloaded and saved on two threads on TV and phone |
 | [D-265](#d-265) | An update reads the last library’s hashes, not its items (TV, phone) |
 | [D-266](#d-266) | TV grid: a held Up or Down waits for lines instead of skipping them |
+| [D-267](#d-267) | TV grid: a held Up or Down moves about 7 rows a second |
 
 ## Merged and retired IDs
 
@@ -1791,3 +1792,12 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - `trapFocusDown` while there are lines below, like `trapFocusUp` above.
 - A move of more than one line is a warning in the Log (`focus`), so a TV log shows whether it still happens.
 - Live TV's channel list keeps its first line the same way and is not changed here; holding Down can leave it (issue #386).
+
+## D-267
+
+**TV grid: a held key moves about 7 rows a second** — 2026-12-23 (Bruno, 3.1.46: it moved row by row, but so fast it looked like several rows at once)
+
+- The remote repeats a held key about every 50 ms, and each row restarts the scroll, so it read as one long glide.
+- `HeldKeyView` (tv-media) drops a repeated ↑ or ↓ that comes less than 130 ms after the last step: no move, no sound. Single presses are untouched.
+- Only around `TvLines` (Movies, Series, search results). Other pages keep the remote's speed.
+- Native, because focus moves before JavaScript sees the key.

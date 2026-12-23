@@ -1,4 +1,15 @@
-import { memo, startTransition, useCallback, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import {
+  Fragment,
+  memo,
+  startTransition,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 // Read through the namespace: React Native Web (desktop) has no TVFocusGuideView, and a named import of it fails there.
 import * as ReactNative from 'react-native';
 import {
@@ -21,7 +32,7 @@ import {
   type MasterCard,
   t,
 } from '@iptv/shared';
-import { useScreenHost } from './host';
+import { useHeldKeyView, useScreenHost } from './host';
 import { GRID_GAP, useGridColumns } from './MyListScreen';
 import { TitleCard } from './TitleCard';
 import { ErrorText, errorText } from './ui/Feedback';
@@ -272,6 +283,7 @@ export function TvLines({
   parentY?: RefObject<number>;
 }) {
   const { TVFocusGuideView } = ReactNative;
+  const HeldKey = useHeldKeyView() ?? Fragment;
   const [windowCenter, setWindowCenter] = useState(0);
   const [lineHeight, setLineHeight] = useState(0);
   const [onFirstLine, setOnFirstLine] = useState(true);
@@ -307,23 +319,26 @@ export function TvLines({
       trapFocusDown={Platform.isTV && endedAt !== lines.length}
       onLayout={(event) => (blockY.current = event.nativeEvent.layout.y)}
     >
-      {/* The line centres itself: cards must not measure and scroll too. */}
-      <CenterFocus.Provider value={null}>
-        {lines.map((line, index) => (
-          <TvLine
-            key={line[0]!.id}
-            line={line}
-            index={index}
-            mounted={Math.abs(index - Math.min(windowCenter, lines.length - 1)) <= MOUNTED_AROUND || !lineHeight}
-            focused={last}
-            lineHeight={lineHeight}
-            testPrefix={testPrefix}
-            renderLine={renderLine}
-            onFocusLine={focusLine}
-            onFirstHeight={index === 0 ? measureFirst : undefined}
-          />
-        ))}
-      </CenterFocus.Provider>
+      {/* Held ↑ / ↓ moves slowly enough to follow (D-267). Inside the guide, so the block's place in the page stays. */}
+      <HeldKey>
+        {/* The line centres itself: cards must not measure and scroll too. */}
+        <CenterFocus.Provider value={null}>
+          {lines.map((line, index) => (
+            <TvLine
+              key={line[0]!.id}
+              line={line}
+              index={index}
+              mounted={Math.abs(index - Math.min(windowCenter, lines.length - 1)) <= MOUNTED_AROUND || !lineHeight}
+              focused={last}
+              lineHeight={lineHeight}
+              testPrefix={testPrefix}
+              renderLine={renderLine}
+              onFocusLine={focusLine}
+              onFirstHeight={index === 0 ? measureFirst : undefined}
+            />
+          ))}
+        </CenterFocus.Provider>
+      </HeldKey>
     </TVFocusGuideView>
   );
 }

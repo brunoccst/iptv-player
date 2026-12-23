@@ -136,6 +136,21 @@ settle_focus() {
   echo "(focus still moving after 20 s)"; printf '%s\n' "$now"
 }
 
+# A really held key, with the system's repeats, is slowed on the grid (D-267). Needs root to write to the input device.
+held_key_check() {
+  adb root >/dev/null 2>&1 || true
+  adb wait-for-device
+  sleep 3
+  local device
+  device="$(adb shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/{d=$4} /KEY_DOWN/{print d; exit}')"
+  echo "Holding Down and Up on $device"
+  adb shell "sendevent $device 1 108 1; sendevent $device 0 0 0; sleep 3; sendevent $device 1 108 0; sendevent $device 0 0 0" || true
+  echo "Focused after holding Down:"; settle_focus
+  adb shell "sendevent $device 1 103 1; sendevent $device 0 0 0; sleep 2; sendevent $device 1 103 0; sendevent $device 0 0 0" || true
+  echo "Focused after holding Up:"; settle_focus
+  adb logcat -d -v brief -s HeldKey:I | grep 'dropped' || { echo "No held key was slowed on the grid."; return 1; }
+}
+
 # Holding Up and Down on the Movies grid (D-094): quick bursts stand in for a held key, as below. The lines ahead are
 # then mounted later than the presses arrive: the focus must wait for them, never skip over the empty ones.
 grid_hold() {
@@ -144,6 +159,7 @@ grid_hold() {
   FAKE_PANEL_STRESS=2000 "$HERE/../../../scripts/start-e2e-stack.sh"
   run_flow 11-grid-hold
   adb logcat -c
+  held_key_check || return 1
   local round
   for round in 1 2 3 4; do
     adb shell input keyevent $(printf '20 %.0s' $(seq 1 24))
