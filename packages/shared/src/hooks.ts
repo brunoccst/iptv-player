@@ -3,7 +3,6 @@ import { ApiError } from './api/errors';
 import type {
   CatalogSection,
   EpgListing,
-  Episode,
   LibrarySection,
   LiveChannel,
   MasterCard,
@@ -31,16 +30,17 @@ import { selectActiveProfile } from './stores/sessionStore';
 import { chooseVersion, startingVariant } from './playback/playbackChoices';
 import { LOW_SOURCES } from './direct/normalizer/tags';
 import { loadSeriesVersions, mergeSeriesVersions, playerSeriesVersions, seriesVersionsOf } from './playback/seriesVersions';
-import { continueTitleKey, continueWatchingSlots, nextEpisode, previousEpisode, upNextEpisode } from './playback/rules';
+import { nextEpisode, previousEpisode } from './playback/rules';
 import { episodeTarget, movieTarget, progressDetails, progressTarget, type PlayTarget } from './playback/targets';
 import {
   allEpisodesWatched,
   cardMenuItems,
   continueWatchlistEntry,
   hideUpNext,
-  isWatched,
   setEpisodeWatched,
   type ContinueCard,
+  continueSlots,
+  nextEpisodeResolver,
   isMovieWatched,
   markEntryWatched,
   removeFromContinueWatching,
@@ -575,10 +575,7 @@ export function createAppHooks({
       const items = useProgress((s) => s.items.data) ?? NO_PROGRESS;
       const profileId = useProgress((s) => s.profileId);
       const hidden = useAppStore(stores.profilePrefs, (s) => (profileId ? s.prefs[profileId]?.upNextHidden : null)) ?? NO_IDS;
-      const slots = useMemo(
-        () => continueWatchingSlots(items).filter((slot) => !slot.upNext || !hidden.includes(slot.progress.itemId)),
-        [items, hidden],
-      );
+      const slots = useMemo(() => continueSlots(items, hidden), [items, hidden]);
       const seriesIds = useMemo(
         () => [...new Set(slots.filter((slot) => slot.upNext).map((slot) => slot.progress.seriesId!))].sort(),
         [slots],
@@ -588,18 +585,11 @@ export function createAppHooks({
         return Object.fromEntries(seriesIds.map((id, index) => [id, found[index]] as const));
       });
       return useMemo(() => {
-        const finishedEpisodes = items.filter((p) => p.kind === 'episode' && isWatched(p));
-        const finished = new Set(finishedEpisodes.map((p) => p.itemId));
-        // An episode finished in another version of the series counts too (D-246).
-        const finishedNumbers = new Set(finishedEpisodes.map((p) => `${continueTitleKey(p)}|${p.seasonNumber}|${p.episodeNumber}`));
+        const nextAfter = nextEpisodeResolver(items);
         return slots.flatMap((slot): ContinueCard[] => {
           if (!slot.upNext) return [{ kind: 'resume', progress: slot.progress }];
           const series = lists.data?.[slot.progress.seriesId!];
-          const key = continueTitleKey(slot.progress);
-          const watched = (episode: Episode) =>
-            finished.has(episode.id) ||
-            (episode.episodeNumber != null && finishedNumbers.has(`${key}|${episode.seasonNumber}|${episode.episodeNumber}`));
-          const episode = series ? upNextEpisode(series, slot.progress.itemId, watched) : null;
+          const episode = series ? nextAfter(slot.progress, series) : null;
           return episode ? [{ kind: 'next', progress: slot.progress, episode }] : [];
         });
       }, [slots, lists.data, items]);

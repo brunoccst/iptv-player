@@ -160,6 +160,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-252](#d-252) | Channel overlay in two levels: slim list, then the channel's programme |
 | [D-253](#d-253) | Channel overlay: OK plays, → programme, ← categories |
 | [D-254](#d-254) | Profile pictures: original art, kept in `avatarKey` |
+| [D-258](#d-258) | TV home screen row: next episode after a finished one |
 
 ## Merged and retired IDs
 
@@ -1665,3 +1666,11 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Eight pictures (fox, panda, cat, frog, lion, owl, robot, dinosaur), drawn for this app as flat shapes on a 100×100 canvas: no licensed characters, no image files. They are data in `packages/shared/src/design/avatarPictures.ts`, drawn by `PictureArt` (react-native-svg on TV and phone, a plain `<svg>` on the desktop, like `Icon`) inside `ProfileAvatar`, which "Who's watching?", the top nav and the account menu share.
 - The picture's id is saved in the profile's `avatarKey`, where the chosen colour was, so sync, backups and the profile API need no change. An `avatarKey` that is a colour or unknown shows the colour and initial; with a picture, the colour falls back to the one from the profile's id. Picking a colour in the editor clears the picture; **No picture** keeps the colour.
 - The picture's own background fills the tile under its focus border, so tiles keep the size and corners of the coloured ones.
+
+## D-258
+
+**TV home screen row: next episode after a finished one** — 2026-12-23 (issue #350)
+
+- The Play Next row (D-147) now shows the same next-episode places as Home (D-245), through `continueSlots` and `nextEpisodeResolver`, as Android's "next" type without a position.
+- It reads only episode lists the device already has (`catalog.savedSeriesDetails`): building the row never asks the provider. A series without a saved list is left out until Home or its page has saved one and the progress changes again, or the app is opened again.
+- The row id adds the episode's id to profile, kind and finished item; three-part ids already on TVs still open a title in progress. Choosing a next episode plays what Home would offer now, from the start.

@@ -819,6 +819,17 @@ describe.each([
     },
   );
 
+  it('reads a saved episode list without asking the provider (D-258)', async () => {
+    const { api, panel } = setup();
+    await api.auth.login(login);
+    const asked = () => panel.calls.filter((url) => url.includes('action=get_series_info')).length;
+    expect(await api.catalog.savedSeriesDetails('201')).toBeNull();
+    expect(asked()).toBe(0);
+    const details = await api.catalog.seriesDetails('201');
+    expect(await api.catalog.savedSeriesDetails('201')).toEqual(details);
+    expect(asked()).toBe(1);
+  });
+
   it('search finds programmes of the full guide on the channels that show them, on now first (issue #119)', async () => {
     const { api, panel, storages } = setup();
     await api.auth.login(login);

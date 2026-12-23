@@ -1,4 +1,5 @@
 import type { ApiClient } from '../api/apiClient';
+import type { SeriesDetails } from '../api/types';
 import { ApiError } from '../api/errors';
 import { createAppContext, type AppContext, type AppContextOptions } from '../appContext';
 
@@ -147,6 +148,7 @@ export function createFakeApi(
       movie: (movieId) => get(`/api/catalog/movies/${id(movieId)}`),
       series: (categoryId) => get('/api/catalog/series', { categoryId }),
       seriesDetails: (seriesId) => get(`/api/catalog/series/${id(seriesId)}`),
+      savedSeriesDetails: (seriesId) => get<SeriesDetails>(`/api/catalog/series/${id(seriesId)}`).catch(() => null),
     },
     library: {
       sync: () => request('POST', '/api/library/sync'),
