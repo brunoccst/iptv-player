@@ -1,6 +1,6 @@
 # @iptv/tv-app
 
-Android TV client. Expo SDK 57 + `react-native-tvos` 0.86 + TypeScript + local native module `tv-media` (Media3 ExoPlayer + DownloadManager). Output: `.apk`.
+Android TV client. Expo SDK 58 + `react-native-tvos` 0.88 + TypeScript + local native module `tv-media` (Media3 ExoPlayer + DownloadManager). Output: `.apk`.
 
 Looks the same as the web app (shared design tokens and icons, [D-079](../../documentation/DECISIONS.md#d-079)). Talks to the IPTV provider directly and keeps profiles, progress and the grouped library on the device ([D-088](../../documentation/DECISIONS.md#d-088)).
 

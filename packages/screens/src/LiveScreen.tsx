@@ -1,5 +1,6 @@
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Image, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import {
   EPG_SLOT_MS,
   floorToSlot,
@@ -23,6 +24,7 @@ import { Loading } from './ui/Feedback';
 import { VideoPreview } from './VideoPreview';
 import { moveFocus, useFocusGrid } from './ui/focusGrid';
 import { colors, fonts, radius, useCompact, useNavHeight, useSizes, spacing } from './ui/theme';
+import { nextFocus } from './ui/focus';
 
 /** Same 3-hour window as the web guide (DECISIONS.md#d-088). */
 const HOURS = 3;
@@ -46,9 +48,9 @@ interface CategoryItemProps {
   count: number | undefined;
   active: boolean;
   onPress(): void;
-  focusRef?: (view: View | null) => void;
-  nextFocusUp?: View;
-  nextFocusDown?: View;
+  focusRef?: (view: ViewInstance | null) => void;
+  nextFocusUp?: ViewInstance;
+  nextFocusDown?: ViewInstance;
   onFocus?(): void;
   onBlur?(): void;
   isFavorites?: boolean;
@@ -69,9 +71,9 @@ function CategoryItem({
 }: CategoryItemProps) {
   const [focused, setFocused] = useState(false);
   const centerFocus = useCenterFocus();
-  const self = useRef<View | null>(null);
+  const self = useRef<ViewInstance | null>(null);
   const ref = useCallback(
-    (view: View | null) => {
+    (view: ViewInstance | null) => {
       self.current = view;
       focusRef?.(view);
     },
@@ -85,8 +87,8 @@ function CategoryItem({
       aria-selected={active}
       accessibilityLabel={label}
       onPress={onPress}
-      nextFocusUp={nextFocusUp}
-      nextFocusDown={nextFocusDown}
+      nextFocusUp={nextFocus(nextFocusUp)}
+      nextFocusDown={nextFocus(nextFocusDown)}
       onFocus={() => {
         setFocused(true);
         centerFocus?.(self.current as unknown as Measurable);
@@ -116,7 +118,7 @@ interface CategoryListProps {
   categories: { id: string; name: string }[];
   categoryId: string | null;
   onChoose(id: string | null): void;
-  navUp: View | undefined;
+  navUp: ViewInstance | undefined;
   /** Channel counts per category ID: counted in one query when the screen opens, or learned as categories load. */
   categoryCounts: Map<string, number>;
   /** How many favourite channels the profile has. */
@@ -185,7 +187,7 @@ interface ChannelListProps {
   previewPrimed: boolean;
   onPlayChannel(channel: LiveChannel): void;
   onPrimePreview(channel: LiveChannel): void;
-  navUp?: View;
+  navUp?: ViewInstance;
 }
 
 /** Memoized channel item to prevent re-renders when parent updates. */
@@ -210,15 +212,15 @@ const ChannelItem = memo(function ChannelItem({
   onPrimePreview(channel: LiveChannel): void;
   onFocus(index: number, channel: LiveChannel): void;
   onBlur(index: number, channelId: string): void;
-  focusRef: (view: View | null) => void;
-  nextFocusUp: View | undefined;
-  nextFocusDown: View | undefined;
+  focusRef: (view: ViewInstance | null) => void;
+  nextFocusUp: ViewInstance | undefined;
+  nextFocusDown: ViewInstance | undefined;
 }) {
   const [focused, setFocused] = useState(false);
   const centerFocus = useCenterFocus();
-  const self = useRef<View | null>(null);
+  const self = useRef<ViewInstance | null>(null);
   const ref = useCallback(
-    (view: View | null) => {
+    (view: ViewInstance | null) => {
       self.current = view;
       focusRef?.(view);
     },
@@ -247,8 +249,8 @@ const ChannelItem = memo(function ChannelItem({
         setFocused(false);
         onBlur(index, channel.id);
       }}
-      nextFocusUp={nextFocusUp}
-      nextFocusDown={nextFocusDown}
+      nextFocusUp={nextFocus(nextFocusUp)}
+      nextFocusDown={nextFocus(nextFocusDown)}
       style={[styles.channelItem, active && styles.channelItemActive, focused && styles.channelItemFocused]}
     >
       {channel.logoUrl ? (
@@ -290,7 +292,7 @@ function TvChannelLines({
   onPrimePreview(channel: LiveChannel): void;
   onFocus(index: number, channel: LiveChannel): void;
   onBlur(index: number, channelId: string): void;
-  navUp?: View;
+  navUp?: ViewInstance;
   grid: ReturnType<typeof useFocusGrid>;
 }) {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -351,8 +353,8 @@ function TvChannelLines({
                 onBlur(index, channel.id);
               }}
               ref={grid.ref(String(index))}
-              nextFocusUp={index === 0 ? navUp : grid.at(String(index - 1))}
-              nextFocusDown={grid.at(String(Math.min(index + 1, count - 1)))}
+              nextFocusUp={nextFocus(index === 0 ? navUp : grid.at(String(index - 1)))}
+              nextFocusDown={nextFocus(grid.at(String(Math.min(index + 1, count - 1))))}
               // The line is a row: without flex the item shrinks to its content and the name (flex: 1) gets no width.
               style={[styles.channelItem, styles.channelLineItem, active && styles.channelItemActive, focused && styles.channelItemFocused]}
             >

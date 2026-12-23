@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { Platform, ScrollView, type LayoutChangeEvent, type ScrollViewProps } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 
 /** A focused card or button: it can report where it sits inside the page. */
 export interface Measurable {
@@ -50,7 +51,7 @@ export function CenteringScrollView({
   ...props
 }: ScrollViewProps & {
   children?: ReactNode;
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   /**
    * TV: only the centering moves the page (D-094). Android's scroll view otherwise scrolls on its own first, on every
    * Up/Down, just enough to show the next row, and the centering then scrolls the rest: two steps per move wherever a
@@ -59,7 +60,7 @@ export function CenteringScrollView({
    */
   onlyCentering?: boolean;
 }) {
-  const ownRef = useRef<ScrollView>(null);
+  const ownRef = useRef<ScrollViewInstance>(null);
   const ref = scrollRef ?? ownRef;
   const viewport = useRef(0);
   // The page's content view (in React Native's ScrollView, not in its type definitions).

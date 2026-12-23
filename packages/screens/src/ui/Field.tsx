@@ -1,5 +1,6 @@
 import { useState, type Ref } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View, type ReturnKeyTypeOptions } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { colors, fonts, radius } from './theme';
 import { focus } from './focus';
 
@@ -30,7 +31,7 @@ export function Field({
   autoFocus?: boolean;
   placeholder?: string;
   compact?: boolean;
-  inputRef?: Ref<TextInput>;
+  inputRef?: Ref<TextInputInstance>;
   returnKeyType?: ReturnKeyTypeOptions;
   onSubmit?(): void;
   maxLength?: number;

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, type FocusDestination, type View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { useMemo } from 'react';
-import { focus, useFocusScale } from './focus';
+import { focus, useFocusScale, nextFocus, type FocusDestination } from './focus';
 import { mergeRefs, usePageFocusable } from './pageFocus';
 import { Icon, type IconName } from './Icon';
 import { ColourDot, type ColourKey } from './ColourDot';
@@ -41,7 +42,7 @@ export function IconButton({
   onBlur?(): void;
   testID?: string;
   /** The button's view, e.g. for a neighbour's `nextFocusUp`/`nextFocusDown`. */
-  focusRef?: (view: View | null) => void;
+  focusRef?: (view: ViewInstance | null) => void;
   /** TV: the views that Up/Down go to, instead of the nearest ones. */
   nextFocusUp?: FocusDestination;
   nextFocusDown?: FocusDestination;
@@ -53,7 +54,7 @@ export function IconButton({
   const lit = focused && Platform.isTV;
   const scale = useFocusScale(lit, 1.12);
   const page = usePageFocusable(hasTVPreferredFocus);
-  const ref = useMemo(() => mergeRefs<View>(focusRef, page.ref), [focusRef, page.ref]);
+  const ref = useMemo(() => mergeRefs<ViewInstance>(focusRef, page.ref), [focusRef, page.ref]);
   return (
     <Pressable
       ref={ref}
@@ -62,8 +63,8 @@ export function IconButton({
       accessibilityLabel={label}
       hasTVPreferredFocus={page.preferred}
       focusable={focusable}
-      nextFocusUp={nextFocusUp}
-      nextFocusDown={nextFocusDown}
+      nextFocusUp={nextFocus(nextFocusUp)}
+      nextFocusDown={nextFocus(nextFocusDown)}
       onPress={onPress}
       onLongPress={onLongPress}
       onFocus={() => {

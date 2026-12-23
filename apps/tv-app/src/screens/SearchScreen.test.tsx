@@ -183,7 +183,7 @@ describe('Search and Log pages (TV)', () => {
 
   it('shares the log with credentials masked', async () => {
     setupApp();
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     appLog.clear();
     appLog.error('player', 'attempt 1 failed: http://p.tv/movie/bob/s3cret/1.mkv');
     navStore.setState({ stack: [{ name: 'section', section: 'log' }] });
