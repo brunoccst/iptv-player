@@ -26,7 +26,7 @@ interface QuickDrawerProps {
   subtitlesOff(): void;
   variants: VariantInfo[];
   currentStreamId: string;
-  /** The playing version's episodes (D-271). */
+  /** The playing version's episodes (D-272). */
   series: MergedSeries | null;
   onVariant(variant: VariantInfo): void;
   onEpisode(episode: MergedEpisode): void;

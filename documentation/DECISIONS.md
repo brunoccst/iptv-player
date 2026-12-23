@@ -45,7 +45,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-061](#d-061) | Play on TV from the phone |
 | [D-062](#d-062) | TV/phone self-update from the GitHub release |
 | [D-063](#d-063) | Content language filter |
-| [D-066](#d-066) | One episode list per series, across its versions (replaced by D-271) |
+| [D-066](#d-066) | One episode list per series, across its versions (replaced by D-272) |
 | [D-069](#d-069) | TV focus rules |
 | [D-070](#d-070) | App versions MAJOR.MINOR.PATCH |
 | [D-071](#d-071) | Desktop app: the web player in Electron |
@@ -176,7 +176,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-268](#d-268) | Hold OK makes a channel a favorite on TV |
 | [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
 | [D-270](#d-270) | A TV without a file picker syncs with a phone instead of backing up |
-| [D-271](#d-271) | A series opens one version and one season |
+| [D-272](#d-272) | A series opens one version and one season |
 
 ## Merged and retired IDs
 
@@ -639,7 +639,7 @@ Limits: the TV app must be open. A new TV address from the router is found again
 
 <a id="d-146"></a>
 
-**One episode list per series, across its versions** — 2026-09-26, updated 2026-10-05 (merges D-146). Replaced by D-271.
+**One episode list per series, across its versions** — 2026-09-26, updated 2026-10-05 (merges D-146). Replaced by D-272.
 
 - Each version of a series is its own series at the provider, often incomplete differently. Details and the player load every version's episodes (three requests at a time; a failing version is left out) and merge them by season and episode number (`playback/seriesVersions.ts`).
 - An episode plays in the version chosen at the top when it has it, else in the best version that does; an episode in several versions has its own version picker (by episode id).
@@ -1833,7 +1833,7 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Not saved to Downloads without a picker: after a reinstall the app could not read its file back.
 - Backup and restore dialogs pass their buttons as the dialog's `actions` (D-232): inside the `ScrollView` the focused button was cut off as it grew.
 
-## D-271
+## D-272
 
 **A series opens one version and one season** — 2026-12-23 (Bruno; One Piece froze the TV for 37 s, then the app restarted)
 

@@ -100,7 +100,7 @@ export function PlayerOverlay({ target }: { target: PlayTarget }) {
   const isLive = isLiveStream(target);
   const vlc = useVlc();
 
-  // Series context for the episodes drawer and next-up: the playing version's episode list (D-271); a movie's
+  // Series context for the episodes drawer and next-up: the playing version's episode list (D-272); a movie's
   // versions for the in-player selector. Shared with the TV app (D-079).
   const revision = useUi((s) => s.libraryRevision);
   const { series, next, previous, variants } = usePlayerTitle(target, revision);

@@ -307,7 +307,7 @@ export function createAppHooks({
     },
 
     /**
-     * A series' details page: the episode list of one version (D-271), resume, and whether every episode of it was
+     * A series' details page: the episode list of one version (D-272), resume, and whether every episode of it was
      * watched (noted for the cover's tag, D-081). `play` resumes, or starts the first episode.
      */
     useSeriesDetails(master: MasterDetails) {
@@ -492,7 +492,7 @@ export function createAppHooks({
     },
 
     /**
-     * What the player knows about the playing title: for an episode, the episode list of the playing version (D-271),
+     * What the player knows about the playing title: for an episode, the episode list of the playing version (D-272),
      * so next-up and the episodes drawer stay in it; for a movie, its versions for the selector. `revision`: loads again
      * after a library update.
      */
