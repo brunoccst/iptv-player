@@ -160,6 +160,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-252](#d-252) | Channel overlay in two levels: slim list, then the channel's programme |
 | [D-253](#d-253) | Channel overlay: OK plays, → programme, ← categories |
 | [D-254](#d-254) | Profile pictures: original art, kept in `avatarKey` |
+| [D-255](#d-255) | Standby or leaving the app stops the player, in the native view |
 | [D-260](#d-260) | Home stays fast after a library update |
 
 ## Merged and retired IDs
@@ -1666,6 +1667,14 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Eight pictures (fox, panda, cat, frog, lion, owl, robot, dinosaur), drawn for this app as flat shapes on a 100×100 canvas: no licensed characters, no image files. They are data in `packages/shared/src/design/avatarPictures.ts`, drawn by `PictureArt` (react-native-svg on TV and phone, a plain `<svg>` on the desktop, like `Icon`) inside `ProfileAvatar`, which "Who's watching?", the top nav and the account menu share.
 - The picture's id is saved in the profile's `avatarKey`, where the chosen colour was, so sync, backups and the profile API need no change. An `avatarKey` that is a colour or unknown shows the colour and initial; with a picture, the colour falls back to the one from the profile's id. Picking a colour in the editor clears the picture; **No picture** keeps the colour.
 - The picture's own background fills the tile under its focus border, so tiles keep the size and corners of the coloured ones.
+
+## D-255
+
+**Standby or leaving the app stops the player, in the native view** — 2026-12-23 (issue #336: the TV kept playing in standby)
+
+- `TvPlayerView` watches the activity's `onStop` and `ACTION_SCREEN_OFF` (some boxes turn the screen off without stopping the activity). Not `onPause` or React Native's background state: those also fire while the app is still on screen (a system panel, split screen).
+- It calls `ExoPlayer.stop()`, not only pause: a paused player keeps buffering over the provider connection, and accounts have few. It is done natively because React Native may not apply prop changes while the activity is stopped. Playing again prepares again (live: from now).
+- The screen is told with `onStandby`: the player shows paused and saves the place; the Live TV preview goes back to "Press OK". Nothing resumes by itself, and there is no idle timer. Downloads are not touched.
 
 ## D-260
 

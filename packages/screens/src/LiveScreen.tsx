@@ -597,6 +597,7 @@ function VideoAndEpg({
   canEarlier,
   canLater,
   previewPrimed,
+  onPreviewStandby,
   typedNumber,
 }: {
   selectedChannel: LiveChannel | null;
@@ -611,6 +612,7 @@ function VideoAndEpg({
   canEarlier: boolean;
   canLater: boolean;
   previewPrimed: boolean;
+  onPreviewStandby(): void;
   typedNumber: string;
 }) {
   const row = useMemo(() => epgGuide.rows.find((r) => r.channel.id === selectedChannel?.id), [epgGuide.rows, selectedChannel]);
@@ -676,6 +678,7 @@ function VideoAndEpg({
             : undefined
         }
         primed={previewPrimed}
+        onStandby={onPreviewStandby}
         typedNumber={typedNumber}
       />
       <View style={styles.epgHeader}>
@@ -855,6 +858,8 @@ export function LiveScreen() {
     setSelectedChannel(channel);
     setPreviewPrimed(true);
   }, []);
+  // TV off or the app left (D-255): back to "Press OK", so nothing streams again by itself.
+  const stopPreview = useCallback(() => setPreviewPrimed(false), []);
 
   // Get category name for video preview overlay
   const activeCategory = categories.find((c) => c.id === categoryId);
@@ -995,6 +1000,7 @@ export function LiveScreen() {
           canEarlier={canEarlier}
           canLater={canLater}
           previewPrimed={previewPrimed}
+          onPreviewStandby={stopPreview}
           typedNumber={typedNumber}
         />
       </View>

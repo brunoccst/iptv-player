@@ -30,6 +30,9 @@ export type TvPlayerViewComponent = React.ComponentType<{
   onEnd?: (event: any) => void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onError?: (event: any) => void;
+  /** TV off or the app left: the player stopped itself (D-255). */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onStandby?: (event: any) => void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ref?: any;
 }>;

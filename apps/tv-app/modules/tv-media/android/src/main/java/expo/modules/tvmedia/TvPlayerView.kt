@@ -1,9 +1,16 @@
 package expo.modules.tvmedia
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -40,7 +47,10 @@ class PlayerSource : Record {
 
 /**
  * ExoPlayer surface without built-in controls; React Native draws the UI and drives it via props and view
- * functions. Emits status, progress (every 500 ms), tracks, end and error events.
+ * functions. Emits status, progress (every 500 ms), tracks, end, error and standby events.
+ *
+ * Standby or leaving the app (screen off, activity stopped) stops the player, which closes the stream's connection;
+ * playing again reconnects. See DECISIONS.md#d-255.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
@@ -51,10 +61,13 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
   private val onTracks by EventDispatcher()
   private val onEnd by EventDispatcher()
   private val onError by EventDispatcher()
+  private val onStandby by EventDispatcher()
 
   private val handler = Handler(Looper.getMainLooper())
   private var player: ExoPlayer? = null
   private var paused = false
+  /** Stopped (or never prepared) because the app is out of sight: playing again has to prepare first. */
+  private var standby = false
   private var loadedKey: String? = null
   /** The streamed item (not a download), so a subtitle file can be added to it later (D-111). */
   private var streamItem: MediaItem? = null
@@ -107,8 +120,46 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
     override fun onTracksChanged(tracks: Tracks) = emitTracks(tracks)
   }
 
+  /** The activity whose stop we watch; null while the view is not in a window. */
+  private var owner: LifecycleOwner? = null
+
+  private val stopObserver = object : DefaultLifecycleObserver {
+    override fun onStop(owner: LifecycleOwner) = enterStandby()
+  }
+
+  // Some TV boxes turn the screen off without stopping the activity.
+  private val screenOffReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = enterStandby()
+  }
+
   init {
     addView(playerView)
+  }
+
+  /** The screen is off or the app is not on it. Android's pause does not count: the app is still visible then. */
+  private fun hidden(): Boolean {
+    val interactive = (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
+    return !interactive || owner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == false
+  }
+
+  private fun enterStandby() {
+    val exoPlayer = player ?: return
+    if (standby) return
+    standby = true
+    paused = true
+    exoPlayer.playWhenReady = false
+    emitProgress()
+    exoPlayer.stop()
+    onStandby(mapOf<String, Any>())
+  }
+
+  private fun leaveStandby() {
+    val exoPlayer = player ?: return
+    if (!standby || hidden()) return
+    standby = false
+    // A live stream carries on from now, not from where it was left.
+    if (exoPlayer.isCurrentMediaItemLive) exoPlayer.seekToDefaultPosition()
+    exoPlayer.prepare()
   }
 
   fun load(source: PlayerSource?) {
@@ -157,13 +208,16 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
     }
 
     exoPlayer.playWhenReady = !paused
-    exoPlayer.prepare()
+    // A source that arrives while the app is out of sight waits for Play instead of opening a connection.
+    standby = hidden()
+    if (!standby) exoPlayer.prepare()
     handler.post(ticker)
   }
 
   fun setPaused(value: Boolean) {
     paused = value
     player?.playWhenReady = !value
+    if (!value) leaveStandby()
   }
 
   fun seekTo(positionMs: Double) {
@@ -195,7 +249,7 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
       .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
       .setPreferredTextLanguage(language)
       .build()
-    exoPlayer.prepare()
+    if (!standby) exoPlayer.prepare()
     return true
   }
 
@@ -261,12 +315,23 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
     player?.release()
     player = null
     streamItem = null
+    standby = false
     playerView.player = null
     keepScreenOn = false
   }
 
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    owner = appContext.currentActivity as? LifecycleOwner
+    owner?.lifecycle?.addObserver(stopObserver)
+    context.registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+  }
+
   override fun onDetachedFromWindow() {
     super.onDetachedFromWindow()
+    owner?.lifecycle?.removeObserver(stopObserver)
+    owner = null
+    runCatching { context.unregisterReceiver(screenOffReceiver) }
     releasePlayer()
     loadedKey = null
   }

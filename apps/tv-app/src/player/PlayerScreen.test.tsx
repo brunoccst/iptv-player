@@ -155,6 +155,29 @@ describe('PlayerScreen', () => {
     expect(await screen.findByText('Source error')).toBeTruthy();
   });
 
+  it('TV off or the app left: paused with the place saved; live too, until Play (D-255)', async () => {
+    const backend = setupApp();
+    backend.on('GET', '/api/playback/movie/55', () => ({ body: playback('http://relay/55.mkv') }));
+    const view = await render(<PlayerScreen target={movie} />);
+    await flush();
+    await ready();
+    await progress(600, 6000);
+    const save = jest.spyOn(stores.progress.getState(), 'save').mockResolvedValue(undefined);
+    await act(async () => playerState.props?.onStandby?.({ nativeEvent: {} } as never));
+    expect(playerState.props?.paused).toBe(true);
+    expect(save).toHaveBeenLastCalledWith('movie', '55', expect.objectContaining({ positionSeconds: 600 }));
+    await view.unmount();
+
+    backend.on('GET', '/api/playback/live/301', () => ({ body: playback('http://relay/301.ts') }));
+    await render(<PlayerScreen target={{ kind: 'live', streamId: '301', container: 'ts', title: 'News' }} />);
+    await flush();
+    await ready();
+    await act(async () => playerState.props?.onStandby?.({ nativeEvent: {} } as never));
+    expect(playerState.props?.paused).toBe(true);
+    await act(async () => pressRemote('playPause'));
+    expect(playerState.props?.paused).toBe(false);
+  });
+
   it("asks before playing when all the account's streams are in use, and not again while zapping (issue #242)", async () => {
     const backend = setupApp();
     backend.on('GET', '/api/playback/movie/55', ({ url }) => ({ body: playback(`http://relay/55.${url.searchParams.get('container')}`) }));

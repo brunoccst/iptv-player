@@ -208,6 +208,12 @@ Unplugging headphones or losing a Bluetooth headset pauses playback instead of c
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: Bluetooth headphones · phone: wired or Bluetooth · desktop: an output device removed.
 
+### Stop on standby
+
+When the TV goes to standby, the phone's screen is locked or you leave the app, playback stops and the connection to the provider is closed. Back in the app, a movie or episode is paused where you were and Play carries on; Live TV reconnects on Play; the Live TV preview asks for OK again. Nothing resumes by itself. Downloads carry on (D-255).
+
+**Apps:** TV ✅ · Phone ✅ · Desktop ➖. A computer that sleeps stops by itself; a minimised window keeps playing.
+
 ### Playback errors
 
 When a stream does not play, the error and the Log say why: the provider's answer (max connections, not found, expired, …), or a video the device cannot decode (D-074). The apps try the provider's stream server when the portal fails (D-088). When the provider's server stops answering in the middle of a video, the TV and phone app say so on screen ("The provider stopped sending the video. Reconnecting…") and carry on from the same point on the stream server, then the HLS copy; when nothing answers, the message says it is a problem on the provider's side and offers Try again, which starts again from where the video stopped. The desktop app gives the same message and Try again (D-074). What Chromium cannot decode (HEVC without a decoder, Xvid, MPEG-2, AVI; Dolby Digital, DTS or TrueHD sound) the desktop app converts while it plays, with the FFmpeg it brings along: a video that does not load, or plays without sound, starts again converted from the same point, and seeking past the converted part converts from there (D-189). With an NVIDIA, Intel, AMD or Apple graphics chip the conversion runs on it and keeps 4K; otherwise it runs on the processor at up to 1080p (D-224). Every audio track is converted, so the audio menu still offers them all, and the profile's language plays first; hovering over the timeline shows pictures the app takes with FFmpeg; downloads the computer cannot decode are converted the same way (D-192, issue #270). Text subtitles are kept too, so the Subtitles menu lists them all, and an MKV is read before it plays: sound to convert, several audio tracks or subtitles start converted, with the picture copied when the computer decodes it (D-236). Only when that fails too does the error offer Open in VLC.
