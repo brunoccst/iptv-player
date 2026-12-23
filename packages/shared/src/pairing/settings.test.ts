@@ -64,6 +64,27 @@ describe('settings merged by pairing (D-060)', () => {
     expect(merged.hiddenCategories).toEqual({ movies: ['2'], series: ['9'] });
   });
 
+  it('favorite channels: the later add or removal wins, newest first, at most 100 (issue #337)', () => {
+    const channel = (id: string) => ({ id, name: id, logoUrl: null, categoryId: null, number: null });
+    const merged = mergeProfilePrefs(
+      {
+        favoriteChannels: [channel('kept'), channel('old')],
+        listChangedAt: { favoriteChannels: { kept: '2026-10-20T00:00:00.000Z', gone: '2026-10-24T00:00:00.000Z' } },
+      },
+      {
+        favoriteChannels: [channel('new'), channel('gone')],
+        listChangedAt: { favoriteChannels: { new: '2026-10-22T00:00:00.000Z', gone: '2026-10-21T00:00:00.000Z' } },
+      },
+    );
+    // 'gone' was removed on the phone after the TV added it.
+    expect(merged.favoriteChannels!.map((c) => c.id)).toEqual(['new', 'kept', 'old']);
+    const many = mergeProfilePrefs(
+      { favoriteChannels: Array.from({ length: 80 }, (_, i) => channel(`a${i}`)) },
+      { favoriteChannels: Array.from({ length: 80 }, (_, i) => channel(`b${i}`)) },
+    );
+    expect(many.favoriteChannels).toHaveLength(100);
+  });
+
   it('watched series and reminders: per entry, the later mark or removal wins; undated ones are joined (DECISIONS.md#d-229)', () => {
     const channel = { id: 'ch', name: 'ch', logoUrl: null, categoryId: null };
     const reminder = (start: string) => ({ channel, title: start, start, end: '2099-01-01T01:00:00.000Z' });

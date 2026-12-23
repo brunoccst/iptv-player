@@ -599,7 +599,9 @@ function VideoAndEpg({
   previewPrimed,
   onPreviewStandby,
   typedNumber,
+  isFavorite,
 }: {
+  isFavorite: boolean;
   selectedChannel: LiveChannel | null;
   selectedProgramme: EpgListing | null;
   epgGuide: ReturnType<typeof useEpgGuide>;
@@ -615,6 +617,7 @@ function VideoAndEpg({
   onPreviewStandby(): void;
   typedNumber: string;
 }) {
+  const host = useScreenHost();
   const row = useMemo(() => epgGuide.rows.find((r) => r.channel.id === selectedChannel?.id), [epgGuide.rows, selectedChannel]);
   const programmes = useMemo(() => row?.programmes ?? [], [row]);
   const isCatchup = selectedProgramme && selectedChannel?.hasCatchup && catchupMode(selectedChannel, selectedProgramme, now) === 'past';
@@ -691,6 +694,22 @@ function VideoAndEpg({
             style={styles.guideNavButton}
           >
             <Text>{'◀ ' + t('Earlier')}</Text>
+          </Pressable>
+        )}
+        {/* TV uses the remote's Red key (D-154), so the D-pad has no extra stop here. */}
+        {!Platform.isTV && selectedChannel && (
+          <Pressable
+            testID="preview-favorite"
+            accessibilityRole="button"
+            accessibilityLabel={
+              isFavorite
+                ? t('Remove {name} from favorites', { name: selectedChannel.name })
+                : t('Add {name} to favorites', { name: selectedChannel.name })
+            }
+            onPress={() => host.hooks.toggleFavoriteLiveChannel(selectedChannel)}
+            style={styles.guideNavButton}
+          >
+            <Text style={isFavorite && styles.favoritesIcon}>{(isFavorite ? '♥ ' : '♡ ') + t('Favorite')}</Text>
           </Pressable>
         )}
         {canLater && (
@@ -1002,6 +1021,7 @@ export function LiveScreen() {
           previewPrimed={previewPrimed}
           onPreviewStandby={stopPreview}
           typedNumber={typedNumber}
+          isFavorite={favoriteChannels.some((c) => c.id === selectedChannel?.id)}
         />
       </View>
     </View>

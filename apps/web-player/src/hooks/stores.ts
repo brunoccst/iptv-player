@@ -30,6 +30,7 @@ export const {
   useContinueWatching,
   useRecentChannels,
   useFavoriteChannels,
+  toggleFavoriteLiveChannel,
   useNoteRecentChannel,
   useLiveHomeRow,
   useQualityUpgrades,

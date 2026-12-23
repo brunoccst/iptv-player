@@ -3,6 +3,7 @@ import { createAppContext } from '../appContext';
 import { CREDENTIALS_KEY, profilesKey, progressKey, watchlistKey } from '../direct/directApiClient';
 import { titleRulesKey } from '../direct/titleRules';
 import { pinStorageKey } from '../stores/pinStore';
+import { PROFILE_PREFS_KEY } from '../stores/profilePrefsStore';
 import { SESSION_STORAGE_KEY } from '../stores/sessionStore';
 import { createMemoryStorage } from '../stores/storage';
 import { createFakePanel } from '../testing/fakePanel';
@@ -25,6 +26,7 @@ function device() {
     [profilesKey('acc-1')]: JSON.stringify(profiles),
     [progressKey('p1')]: JSON.stringify([{ itemId: '55', positionSeconds: 100 }]),
     [watchlistKey('p2')]: JSON.stringify([{ section: 'series', masterId: 's1', title: 'Die Sendung mit der Maus' }]),
+    [PROFILE_PREFS_KEY]: JSON.stringify({ p1: { favoriteChannels: [{ id: '2', name: 'Sports HD', logoUrl: null, categoryId: '1' }] } }),
     'direct.library.v3.acc-1.movie': 'huge cache stays out',
     // Splits and merges of titles (issue #267).
     [titleRulesKey('acc-1')]: JSON.stringify([{ kind: 'movie', rule: 'split', src: '7', dst: '', at: '2026-10-24T00:00:00.000Z' }]),
@@ -35,7 +37,7 @@ function device() {
 describe('user-data backup (D-056)', () => {
   it('round-trips settings, credentials, PIN, profiles, progress, My List and title splits to another device', async () => {
     const old = device();
-    const text = await exportUserData(old, 'correct horse');
+    const text = await exportUserData({ ...old, settingsKeys: [PROFILE_PREFS_KEY] }, 'correct horse');
     const file = JSON.parse(text) as { format: string; data: string };
     expect(file.format).toBe(BACKUP_FORMAT);
     expect(text).not.toContain('demo');
@@ -49,6 +51,7 @@ describe('user-data backup (D-056)', () => {
     expect(fresh.data.data.get(watchlistKey('p2'))).toBe(old.data.data.get(watchlistKey('p2')));
     expect(fresh.data.data.get(profilesKey('acc-1'))).toBe(JSON.stringify(profiles));
     expect(fresh.data.data.get(titleRulesKey('acc-1'))).toBe(old.data.data.get(titleRulesKey('acc-1')));
+    expect(fresh.data.data.get(PROFILE_PREFS_KEY)).toContain('Sports HD');
     expect([...fresh.data.data.keys()].some((key) => key.startsWith('direct.library'))).toBe(false);
   });
 

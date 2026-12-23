@@ -49,6 +49,7 @@ import {
   useWatchlist,
   useWatchlistToggle,
   useFavoriteChannels,
+  toggleFavoriteLiveChannel,
   useRecentChannels,
 } from '../../hooks/stores';
 
@@ -91,6 +92,7 @@ setScreenHost({
     useLanguageSettings,
     usePin,
     useFavoriteChannels,
+    toggleFavoriteLiveChannel,
     useRecentChannels,
   },
   api,
