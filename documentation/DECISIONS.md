@@ -178,6 +178,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-270](#d-270) | A TV without a file picker syncs with a phone instead of backing up |
 | [D-271](#d-271) | Movies and Series opened from the top nav leave the focus there (TV) |
 | [D-272](#d-272) | A series opens one version and one season |
+| [D-273](#d-273) | A long season is drawn in parts |
 
 ## Merged and retired IDs
 
@@ -1852,3 +1853,12 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Next, previous and the episodes drawer stay in the playing version. "Mark series watched" and the cover tag follow the open version.
 
 Limits: an episode only another version has is not listed until that version is picked; versions that number seasons differently do not share progress.
+
+## D-273
+
+**A long season is drawn in parts** — 2026-12-23 (the One Piece freeze: 1,150 episodes drawn at once took 4.9 s on a PC and 37 s on the TV)
+
+- TV mounts only the episodes near the focus, with `TvLines` (D-266, D-267): every row has one fixed height (two-line title and description), so not even the first draw mounts them all.
+- Phones and desktop draw 50, then 50 more near the end of the scroll (desktop: the host's `EndSensor`).
+- The player's drawer does the same and starts at the episode playing; phones and desktop get an "Earlier episodes" button above it.
+- The Log has one `series` line per opened version: seasons, episodes, reading and drawing time.

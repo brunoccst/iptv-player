@@ -691,3 +691,41 @@ describe('split or merge titles by hand (issue #243)', () => {
     expect(screen.queryByTestId('details-regroup')).toBeNull();
   });
 });
+
+describe('a season of 1,150 episodes is drawn in parts (D-273)', () => {
+  const show = (id: string) => {
+    const backend = setupApp();
+    backend.on('GET', `/api/library/series/${id}`, {
+      body: { id, title: 'Long', year: 2020, posterUrl: null, rating: null, bestQuality: null, variants: [variant(id, 'ENG')] },
+    });
+    backend.on('GET', `/api/catalog/series/${id}`, {
+      body: series(id, [{ number: 1, episodes: Array.from({ length: 1150 }, (_, i) => episode(`l${i + 1}`, 1, i + 1)) }]),
+    });
+  };
+  const drawn = () => screen.queryAllByText(/^l\d+ title$/).length;
+
+  it('TV mounts only the episodes near the focus, the same height each', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    show('tv-long');
+    await render(<DetailsScreen section="series" masterId="tv-long" />);
+    await flush();
+    expect(drawn()).toBe(9);
+    expect(screen.getByTestId('episodes-spacer-9')).toHaveStyle({ height: expect.any(Number) });
+    await act(async () => void fireEvent(screen.getByTestId('episode-l8'), 'focus'));
+    await flush();
+    expect(screen.getByText('l16 title')).toBeTruthy();
+    expect(drawn()).toBeLessThanOrEqual(17);
+    jest.restoreAllMocks();
+  });
+
+  it('phones draw 50, then 50 more near the end of the scroll', async () => {
+    show('phone-long');
+    await render(<DetailsScreen section="series" masterId="phone-long" />);
+    await flush();
+    expect(drawn()).toBe(50);
+    await fireEvent.scroll(screen.getByTestId('details-scroll'), {
+      nativeEvent: { contentOffset: { y: 5000 }, contentSize: { height: 6000 }, layoutMeasurement: { height: 800 } },
+    });
+    expect(drawn()).toBe(100);
+  });
+});
