@@ -18,6 +18,7 @@ import { playbackChoicesOf, versionLanguages } from './playback/playbackChoices'
 import { createProgressStore, type ProgressStore } from './stores/progressStore';
 import { createWatchlistStore, type WatchlistStore } from './stores/watchlistStore';
 import { createNewSeasonsStore, type NewSeasonsStore } from './stores/newSeasonsStore';
+import { createHomeGate } from './stores/homeGate';
 import { createSessionStore, selectActiveProfile, type SessionStore } from './stores/sessionStore';
 import type { KeyValueStorage } from './stores/storage';
 import { createUiLanguage, type UiLanguageControl } from './i18n/uiLanguage';
@@ -151,17 +152,20 @@ export function createAppContext({ config, storage, fetch, direct, api: testApi,
   };
   // Categories the profile hid from browsing (D-110); search still sees them.
   const browsing = withHiddenCategories(kids.api, (section) => activePrefs()?.hiddenCategories?.[section] ?? []);
+  const listLibrary: ApiClient['library']['list'] = async (section, query = {}, signal) => {
+    const language = query.language !== undefined ? query.language : activeLanguage();
+    if (!language || query.languageCategoryIds) return browsing.library.list(section, { ...query, language }, signal);
+    const categories = await categoriesOf(section).catch(() => []);
+    const languageCategories = languageCategoryIds(categories, language.split(','));
+    return browsing.library.list(section, { ...query, language, languageCategoryIds: languageCategories }, signal);
+  };
+  // Home's first rows are on screen: what can wait for them starts (DECISIONS.md#d-261).
+  const home = createHomeGate();
   const api: ApiClient = {
     ...browsing,
     library: {
       ...browsing.library,
-      list: async (section, query = {}, signal) => {
-        const language = query.language !== undefined ? query.language : activeLanguage();
-        if (!language || query.languageCategoryIds) return browsing.library.list(section, { ...query, language }, signal);
-        const categories = await categoriesOf(section).catch(() => []);
-        const languageCategories = languageCategoryIds(categories, language.split(','));
-        return browsing.library.list(section, { ...query, language, languageCategoryIds: languageCategories }, signal);
-      },
+      list: (section, query, signal) => listLibrary(section, query, signal).finally(home.shown),
     },
   };
 
@@ -181,7 +185,7 @@ export function createAppContext({ config, storage, fetch, direct, api: testApi,
       return { languages, categoryIds: new Set(languageCategoryIds(categories, languages)) };
     },
   });
-  const newSeasons = createNewSeasonsStore({ api, progress, profilePrefs });
+  const newSeasons = createNewSeasonsStore({ api, progress, profilePrefs, afterHome: home.wait });
   const pin = createPinStore({ session, storage });
   const uiLanguage = createUiLanguage({ storage: direct.dataStorage, session, profilePrefs, deviceLanguages });
   void uiLanguage.load();
@@ -263,6 +267,7 @@ export function createAppContext({ config, storage, fetch, direct, api: testApi,
       progress.getState().reset();
       watchlist.getState().reset();
       newSeasons.getState().reset();
+      home.reset();
       if (state.activeProfileId) {
         void progress.getState().load(state.activeProfileId);
         void watchlist.getState().load(state.activeProfileId);
@@ -282,6 +287,7 @@ export function createAppContext({ config, storage, fetch, direct, api: testApi,
     progress.getState().reset();
     watchlist.getState().reset();
     newSeasons.getState().reset();
+    home.reset();
     // Pairing and backups write preferences and subtitle settings too (D-060).
     await Promise.all([profilePrefs.getState().load(), subtitles.settings.getState().load(), pin.getState().refresh()]);
     await session.getState().restore({ keepProfile: true });
