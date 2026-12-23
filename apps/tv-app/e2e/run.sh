@@ -85,6 +85,11 @@ fi
 # provider is back (DECISIONS.md#d-088).
 tv_1() {
   run_flow 01-online
+  # The remote's Red key in the channel overlay (issue #337). Maestro has no colour keys, so adb sends it.
+  run_flow 08-favorite-overlay
+  adb shell input keyevent 183 # KEYCODE_PROG_RED
+  sleep 2
+  run_flow 09-favorite-check
   "$HERE/../../../scripts/stop-e2e-stack.sh"
   run_flow 02-offline
   sleep 1

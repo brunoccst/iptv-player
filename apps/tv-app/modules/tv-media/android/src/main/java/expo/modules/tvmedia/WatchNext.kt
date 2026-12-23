@@ -39,6 +39,7 @@ object WatchNext {
   private const val TYPE_TV_EPISODE = 3
   private const val ASPECT_RATIO_2_3 = 4
   private const val WATCH_NEXT_TYPE_CONTINUE = 0
+  private const val WATCH_NEXT_TYPE_NEXT = 1
 
   /** Android 8+ TVs only; phones have no TV provider. */
   private fun supported(context: Context) =
@@ -90,7 +91,8 @@ object WatchNext {
     val id = entry.getString("id")
     val episode = entry.optString("type") == "episode"
     put(INTERNAL_PROVIDER_ID, id)
-    put(WATCH_NEXT_TYPE, WATCH_NEXT_TYPE_CONTINUE)
+    val next = entry.optBoolean("next")
+    put(WATCH_NEXT_TYPE, if (next) WATCH_NEXT_TYPE_NEXT else WATCH_NEXT_TYPE_CONTINUE)
     put(TYPE, if (episode) TYPE_TV_EPISODE else TYPE_MOVIE)
     put(TITLE, entry.getString("title"))
     if (episode && !entry.isNull("season")) put(SEASON_DISPLAY_NUMBER, entry.getInt("season").toString())
@@ -99,8 +101,11 @@ object WatchNext {
     val poster = if (entry.isNull("posterUrl")) null else entry.getString("posterUrl")
     put(POSTER_ART_URI, poster ?: "android.resource://${context.packageName}/${context.applicationInfo.icon}")
     put(POSTER_ART_ASPECT_RATIO, ASPECT_RATIO_2_3)
-    put(LAST_PLAYBACK_POSITION_MILLIS, entry.getLong("positionMs"))
-    put(DURATION_MILLIS, entry.getLong("durationMs"))
+    // A next episode has not been started: no progress bar.
+    if (!next) {
+      put(LAST_PLAYBACK_POSITION_MILLIS, entry.getLong("positionMs"))
+      put(DURATION_MILLIS, entry.getLong("durationMs"))
+    }
     put(LAST_ENGAGEMENT_TIME_UTC_MILLIS, entry.getLong("lastEngagementMs"))
     put(INTENT_URI, openIntent(context, id).toUri(Intent.URI_INTENT_SCHEME))
   }

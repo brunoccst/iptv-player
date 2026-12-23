@@ -93,7 +93,13 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
   // The category shown: the playing channel's at first, another one chosen with ← (DECISIONS.md#d-253).
   const [shownCategoryId, setShownCategoryId] = useState(categoryId);
   const categories = hooks.useCatalog((s) => s.categories.live?.data ?? []);
-  const category = categories.find((c) => c.id === shownCategoryId)?.name;
+  const category = shownCategoryId === 'favorites' ? t('Favorites') : categories.find((c) => c.id === shownCategoryId)?.name;
+  const favorites = hooks.useFavoriteChannels();
+  const favoriteIds = useMemo(() => new Set(favorites.map((c) => c.id)), [favorites]);
+  // Read when the category is shown, not followed: a channel removed here stays listed, so the focus is not lost and it
+  // can be added back.
+  const favoritesRef = useRef(favorites);
+  favoritesRef.current = favorites;
   useEffect(() => {
     void stores.catalog.getState().loadCategories('live');
   }, [stores.catalog]);
@@ -109,9 +115,12 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
     let cancelled = false;
     setChannels(null);
     setFailed(false);
-    stores.catalog
-      .getState()
-      .loadLiveChannels(shownCategoryId)
+    const catalog = stores.catalog.getState();
+    const request =
+      shownCategoryId === 'favorites'
+        ? catalog.loadLiveChannelsByIds(favoritesRef.current.map((c) => c.id))
+        : catalog.loadLiveChannels(shownCategoryId);
+    request
       .then((list) => {
         if (cancelled) return;
         if (list) setChannels(list);
@@ -221,7 +230,11 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
   const focusOnChannel = useRef(false);
   useRemote(({ key, action }) => {
     if (action !== 'down' || !focusOnChannel.current || !focused.current) return;
-    if (key === 'right' && openedRef.current?.id !== focused.current.id) open(focused.current);
+    // Red adds the focused channel to the favorites or removes it, as on the Live TV page (D-154, issue #337).
+    if (key === 'red') {
+      hooks.toggleFavoriteLiveChannel(focused.current);
+      poke();
+    } else if (key === 'right' && openedRef.current?.id !== focused.current.id) open(focused.current);
     else if (key === 'left' && !pickingRef.current) pickCategories();
   });
 
@@ -268,7 +281,8 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
       >
         {picking ? (
           <CategoryPanel
-            categories={categories}
+            // Favorites only when there are some: an empty list would leave the remote nothing to focus.
+            categories={favorites.length && categories.length ? [{ id: 'favorites', name: t('Favorites') }, ...categories] : categories}
             current={shownCategoryId}
             playing={categoryId}
             width={categoryWidth}
@@ -329,6 +343,11 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
                     now={now}
                     playing={channel.id === channelId}
                     open={opened?.id === channel.id}
+                    favorite={favoriteIds.has(channel.id)}
+                    onFavorite={() => {
+                      hooks.toggleFavoriteLiveChannel(channel);
+                      poke();
+                    }}
                     preferred={!opened && !picking && channel.id === preferredId}
                     onFocus={() => {
                       focused.current = channel;
@@ -378,6 +397,8 @@ function ChannelRow({
   now,
   playing,
   open,
+  favorite,
+  onFavorite,
   preferred,
   onFocus,
   onPress,
@@ -389,6 +410,9 @@ function ChannelRow({
   now: number;
   playing: boolean;
   open: boolean;
+  favorite: boolean;
+  /** Adds it to the favorites or removes it: the ♥ button on phones and the desktop (TV: the Red key). */
+  onFavorite(): void;
   /** Has the focus when the list shows (the playing channel, or the one whose programme was open). */
   preferred: boolean;
   onFocus(): void;
@@ -409,7 +433,12 @@ function ChannelRow({
       ref={self}
       testID={`guide-channel-${channel.id}`}
       accessibilityRole="button"
-      accessibilityLabel={[channel.name, onNow ? t('now: {title}', { title: onNow.title }) : null, playing ? t('playing') : null]
+      accessibilityLabel={[
+        channel.name,
+        onNow ? t('now: {title}', { title: onNow.title }) : null,
+        playing ? t('playing') : null,
+        favorite ? t('favorite') : null,
+      ]
         .filter(Boolean)
         .join(', ')}
       accessibilityState={{ selected: playing, expanded: open }}
@@ -460,6 +489,24 @@ function ChannelRow({
           </Text>
         )}
       </View>
+      {Platform.isTV ? (
+        favorite ? (
+          <Text style={styles.favoriteMark}>♥</Text>
+        ) : null
+      ) : (
+        <Pressable
+          testID={`guide-favorite-${channel.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={
+            favorite ? t('Remove {name} from favorites', { name: channel.name }) : t('Add {name} to favorites', { name: channel.name })
+          }
+          onPress={onFavorite}
+          hitSlop={4}
+          style={styles.openButton}
+        >
+          <Text style={[styles.favoriteButtonText, favorite && styles.favoriteMark]}>{favorite ? '♥' : '♡'}</Text>
+        </Pressable>
+      )}
       <Pressable
         testID={`guide-open-${channel.id}`}
         accessibilityRole="button"
@@ -823,6 +870,8 @@ const styles = StyleSheet.create({
   openButton: { width: 22, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
   openText: { color: colors.muted, fontSize: fonts.heading },
   openTextOn: { color: colors.accent },
+  favoriteButtonText: { color: colors.muted, fontSize: fonts.body },
+  favoriteMark: { color: colors.gold, fontSize: fonts.body },
   programmePanel: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.12)', paddingBottom: spacing.sm },
   header: {
     flexDirection: 'row',

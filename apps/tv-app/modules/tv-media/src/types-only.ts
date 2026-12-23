@@ -56,6 +56,8 @@ export interface TvPlayerViewProps extends ViewProps {
   onTracks?(event: NativeSyntheticEvent<{ tracks: PlayerTrack[] }>): void;
   onEnd?(event: NativeSyntheticEvent<Record<string, never>>): void;
   onError?(event: NativeSyntheticEvent<{ message: string; code: string; detail?: string }>): void;
+  /** The TV went to standby or the app left the screen: the player paused and closed its stream (D-255). */
+  onStandby?(event: NativeSyntheticEvent<Record<string, never>>): void;
 }
 
 export interface TvPlayerViewRef {
@@ -102,6 +104,8 @@ export interface WatchNextEntry {
   positionMs: number;
   durationMs: number;
   lastEngagementMs: number;
+  /** The episode after a finished one: Android's "next" type, without a position (D-258). */
+  next?: boolean;
 }
 
 /** A row this app put in the home screen's "Continue watching"; `browsable` false once the person removed it there. */

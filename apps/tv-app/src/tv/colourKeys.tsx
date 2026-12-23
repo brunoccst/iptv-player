@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
-import { continueWatching, type LibrarySection, type MasterCard, toggleFavoriteChannel, type FavoriteChannel } from '@iptv/shared';
+import { continueWatching, type LibrarySection, type MasterCard, type FavoriteChannel } from '@iptv/shared';
 import { navStore, stores } from '../appContext';
+import { toggleFavoriteLiveChannel } from '../hooks';
 import { currentRoute, playFromContinue } from '../navigation/navStore';
 import { useRemote } from '../tv/remote';
 
@@ -72,14 +73,8 @@ export function toggleOnMyList(title: ColourTitle | null) {
 }
 
 /** Red on a live channel: add it to favorites or remove it. */
-export function toggleFavoriteLiveChannel(channel: LiveChannelFocus | null) {
-  if (!channel) return;
-  const profileId = stores.session.getState().activeProfileId;
-  if (!profileId) return;
-  const prefs = stores.profilePrefs.getState();
-  const current = prefs.prefs[profileId]?.favoriteChannels ?? [];
-  const updated = toggleFavoriteChannel(current, channel.channel);
-  void prefs.update(profileId, { favoriteChannels: updated });
+export function toggleFavoriteLive(channel: LiveChannelFocus | null) {
+  if (channel) toggleFavoriteLiveChannel(channel.channel);
 }
 
 /**
@@ -99,7 +94,7 @@ export function ColourKeys() {
     // On Live TV section, Red toggles favorite channel; elsewhere Red toggles My List
     if (key === 'red') {
       if (route.name === 'section' && route.section === 'live') {
-        toggleFavoriteLiveChannel(focusedLive());
+        toggleFavoriteLive(focusedLive());
       } else {
         toggleOnMyList(colourTitle());
       }
