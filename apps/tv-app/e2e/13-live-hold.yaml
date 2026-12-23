@@ -33,6 +33,15 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: ".*Stress Channel 0001.*"
     timeout: 90000
+# The tap chose the category; the remote's focus is still on the menu. Down into the page, then Right into the channels.
+- repeat:
+    while:
+      notVisible:
+        id: "live-(category|channel)-[0-9]+"
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Down
 - repeat:
     while:
       notVisible:

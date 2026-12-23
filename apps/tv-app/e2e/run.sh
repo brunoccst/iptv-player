@@ -142,8 +142,9 @@ live_hold() {
   "$HERE/../../../scripts/stop-e2e-stack.sh"
   sleep 1
   FAKE_PANEL_STRESS=2000 "$HERE/../../../scripts/start-e2e-stack.sh"
-  run_flow 13-live-hold
-  local key at=0 before round
+  run_flow 13-live-hold || return 1
+  local key at before round
+  at="$(settle_focus | grep -oE 'resource-id="live-channel-[0-9]+"' | grep -oE '[0-9]+' | head -1)"
   for round in 20 20 20 20 19 19; do
     key="$round"
     before="$at"

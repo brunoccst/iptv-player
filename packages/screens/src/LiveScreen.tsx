@@ -478,10 +478,12 @@ function ChannelList({ channels, selectedChannelId, previewPrimed, onPlayChannel
     [selectedChannelId, previewPrimed, onPlayChannel, onPrimePreview, onFocus, onBlur, grid, navUp, last],
   );
 
-  // TV: use TvChannelLines virtualization (like TitleGrid's TvLines)
+  // TV: use TvChannelLines virtualization (like TitleGrid's TvLines). onlyCentering: a ScrollView that scrolls by
+  // itself can take the focus, and a held key then leaves the list (DECISIONS.md#d-269).
   if (Platform.isTV) {
     return (
-      <ScrollView
+      <CenteringScrollView
+        onlyCentering
         style={styles.channelColumn}
         testID="live-channels"
         accessibilityLabel={t('Channel list')}
@@ -498,7 +500,7 @@ function ChannelList({ channels, selectedChannelId, previewPrimed, onPlayChannel
           navUp={navUp}
           grid={grid}
         />
-      </ScrollView>
+      </CenteringScrollView>
     );
   }
 
