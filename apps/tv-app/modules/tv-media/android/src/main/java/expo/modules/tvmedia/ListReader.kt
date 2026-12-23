@@ -51,7 +51,7 @@ internal object ListReader {
   private const val GONE_BATCH = 5000
 
   /**
-   * The last library's items by a hash of their saved fields; each is paired with at most one new entry, so repeated
+   * The last library's items by a hash of their saved fields (kept in its `_sum2` table, D-265); each is paired with at most one new entry, so repeated
    * entries count (D-262).
    */
   private class OldItems {
@@ -98,12 +98,12 @@ internal object ListReader {
     private var hashNanos = 0L
     private var writeNanos = 0L
 
-    /** The last library's items, which the entries are compared with as they arrive (D-262). */
+    /** The last library's items, which the entries are compared with as they arrive (D-262), by their hashes (D-265). */
     fun readOld() {
       val base = save.base ?: return
       val started = System.nanoTime()
       val items = OldItems()
-      LibraryDb.readItems(save.context, "${base}_i") { rowId, entry -> items.add(keyOf(hash(entry)), rowId) }
+      LibraryDb.readKeys(save.context, base, { keyOf(hash(it)) }) { rowId, key -> items.add(key, rowId) }
       old = items
       oldNanos = System.nanoTime() - started
     }
