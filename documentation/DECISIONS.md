@@ -166,6 +166,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-258](#d-258) | TV home screen row: next episode after a finished one |
 | [D-259](#d-259) | Load timings in the Log |
 | [D-260](#d-260) | Home stays fast after a library update |
+| [D-262](#d-262) | Only changed titles are saved on TV and phone |
 
 ## Merged and retired IDs
 
@@ -1725,3 +1726,13 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - At the end of an update that changed titles, the filtered lists asked for since the app started (up to 16 a section) are worked out again before the update says it is done.
 - The delayed daily update (D-242) started after the app had read "done" and stopped watching. The API now says when an update starts (`onUpdateStarted`), and the store reads the status again.
 - An update that kept every title says `unchanged`, and the watchers leave the rows as they are. New quality and new seasons are still checked.
+
+## D-262
+
+**An update saves only the changed entries (TV, phone)** — 2026-12-23 (TV log: about a minute of work after the download changed 125 titles)
+
+- When the last library can be a starting point, `ListReader.kt` first reads its items as 64-bit hashes of their saved fields. An arriving entry that is the same is only paired with its row (`_x`); the others are saved at their place in the list (`_r`, row id); at the end the rows nothing took are noted (`_n`). `sqlLibrary` brings back the unchanged entries of changed titles, so grouping sees the same rows as when everything is saved, and gives the same result.
+- A whole new library (most items changed) brings back every entry first.
+- Removed rows are noted only when the list ended properly. A failed or cut-off download drops its tables; the library stays.
+- Pairs made against a library whose titles changed meanwhile are refused (`library.ver`, D-260).
+- The Kotlin side has no unit test; `10-refresh.yaml` runs it on the emulator. The desktop app still saves whole lists.

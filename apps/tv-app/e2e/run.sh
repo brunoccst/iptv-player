@@ -44,7 +44,8 @@ diagnose() {
 
 run_flow() {
   local name="$1"
-  maestro test "$HERE/$name.yaml" -e APP_ID="$APP_ID" --format junit --output "$OUT/$name.xml" \
+  shift
+  maestro test "$HERE/$name.yaml" -e APP_ID="$APP_ID" "$@" --format junit --output "$OUT/$name.xml" \
     --debug-output "$OUT/$name" --test-output-dir "$OUT/$name" || { diagnose "$name"; return 1; }
 }
 
@@ -95,6 +96,19 @@ tv_1() {
   sleep 1
   "$HERE/../../../scripts/start-e2e-stack.sh"
   run_flow 03-direct
+
+  # A title more at the provider, then gone again: the native reader saves only what changed (D-262).
+  "$HERE/../../../scripts/stop-e2e-stack.sh"
+  sleep 1
+  FAKE_PANEL_STRESS=1 "$HERE/../../../scripts/start-e2e-stack.sh"
+  run_flow 10-refresh -e EXPECT=".*: 1 new, 0 changed and 0 removed.*"
+  "$HERE/../../../scripts/stop-e2e-stack.sh"
+  sleep 1
+  "$HERE/../../../scripts/start-e2e-stack.sh"
+  run_flow 10-refresh -e EXPECT=".*: 0 new, 0 changed and 1 removed.*"
+  # The lists were paired with the last library, not saved whole.
+  adb logcat -d -v brief -s ReactNativeJS:V | grep -E 'entries saved .*, [1-9][0-9]* unchanged' ||
+    { diagnose 10-refresh; echo "No list was saved against the last library."; exit 1; }
 }
 
 focused_view() {

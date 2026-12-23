@@ -5,7 +5,7 @@ import { createFakePanel } from '../testing/fakePanel';
 import { createNodeSqlDatabase } from '../testing/nodeSqlDatabase';
 import { createDirectApiClient } from './directApiClient';
 import { compactKey, parseTitle } from './normalizer/parser';
-import { buildMasters, masterId, type NormalizerItem } from './normalizer/pipeline';
+import { buildMasters, masterId, savedItem, type NormalizerItem } from './normalizer/pipeline';
 import { packer } from './libraryCodec';
 import { nameRow, type NameRow } from './nameRow';
 import { appLog } from '../utils/logger';
@@ -638,6 +638,107 @@ describe('library in SQLite (D-121)', () => {
       const after = await createSqlLibrary(counting, async () => undefined).list(second.saved, { ...query, limit: 30 });
       expect(counts).toHaveLength(2);
       expect(after.total).toBeLessThanOrEqual(hero.total);
+    });
+
+    /**
+     * What `ListReader.kt` does with a `base` (D-262): each entry the last library holds unchanged is only paired with its
+     * row; the others are saved at their place in the list; at the end of a whole list, the rows nothing took are noted.
+     */
+    async function saveChanged(
+      db: ReturnType<typeof createNodeSqlDatabase>,
+      library: ReturnType<typeof createSqlLibrary>,
+      list: Item[],
+      cut = list.length,
+    ) {
+      const table = await library.createItems();
+      const base = (await library.prepareDelta(table, 'acc', 'movie'))!;
+      const columns = 'sid, name, cat, poster, rating, added, released, ext, tmdb, ryear';
+      const old = new Map<string, number[]>();
+      for (const [rowid, ...fields] of await db.query(`SELECT rowid, ${columns} FROM ${base.table}_i`)) {
+        const key = JSON.stringify(fields);
+        old.set(key, [...(old.get(key) ?? []), Number(rowid)]);
+      }
+      const saved = list.map((item) => savedItem(item)!);
+      for (const [index, item] of saved.slice(0, cut).entries()) {
+        const fields = [
+          item.streamId,
+          item.name,
+          item.categoryId,
+          item.posterUrl,
+          item.rating,
+          item.addedAt,
+          item.released,
+          item.containerExtension,
+          item.tmdbId,
+          item.releaseYear,
+        ];
+        const same = old.get(JSON.stringify(fields))?.pop();
+        if (same === undefined)
+          await db.run([
+            { sql: `INSERT INTO ${table}_r (rowid, ${columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, rows: [[index + 1, ...fields]] },
+          ]);
+        else await db.run([{ sql: `INSERT INTO ${table}_x (rid, oid) VALUES (?, ?)`, rows: [[index + 1, same]] }]);
+      }
+      if (cut === list.length)
+        for (const rowid of [...old.values()].flat()) await db.run([{ sql: `INSERT INTO ${table}_n (oid) VALUES (?)`, rows: [[rowid]] }]);
+      return { table, fingerprint: listFingerprint(list), delta: { ...base, saved: saved.length } };
+    }
+
+    const changed = (list: Item[], every: number, change: (item: Item) => Item) =>
+      list.map((item, index) => (index % every === 3 ? change(item) : item));
+    it.each<[string, (list: Item[]) => Item[]]>([
+      ['added', (list) => [{ id: 9100, name: 'Fresh One (2025)', categoryId: '3', addedAt: 1_950_000_000 }, ...list]],
+      ['removed', (list) => list.filter((_, index) => index % 41 !== 3)],
+      ['renamed', (list) => changed(list, 47, (item) => ({ ...item, name: `${item.name} Again` }))],
+      ['moved to another category', (list) => changed(list, 43, (item) => ({ ...item, categoryId: '5' }))],
+      ['rated anew', (list) => changed(list, 37, (item) => ({ ...item, rating: 9.1 }))],
+      ['given a TMDB id', (list) => changed(list, 53, (item) => ({ ...item, tmdbId: '424242' }))],
+      ['repeating stream ids', (list) => [...list, ...list.slice(0, 5), { ...list[7]!, name: 'Twin (2001)' }]],
+      ['in another order', (list) => [...list.slice(100), ...list.slice(0, 100), { id: 9101, name: 'Late One', categoryId: '1' }]],
+      ['mostly changed', (list) => changed(list, 4, (item) => ({ ...item, name: `${item.name} II` })).slice(50)],
+    ])(
+      'saving only the changed items gives what a whole build gives: items %s (D-262)',
+      async (_case, change) => {
+        const before = items(600);
+        const after = change(before);
+        const db = createNodeSqlDatabase();
+        const library = createSqlLibrary(db, async () => undefined);
+        await library.build('acc', 'movie', '2026-01-01T00:00:00Z', before);
+        const source = await saveChanged(db, library, after);
+        const built = await library.build('acc', 'movie', '2026-01-02T00:00:00Z', source);
+        // The same as the update that saves everything (which the tests above compare with a whole build).
+        const other = createNodeSqlDatabase();
+        const usual = createSqlLibrary(other, async () => undefined);
+        await usual.build('acc', 'movie', '2026-01-01T00:00:00Z', before);
+        const expected = await usual.build('acc', 'movie', '2026-01-02T00:00:00Z', after);
+        expect(built.changes).toEqual(expected.changes);
+        expect(await contents(db, library, built.saved)).toEqual(await contents(other, usual, expected.saved));
+        // The next update pairs with what this one left.
+        const again = await library.build('acc', 'movie', '2026-01-03T00:00:00Z', await saveChanged(db, library, before));
+        const back = await usual.build('acc', 'movie', '2026-01-03T00:00:00Z', before);
+        expect(await contents(db, library, again.saved)).toEqual(await contents(other, usual, back.saved));
+        // Nothing is left of what the two updates worked out, once dropped in the background.
+        await vi.waitFor(async () =>
+          expect(await db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name GLOB 'lib[0-9]*_[rxnk]'")).toEqual([]),
+        );
+      },
+      60_000,
+    );
+
+    it('a cut-off list removes nothing, and pairs made against a changed library are refused (D-262)', async () => {
+      const before = items(200);
+      const db = createNodeSqlDatabase();
+      const library = createSqlLibrary(db, async () => undefined);
+      const first = await library.build('acc', 'movie', '2026-01-01T00:00:00Z', before);
+      const expected = await contents(db, library, first.saved);
+      // Half the list, then the connection drops: the download fails and its tables are dropped.
+      const half = await saveChanged(db, library, before, 100);
+      await library.discard(half.table);
+      expect(await contents(db, library, (await library.open('acc')).movie!)).toEqual(expected);
+      expect(await leftovers(db, first.saved.table)).toEqual([]);
+      const stale = await saveChanged(db, library, before.slice(1));
+      await library.build('acc', 'movie', '2026-01-02T00:00:00Z', before.slice(2));
+      await expect(library.build('acc', 'movie', '2026-01-03T00:00:00Z', stale)).rejects.toThrow('changed while');
     });
 
     it('keeps a filter’s count and titles after an update that changed no title (D-260)', async () => {

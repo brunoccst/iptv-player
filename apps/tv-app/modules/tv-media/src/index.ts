@@ -46,7 +46,7 @@ declare class TvMediaModule extends NativeModule<TvMediaEvents> {
   /**
    * Provider lists read on a background thread (D-115); see `ListReader` in @iptv/shared. `guideFromMs` > 0: an XMLTV
    * guide, cut into batches of the programmes that overlap [guideFromMs, guideToMs) (issue #119). `save`
-   * ("movie:lib1_r", else empty): a movie or series list saved into that library items table; only its end comes back
+   * ("movie:lib1_r", with the last library "movie:lib2_r:lib1" to save only what changed, D-262; else empty): a movie or series list saved into that library items table; only its end comes back
    * (D-135).
    */
   openList(

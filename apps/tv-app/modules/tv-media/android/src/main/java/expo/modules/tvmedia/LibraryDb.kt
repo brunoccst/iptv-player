@@ -29,6 +29,7 @@ internal object LibraryDb {
   /** Page cache of the connection that writes, in KB (SQLite's default is about 2 MB). */
   private const val CACHE_KB = 16 * 1024
   private const val READERS = 2
+  private const val READ_ROWS = 2000
   private val writer = Executors.newSingleThreadExecutor { Thread(it, "library-db-write") }
   /** Two readers: Android's pool gives each thread its own connection with write-ahead logging (D-242). */
   private val reader = Executors.newFixedThreadPool(READERS) { Thread(it, "library-db-read") }
@@ -97,26 +98,31 @@ internal object LibraryDb {
    * Saves movie or series entries into a library items table (`sqlLibrary.ts`, `_r`) in one transaction, on the
    * calling thread: the list's reader (D-135). Throws when the database fails; the list then ends with an error.
    */
-  fun saveItems(context: Context, table: String, entries: List<SavedEntry>) {
+  fun saveItems(context: Context, table: String, entries: List<SavedEntry>, rowIds: List<Long>? = null) {
     if (entries.isEmpty()) return
     val database = open(context)
     database.beginTransactionNonExclusive()
     try {
+      // With [rowIds] (only some of the list, D-262), each entry keeps its place in the list as its row id.
+      val id = if (rowIds == null) "" else "rowid, "
+      val place = if (rowIds == null) "" else "?, "
       database.compileStatement(
-        "INSERT INTO $table (sid, name, cat, poster, rating, added, released, ext, tmdb, ryear) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO $table (${id}sid, name, cat, poster, rating, added, released, ext, tmdb, ryear) VALUES (${place}?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       ).use { insert ->
-        for (entry in entries) {
+        val shift = if (rowIds == null) 0 else 1
+        entries.forEachIndexed { index, entry ->
           insert.clearBindings()
-          insert.bindString(1, entry.streamId)
-          insert.bindString(2, entry.name)
-          bindText(insert, 3, entry.categoryId)
-          bindText(insert, 4, entry.posterUrl)
-          if (entry.rating == null) insert.bindNull(5) else insert.bindDouble(5, entry.rating)
-          bindLong(insert, 6, entry.addedAt)
-          bindLong(insert, 7, entry.released)
-          bindText(insert, 8, entry.containerExtension)
-          bindText(insert, 9, entry.tmdbId)
-          bindLong(insert, 10, entry.releaseYear)
+          if (rowIds != null) insert.bindLong(1, rowIds[index])
+          insert.bindString(shift + 1, entry.streamId)
+          insert.bindString(shift + 2, entry.name)
+          bindText(insert, shift + 3, entry.categoryId)
+          bindText(insert, shift + 4, entry.posterUrl)
+          if (entry.rating == null) insert.bindNull(shift + 5) else insert.bindDouble(shift + 5, entry.rating)
+          bindLong(insert, shift + 6, entry.addedAt)
+          bindLong(insert, shift + 7, entry.released)
+          bindText(insert, shift + 8, entry.containerExtension)
+          bindText(insert, shift + 9, entry.tmdbId)
+          bindLong(insert, shift + 10, entry.releaseYear)
           insert.executeInsert()
         }
       }
@@ -124,6 +130,73 @@ internal object LibraryDb {
     } finally {
       database.endTransaction()
     }
+  }
+
+  /** Which row of the last library (second) each unchanged entry, by its place in the new list, is (D-262). */
+  fun savePairs(context: Context, table: String, pairs: List<Pair<Long, Long>>) {
+    insertLongs(context, "INSERT INTO $table (rid, oid) VALUES (?, ?)", pairs.size) { insert, index ->
+      insert.bindLong(1, pairs[index].first)
+      insert.bindLong(2, pairs[index].second)
+    }
+  }
+
+  /** The last library's rows that are not in the new list (D-262). */
+  fun saveGone(context: Context, table: String, rowIds: List<Long>) {
+    insertLongs(context, "INSERT INTO $table (oid) VALUES (?)", rowIds.size) { insert, index -> insert.bindLong(1, rowIds[index]) }
+  }
+
+  private fun insertLongs(context: Context, sql: String, count: Int, bind: (SQLiteProgram, Int) -> Unit) {
+    if (count == 0) return
+    val database = open(context)
+    database.beginTransactionNonExclusive()
+    try {
+      database.compileStatement(sql).use { insert ->
+        for (index in 0 until count) {
+          insert.clearBindings()
+          bind(insert, index)
+          insert.executeInsert()
+        }
+      }
+      database.setTransactionSuccessful()
+    } finally {
+      database.endTransaction()
+    }
+  }
+
+  /** Every row of a library's items table as it was saved, a part at a time so no cursor holds them all (D-262). */
+  fun readItems(context: Context, table: String, out: (Long, SavedEntry) -> Unit) {
+    val database = open(context)
+    var after = 0L
+    do {
+      var rows = 0
+      database.rawQuery(
+        "SELECT rowid, sid, name, cat, poster, rating, added, released, ext, tmdb, ryear FROM $table " +
+          "WHERE rowid > $after ORDER BY rowid LIMIT $READ_ROWS",
+        null,
+      ).use { cursor ->
+        fun text(column: Int): String? = if (cursor.isNull(column)) null else cursor.getString(column)
+        fun long(column: Int): Long? = if (cursor.isNull(column)) null else cursor.getLong(column)
+        while (cursor.moveToNext()) {
+          after = cursor.getLong(0)
+          rows++
+          out(
+            after,
+            SavedEntry(
+              streamId = cursor.getString(1),
+              name = cursor.getString(2),
+              categoryId = text(3),
+              posterUrl = text(4),
+              rating = if (cursor.isNull(5)) null else cursor.getDouble(5),
+              addedAt = long(6),
+              released = long(7),
+              containerExtension = text(8),
+              tmdbId = text(9),
+              releaseYear = long(10),
+            ),
+          )
+        }
+      }
+    } while (rows == READ_ROWS)
   }
 
   private fun bindText(program: SQLiteProgram, index: Int, value: String?) {
