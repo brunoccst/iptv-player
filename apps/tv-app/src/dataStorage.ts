@@ -43,7 +43,8 @@ async function read(file: File): Promise<string> {
 
 function write(file: File, value: string) {
   if (!file.exists) file.create();
-  file.write(value);
+  // Sync on purpose: Expo 58 made `write` async, and a value must be on disk when `setItem` returns (DECISIONS.md#d-241).
+  file.writeSync(value);
 }
 
 /** Removes the parts of an earlier value from `from` on. */

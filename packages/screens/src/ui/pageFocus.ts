@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useRef } from 'react';
-import { findNodeHandle, type NativeSyntheticEvent, type View } from 'react-native';
+import { findNodeHandle, type NativeSyntheticEvent } from 'react-native';
+import type { ViewInstance } from 'react-native';
 
 /** A page's focusable native view (react-native-tvos adds `requestTVFocus`). */
-export type PageView = View & { requestTVFocus?(): void; isConnected?: boolean };
+export type PageView = ViewInstance & { requestTVFocus?(): void; isConnected?: boolean };
 interface Box {
   x: number;
   y: number;
@@ -104,7 +105,7 @@ export function firstOnScreen<T>(items: { view: T; box: Box | null }[], screen: 
  * value is held as it was, so nothing behind asks; a value that came up meanwhile is not acted on after it closes
  * either, until it changes again (no jump on closing).
  */
-export function usePageFocusable(wanted: boolean | undefined): { preferred: boolean; ref: (view: View | null) => void } {
+export function usePageFocusable(wanted: boolean | undefined): { preferred: boolean; ref: (view: ViewInstance | null) => void } {
   const page = useContext(PageFocusContext);
   const behind = !!page?.behind;
   const value = !!wanted;
@@ -117,7 +118,7 @@ export function usePageFocusable(wanted: boolean | undefined): { preferred: bool
   const unregister = useRef<(() => void) | null>(null);
   const register = page?.register;
   const ref = useCallback(
-    (view: View | null) => {
+    (view: ViewInstance | null) => {
       unregister.current?.();
       unregister.current = view && register ? register(view as PageView) : null;
     },

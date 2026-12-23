@@ -56,6 +56,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     './plugins/withReleaseSigning.js',
     // More Java heap on low-memory TVs (issue #109, D-115).
     './plugins/withLargeHeap.js',
+    // The phone player's small window (D-256).
+    './plugins/withPictureInPicture.js',
   ],
   extra: {
     APP_NAME: requireEnv('APP_NAME'),

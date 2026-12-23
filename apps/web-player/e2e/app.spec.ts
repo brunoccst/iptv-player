@@ -50,6 +50,25 @@ test('plays HLS through the relay with keyboard skip, hover frame preview and ve
   await expectPlaying(page);
 });
 
+test('the player has a picture-in-picture button for the video (D-256)', async ({ page }) => {
+  // The browser's own window cannot be driven by a test: the request is recorded instead.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'pictureInPictureEnabled', { get: () => true });
+    HTMLVideoElement.prototype.requestPictureInPicture = function () {
+      this.dataset.pictureInPicture = 'asked';
+      this.dispatchEvent(new Event('enterpictureinpicture'));
+      return Promise.resolve({} as PictureInPictureWindow);
+    };
+  });
+  await page.getByRole('button', { name: 'Big Test Movie' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Play' }).click();
+  await expectPlaying(page);
+  await page.mouse.move(100, 100);
+  await page.getByRole('button', { name: 'Picture in picture' }).click();
+  await expect(page.locator('.player__video')).toHaveAttribute('data-picture-in-picture', 'asked');
+  await expect(page.getByRole('button', { name: 'Exit picture in picture' })).toBeVisible();
+});
+
 test('MKV-only titles explain they need the TV app', async ({ page }) => {
   await page.getByRole('button', { name: 'Matroska Only' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Play' }).click();

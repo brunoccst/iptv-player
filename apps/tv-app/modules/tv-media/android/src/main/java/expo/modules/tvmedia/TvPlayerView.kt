@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import androidx.activity.ComponentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -18,6 +19,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.HttpDataSource
@@ -47,7 +49,7 @@ class PlayerSource : Record {
 
 /**
  * ExoPlayer surface without built-in controls; React Native draws the UI and drives it via props and view
- * functions. Emits status, progress (every 500 ms), tracks, end, error and standby events.
+ * functions. Emits status, progress (every 500 ms), tracks, end, error, standby and picture-in-picture events.
  *
  * Standby or leaving the app (screen off, activity stopped) stops the player, which closes the stream's connection;
  * playing again reconnects. See DECISIONS.md#d-255.
@@ -62,6 +64,7 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
   private val onEnd by EventDispatcher()
   private val onError by EventDispatcher()
   private val onStandby by EventDispatcher()
+  private val onPictureInPicture by EventDispatcher()
 
   private val handler = Handler(Looper.getMainLooper())
   private var player: ExoPlayer? = null
@@ -79,6 +82,25 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
     layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
   }
 
+  private val pictureInPicture = PictureInPicture(
+    context = context,
+    activityOf = { appContext.currentActivity as? ComponentActivity },
+    video = playerView,
+    home = this,
+    playing = {
+      player?.let { it.playWhenReady && (it.playbackState == Player.STATE_READY || it.playbackState == Player.STATE_BUFFERING) } == true
+    },
+    wantsToPlay = { player?.playWhenReady == true },
+    videoSize = { player?.videoSize?.takeIf { it.width > 0 && it.height > 0 }?.let { it.width to it.height } },
+    togglePlay = {
+      // The small window's button: the screen is told, so its own play/pause button agrees.
+      val pause = player?.playWhenReady == true
+      setPaused(pause)
+      onPictureInPicture(mapOf("paused" to pause))
+    },
+    onActive = { active -> onPictureInPicture(mapOf("active" to active)) },
+  )
+
   private val ticker = object : Runnable {
     override fun run() {
       emitProgress()
@@ -90,6 +112,7 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
     override fun onPlaybackStateChanged(state: Int) {
       onStatus(mapOf("state" to stateName(state), "isPlaying" to (player?.isPlaying == true)))
       if (state == Player.STATE_ENDED) onEnd(mapOf<String, Any>())
+      pictureInPicture.update()
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -98,7 +121,10 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
       onStatus(mapOf("state" to stateName(player?.playbackState ?: Player.STATE_IDLE), "isPlaying" to isPlaying))
     }
 
+    override fun onVideoSizeChanged(videoSize: VideoSize) = pictureInPicture.update()
+
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+      pictureInPicture.update()
       // Headphones unplugged or Bluetooth headset gone: ExoPlayer paused rather than play on the speaker (#83).
       // Tell the screen, so its play/pause button shows the pause and Play resumes.
       if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) {
@@ -220,6 +246,10 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
     if (!value) leaveStandby()
   }
 
+  fun setPictureInPicture(labels: PictureInPictureLabels?) {
+    pictureInPicture.labels = labels
+  }
+
   fun seekTo(positionMs: Double) {
     player?.seekTo(positionMs.toLong().coerceAtLeast(0))
     emitProgress()
@@ -318,6 +348,7 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
     standby = false
     playerView.player = null
     keepScreenOn = false
+    pictureInPicture.update()
   }
 
   override fun onAttachedToWindow() {
@@ -325,10 +356,12 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
     owner = appContext.currentActivity as? LifecycleOwner
     owner?.lifecycle?.addObserver(stopObserver)
     context.registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+    pictureInPicture.attach()
   }
 
   override fun onDetachedFromWindow() {
     super.onDetachedFromWindow()
+    pictureInPicture.detach()
     owner?.lifecycle?.removeObserver(stopObserver)
     owner = null
     runCatching { context.unregisterReceiver(screenOffReceiver) }

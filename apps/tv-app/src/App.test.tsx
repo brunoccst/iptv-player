@@ -910,7 +910,7 @@ describe('App (TV)', () => {
     });
     const backup = new File(Paths.document, 'old-device.iptvbackup');
     const oldData = createMemoryStorage({ 'settings.playback': JSON.stringify({ audioDecoder: 'ffmpeg' }) });
-    backup.write(await exportUserData({ secure: old, data: oldData, settingsKeys: ['settings.playback'] }, 'correct horse'));
+    backup.writeSync(await exportUserData({ secure: old, data: oldData, settingsKeys: ['settings.playback'] }, 'correct horse'));
     jest.mocked(File.pickFileAsync).mockResolvedValueOnce({ canceled: false, result: backup } as never);
 
     await render(<App />);

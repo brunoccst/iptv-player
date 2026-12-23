@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 // Read through the namespace: React Native Web (desktop) has no TVFocusGuideView, and a named import of it fails there.
 import * as ReactNative from 'react-native';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { selectActiveProfile, t } from '@iptv/shared';
 import { useScreenHost } from './host';
 import { ColourDot } from './ui/ColourDot';
@@ -24,9 +25,9 @@ const LINKS: { section: NavSection; label: () => string }[] = [
 ];
 
 /** The current page's link in the nav, for a page that sends Up there itself (`nextFocusUp`). */
-let navTarget: ReactNative.View | null = null;
+let navTarget: ReactNative.ViewInstance | null = null;
 const navTargetListeners = new Set<() => void>();
-function setNavTarget(target: ReactNative.View | null) {
+function setNavTarget(target: ReactNative.ViewInstance | null) {
   if (navTarget === target) return;
   navTarget = target;
   navTargetListeners.forEach((listener) => listener());
@@ -36,7 +37,8 @@ const subscribeNavTarget = (listener: () => void) => {
   return () => navTargetListeners.delete(listener);
 };
 /** TV: Up from the top of a page lands on the current page's link in the nav, not on whatever is nearest. */
-export const useNavFocusTarget = (): ReactNative.View | undefined => useSyncExternalStore(subscribeNavTarget, () => navTarget) ?? undefined;
+export const useNavFocusTarget = (): ReactNative.ViewInstance | undefined =>
+  useSyncExternalStore(subscribeNavTarget, () => navTarget) ?? undefined;
 
 /**
  * The top nav, the same on every app (issue #237, DECISIONS.md#d-208): brand, page links, search box and the account
@@ -82,7 +84,7 @@ export function TopNav({
   const web = Platform.OS === 'web';
 
   // Desktop: the focus goes back to the avatar when the menu closes (Escape, a pick, a click beside it).
-  const avatar = useRef<ReactNative.View>(null);
+  const avatar = useRef<ReactNative.ViewInstance>(null);
   const wasOpen = useRef(menuOpen);
   useEffect(() => {
     if (web && wasOpen.current && !menuOpen) (avatar.current as unknown as HTMLElement | null)?.focus();
@@ -216,7 +218,7 @@ function SearchBox({
   onOpened?(): void;
 }) {
   const tv = Platform.isTV;
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
   const [editing, setEditing] = useState(false);
   useEffect(() => {
@@ -317,7 +319,7 @@ function NavPressable({
   onPress,
   children,
 }: {
-  ref?: React.Ref<ReactNative.View>;
+  ref?: React.Ref<ReactNative.ViewInstance>;
   label: string;
   testID: string;
   selected?: boolean;
@@ -327,7 +329,7 @@ function NavPressable({
   children(focused: boolean): ReactNode;
 }) {
   const [focused, setFocused] = useState(false);
-  const self = useRef<ReactNative.View>(null);
+  const self = useRef<ReactNative.ViewInstance>(null);
   // The current page's link is where Up from the page goes (useNavFocusTarget). The avatar is "selected" while the
   // menu is open, but it is not a page link.
   const pageLink = selected && !plain;

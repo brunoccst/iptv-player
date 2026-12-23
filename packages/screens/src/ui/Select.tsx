@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 import { useCenterOnFocus } from './CenterScroll';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type FocusDestination } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { colors, fonts, radius } from './theme';
 import { Icon } from './Icon';
-import { focus } from './focus';
+import { focus, nextFocus, type FocusDestination } from './focus';
 
 export interface SelectOption {
   value: string;
@@ -34,7 +35,7 @@ export function Select({
   onFocus?(): void;
   onBlur?(): void;
   /** The box's view, e.g. for a neighbour's `nextFocusUp`/`nextFocusDown`. */
-  focusRef?: (view: View | null) => void;
+  focusRef?: (view: ViewInstance | null) => void;
   /** TV: the views that Up/Down go to, instead of the nearest ones. */
   nextFocusUp?: FocusDestination;
   nextFocusDown?: FocusDestination;
@@ -45,7 +46,7 @@ export function Select({
   const centering = useCenterOnFocus();
   // Kept the same between renders: a new one would hand `focusRef` null and the view again on every render.
   const ref = useCallback(
-    (view: View | null) => {
+    (view: ViewInstance | null) => {
       (centering.ref as { current: unknown }).current = view;
       focusRef?.(view);
     },
@@ -56,8 +57,8 @@ export function Select({
       <Pressable
         ref={ref}
         testID={testID}
-        nextFocusUp={nextFocusUp}
-        nextFocusDown={nextFocusDown}
+        nextFocusUp={nextFocus(nextFocusUp)}
+        nextFocusDown={nextFocus(nextFocusDown)}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${current?.label ?? ''}`}
         onPress={() => setOpen(true)}
