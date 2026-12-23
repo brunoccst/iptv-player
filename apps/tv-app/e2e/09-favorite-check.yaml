@@ -1,0 +1,10 @@
+# Part 2: Red made the playing channel a favorite. The overlay closes by itself, so Up opens it again.
+appId: ${APP_ID}
+---
+- pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible:
+      id: "guide-channel-301"
+      text: ".*favorite.*"
+    timeout: 20000
+- takeScreenshot: 40-favorite-overlay

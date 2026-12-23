@@ -1,0 +1,26 @@
+# The remote's Red key in the channel overlay, part 1 (issue #337): open the overlay over the playing channel, which has
+# the focus. run.sh then sends Red (Maestro has no colour keys) and runs 09-favorite-check.
+appId: ${APP_ID}
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 90000
+- tapOn:
+    id: "nav-live"
+- extendedWaitUntil:
+    visible:
+      id: "epg-progress-start"
+    timeout: 90000
+- tapOn:
+    id: "epg-progress-start"
+- extendedWaitUntil:
+    visible:
+      id: "player-screen"
+    timeout: 30000
+- pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible:
+      id: "guide-channel-301"
+    timeout: 20000

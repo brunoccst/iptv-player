@@ -64,6 +64,8 @@ describe('withKidsFilter', () => {
 
     expect((await api.catalog.categories('movies')).map((c) => c.id)).toEqual(['m2']);
     expect((await api.catalog.liveChannels(null)).map((c) => c.id)).toEqual(['1']);
+    // Favorites are asked for by id: still only the allowed ones (issue #337).
+    expect((await api.catalog.liveChannels(null, undefined, { ids: ['1', '2'] })).map((c) => c.id)).toEqual(['1']);
     expect(await api.catalog.movies(null)).toEqual([]);
 
     await api.library.list('movies', { categoryId: 'm1', search: 'x' });

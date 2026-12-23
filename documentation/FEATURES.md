@@ -246,6 +246,12 @@ The Live TV page: categories on the left, a guide grid of channels and programme
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. ↑/↓ through the categories, Channel +/− and moving the hours with ←/→ are TV only (phone and desktop: Earlier / Later).
 
+### Favorite channels
+
+Each profile can keep up to 100 channels in **Favorites**, the first category on Live TV, newest first. TV: the Red key on a channel, on the Live TV page or in the channel overlay, adds or removes it. Phone and desktop: **♡ Favorite** under the preview of the chosen channel, or the ♡ button on its row in the overlay. In the overlay, Favorites is among the categories once there are some (TV: favorite channels carry ♥); a channel removed while that list is open stays in it until the category is chosen again, so it can be added back. Kids profiles see only the channels they are allowed. Favorites are part of sync and backups; on sync, the later add or removal of each channel wins (D-257, issue #337). They appear on Live TV only, not in My List or on Home.
+
+**Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: Red key · phone and desktop: ♡ buttons.
+
 ### Catch-up
 
 On channels whose provider keeps recordings, past programmes can be watched from the recording, and the programme on now from its start. Recorded programmes carry ↺ in the guide, which goes back up to a day; programmes older than the provider says it keeps them (`tv_archive_duration`) are not offered (issue #247). TV: OK on an ended programme plays it, holding OK on the programme on now starts it from the beginning. Phone and desktop: a programme's details offer Watch (ended) or From the start (on now) next to Watch live. In Live TV, choosing an ended recorded programme shows Watch recording on the preview, also before the channel's preview is loaded (issue #358). A recording plays like a video: pause, seek and skip work, there is no LIVE tag, and no progress is kept (D-032, issue #226).
