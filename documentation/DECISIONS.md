@@ -165,6 +165,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-257](#d-257) | Favorite channels: one toggle for every app, removals sync |
 | [D-258](#d-258) | TV home screen row: next episode after a finished one |
 | [D-259](#d-259) | Load timings in the Log |
+| [D-260](#d-260) | Home stays fast after a library update |
 
 ## Merged and retired IDs
 
@@ -1715,3 +1716,12 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - The "read N new names" line splits into finding, reading and marking seen.
 - `LibraryDb.kt` counts calls that waited 10 ms or more for their thread; `dbWaits` hands them over and resets. Logged at the start of a library update (what happened before it) and after it. Waiting inside SQLite for its write lock is not counted.
 - Home logs once per opening when its first Top rated, Series or category row has titles.
+
+## D-260
+
+**Home stays fast after a library update** — 2026-12-23 (Bruno: the TV is slow loading)
+
+- List totals and a profile's visible titles (D-243, D-244) were tied to the library's date, so every daily update threw them away. They now go by a content version (`library.ver`), new only when titles change.
+- At the end of an update that changed titles, the filtered lists asked for since the app started (up to 16 a section) are worked out again before the update says it is done.
+- The delayed daily update (D-242) started after the app had read "done" and stopped watching. The API now says when an update starts (`onUpdateStarted`), and the store reads the status again.
+- An update that kept every title says `unchanged`, and the watchers leave the rows as they are. New quality and new seasons are still checked.

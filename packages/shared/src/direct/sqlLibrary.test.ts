@@ -640,6 +640,32 @@ describe('library in SQLite (D-121)', () => {
       expect(after.total).toBeLessThanOrEqual(hero.total);
     });
 
+    it('keeps a filter’s count and titles after an update that changed no title (D-260)', async () => {
+      const db = createNodeSqlDatabase();
+      const library = createSqlLibrary(db, async () => undefined);
+      const first = await library.build('acc', 'movie', '2026-01-01T00:00:00Z', items(300));
+      const query = { language: 'ENG', hiddenCategoryIds: ['1', '2'], languageCategoryIds: ['3'], limit: 30 };
+      const before = await library.list(first.saved, query);
+      await new Promise((resolve) => setTimeout(resolve, 10)); // saved in the background
+      // The daily update with the same list: only the library's date moves.
+      const second = await library.build('acc', 'movie', '2026-01-02T00:00:00Z', items(300));
+      expect(second.saved.builtAt).toBe('2026-01-02T00:00:00Z');
+      const logged = new Set(appLog.entries());
+      const counts: string[] = [];
+      const counting = {
+        ...db,
+        query: (sql: string, params?: (string | number | null)[]) => {
+          if (/^SELECT COUNT\(\*\) FROM lib\w* a WHERE/.test(sql)) counts.push(sql);
+          return db.query(sql, params);
+        },
+      };
+      const restarted = createSqlLibrary(counting, async () => undefined);
+      const saved = (await restarted.open('acc')).movie!;
+      expect((await restarted.list(saved, query)).total).toBe(before.total);
+      expect(counts).toEqual([]);
+      expect(appLog.entries().filter((entry) => !logged.has(entry) && entry.message.startsWith("titles for the profile's"))).toEqual([]);
+    });
+
     it('a library from before D-243 gets its filter lookups once, at its first list or update', async () => {
       const before = items(600);
       const after: Item[] = [
