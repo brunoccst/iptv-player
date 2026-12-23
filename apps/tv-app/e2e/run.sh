@@ -160,6 +160,66 @@ live_hold() {
   done
 }
 
+# The number of the focused stress movie; empty when the focus is not on one.
+focused_movie() {
+  settle_focus | grep -oE 'resource-id="card-Stress Movie [0-9]+"' | grep -oE '[0-9]+' | head -1 | sed 's/^0*//'
+}
+
+# A virtual remote holds one key (Linux code $1: 103 Up, 108 Down) for $2 ms, with the system's repeats.
+hold_key() {
+  adb shell uinput - <<JSON || true
+{"id":1,"command":"register","name":"e2e remote","vid":6353,"pid":1,"bus":"usb","configuration":[{"type":100,"data":[1]},{"type":101,"data":[103,108]}]}
+{"id":1,"command":"delay","duration":2000}
+{"id":1,"command":"inject","events":[1,$1,1,0,0,0]}
+{"id":1,"command":"delay","duration":$2}
+{"id":1,"command":"inject","events":[1,$1,0,0,0,0]}
+{"id":1,"command":"delay","duration":1000}
+JSON
+}
+
+# The grid slows a held key (D-267). Titles are newest first, 6 a row, from 2000 down.
+held_key_check() {
+  hold_key 108 3000
+  local at
+  at="$(focused_movie)"
+  echo "After holding Down 3 s: movie ${at:-none}"
+  # About 20 rows in 3 s. Not moving, or the remote's full speed (50 rows), fails.
+  { [ -n "$at" ] && [ "$at" -lt 1960 ] && [ "$at" -gt 1800 ]; } || { echo "Holding Down did not move at the slowed speed."; return 1; }
+  hold_key 103 1000
+  echo "After holding Up 1 s: movie $(focused_movie)"
+  adb logcat -d -v brief -s HeldKey:I | grep 'dropped' || { echo "No held key was slowed on the grid."; return 1; }
+}
+
+# Holding Up and Down on the Movies grid (D-094): quick bursts stand in for a held key, as below. The lines ahead are
+# then mounted later than the presses arrive: the focus must wait for them, never skip over the empty ones.
+grid_hold() {
+  "$HERE/../../../scripts/stop-e2e-stack.sh"
+  sleep 1
+  FAKE_PANEL_STRESS=2000 "$HERE/../../../scripts/start-e2e-stack.sh"
+  run_flow 11-grid-hold
+  adb logcat -c
+  held_key_check || return 1
+  local round
+  for round in 1 2 3 4; do
+    adb shell input keyevent $(printf '20 %.0s' $(seq 1 24))
+    echo "Focused after Down burst $round:"; settle_focus
+  done
+  local down
+  down="$(focused_movie)"
+  { [ -n "$down" ] && [ "$down" -lt 1900 ]; } || { echo "Down presses did not move down the Movies grid."; return 1; }
+  for round in 1 2 3 4 5 6 7 8; do
+    adb shell input keyevent $(printf '19 %.0s' $(seq 1 24))
+    echo "Focused after Up burst $round:"; settle_focus
+  done
+  local jumps
+  jumps="$(adb logcat -d -v brief -s ReactNativeJS:V | grep -E '\[appLog\] warn \[focus\]' || true)"
+  if [ -n "$jumps" ]; then
+    printf '%s\n' "$jumps"
+    echo "The focus jumped over lines of the Movies grid (see above)."
+    return 1
+  fi
+}
+
 tv_2() {
   # Holding Right in a Home row (D-069): a stress panel gives a row that ends in "See all". Maestro cannot hold a key and
   # `input keyevent --duration` sends one press without repeats, so quick bursts stand in for a held key (a held key
@@ -183,13 +243,14 @@ tv_2() {
     run_flow 06-hold-right-check || hold_failed=1
   done
 
+  grid_hold || hold_failed=1
   live_hold || hold_failed=1
 
   # Back to the normal panel.
   "$HERE/../../../scripts/stop-e2e-stack.sh"
   sleep 1
   "$HERE/../../../scripts/start-e2e-stack.sh"
-  [ -z "$hold_failed" ] || { echo "A held key left its row or list, or missed \"See all\" (see above)."; exit 1; }
+  [ -z "$hold_failed" ] || { echo "A held key left its row or list, or skipped (see above)."; exit 1; }
 }
 
 case "${2:-tv}" in
