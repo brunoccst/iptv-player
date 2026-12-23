@@ -182,6 +182,8 @@ function CategoryList({ categories, categoryId, onChoose, navUp, categoryCounts,
 
 /** Middle column: dense channel list with logo, name, channel number badge. Virtualized for performance. */
 interface ChannelListProps {
+  /** The list shown is Favorites. */
+  inFavorites: boolean;
   channels: LiveChannel[];
   selectedChannelId: string | null;
   previewPrimed: boolean;
@@ -284,7 +286,12 @@ function TvChannelLines({
   onBlur,
   navUp,
   grid,
+  favoriteIds,
+  onFavorite,
 }: {
+  favoriteIds: ReadonlySet<string>;
+  /** Hold OK: adds the channel to the favorites or removes it. */
+  onFavorite(index: number, channel: LiveChannel): void;
   channels: LiveChannel[];
   selectedChannelId: string | null;
   previewPrimed: boolean;
@@ -301,6 +308,8 @@ function TvChannelLines({
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [lineHeight, setLineHeight] = useState(0);
   const [onFirstLine, setOnFirstLine] = useState(true);
+  // How many channels there were when the focus reached the last one (0: not on it).
+  const [endedAt, setEndedAt] = useState(0);
   const page = useCenterPage();
   const blockY = useRef(0);
   const count = channels.length;
@@ -312,6 +321,7 @@ function TvChannelLines({
     const now = latest.current;
     if (now.page && now.lineHeight) now.page.centerAt(blockY.current + index * now.lineHeight, now.lineHeight);
     setOnFirstLine(index === 0);
+    setEndedAt(index === now.count - 1 ? now.count : 0);
     if (Math.abs(index - now.windowCenter) > CHANNEL_MOUNTED_AROUND - CHANNEL_WINDOW_EDGE) {
       startTransition(() => setWindowCenter(index));
     }
@@ -329,12 +339,13 @@ function TvChannelLines({
           const index = lineIndex * 1 + colIndex; // single column, so index = lineIndex
           const active = selectedChannelId === channel.id;
           const focused = focusedIndex === index;
+          const favorite = favoriteIds.has(channel.id);
           return (
             <Pressable
               key={channel.id}
               testID={`live-channel-${index}`}
               accessibilityRole="button"
-              accessibilityLabel={t('Watch {name}', { name: channel.name })}
+              accessibilityLabel={[t('Watch {name}', { name: channel.name }), favorite ? t('favorite') : null].filter(Boolean).join(', ')}
               onPress={() => {
                 if (active && previewPrimed) {
                   onPlayChannel(channel);
@@ -342,6 +353,8 @@ function TvChannelLines({
                   onPrimePreview(channel);
                 }
               }}
+              // Remotes without colour keys (Chromecast): OK held, DECISIONS.md#d-268. The release does not press.
+              onLongPress={() => onFavorite(index, channel)}
               onFocus={() => {
                 setFocusedIndex(index);
                 // Moves the mounted window and scrolls the list along with the focus.
@@ -366,6 +379,7 @@ function TvChannelLines({
               <Text style={[styles.channelName, active && styles.channelNameActive]} numberOfLines={1}>
                 {channel.name}
               </Text>
+              {favorite && <Text style={styles.favoritesIcon}>♥</Text>}
               {channel.number != null && (
                 <View style={styles.channelNumberBadge}>
                   <Text style={styles.channelNumberText}>{channel.number}</Text>
@@ -376,7 +390,21 @@ function TvChannelLines({
         })}
       </View>
     ),
-    [selectedChannelId, previewPrimed, onPlayChannel, onPrimePreview, onFocus, onBlur, focusLine, navUp, grid, count, focusedIndex],
+    [
+      selectedChannelId,
+      previewPrimed,
+      onPlayChannel,
+      onPrimePreview,
+      onFocus,
+      onBlur,
+      focusLine,
+      navUp,
+      grid,
+      count,
+      focusedIndex,
+      favoriteIds,
+      onFavorite,
+    ],
   );
 
   // Single column: each "line" is one channel
@@ -392,6 +420,7 @@ function TvChannelLines({
     <TVFocusGuideView
       testID="live-channels-lines"
       trapFocusUp={Platform.isTV && !onFirstLine}
+      trapFocusDown={Platform.isTV && endedAt !== count}
       onLayout={(event: { nativeEvent: { layout: { y: number } } }) => (blockY.current = event.nativeEvent.layout.y)}
     >
       <CenterFocus.Provider value={null}>
@@ -402,8 +431,9 @@ function TvChannelLines({
             style={lineHeight ? { height: lineHeight } : undefined}
             onLayout={index === 0 && !lineHeight ? measureFirst : undefined}
           >
-            {/* Until the first line is measured only the first window is drawn, not the whole category (thousands of channels). */}
-            {Math.abs(index - windowCenter) <= CHANNEL_MOUNTED_AROUND || index === 0
+            {/* Until the first line is measured only the first window is drawn, not the whole category (thousands of channels).
+                No line stays mounted far from the focus, not even the first: a held key would skip to it (DECISIONS.md#d-269). */}
+            {Math.abs(index - Math.min(windowCenter, count - 1)) <= CHANNEL_MOUNTED_AROUND
               ? renderLine(line, index)
               : lineHeight > 0 && <View testID={`live-channel-spacer-${index}`} style={{ height: lineHeight }} />}
           </View>
@@ -413,8 +443,10 @@ function TvChannelLines({
   );
 }
 
-function ChannelList({ channels, selectedChannelId, previewPrimed, onPlayChannel, onPrimePreview, navUp }: ChannelListProps) {
+function ChannelList({ channels, selectedChannelId, previewPrimed, onPlayChannel, onPrimePreview, navUp, inFavorites }: ChannelListProps) {
   const host = useScreenHost();
+  const favorites = host.hooks.useFavoriteChannels();
+  const favoriteIds = useMemo(() => new Set(favorites.map((c) => c.id)), [favorites]);
   const useRemote = host.useRemote ?? noRemote;
   const grid = useFocusGrid();
   const focused = useRef<number | null>(null);
@@ -473,10 +505,27 @@ function ChannelList({ channels, selectedChannelId, previewPrimed, onPlayChannel
     [selectedChannelId, previewPrimed, onPlayChannel, onPrimePreview, onFocus, onBlur, grid, navUp, last],
   );
 
-  // TV: use TvChannelLines virtualization (like TitleGrid's TvLines)
+  // In Favorites a removed channel leaves the list with the focus on it: the channel that takes its place gets it.
+  const refocus = useRef<number | null>(null);
+  const onFavorite = useCallback(
+    (index: number, channel: LiveChannel) => {
+      if (inFavorites) refocus.current = index;
+      host.hooks.toggleFavoriteLiveChannel(channel);
+    },
+    [host, inFavorites],
+  );
+  useEffect(() => {
+    if (refocus.current === null || !channels.length) return;
+    moveFocus(grid.at(String(Math.min(refocus.current, last))));
+    refocus.current = null;
+  }, [channels, grid, last]);
+
+  // TV: use TvChannelLines virtualization (like TitleGrid's TvLines). onlyCentering: a ScrollView that scrolls by
+  // itself can take the focus, and a held key then leaves the list (DECISIONS.md#d-269).
   if (Platform.isTV) {
     return (
-      <ScrollView
+      <CenteringScrollView
+        onlyCentering
         style={styles.channelColumn}
         testID="live-channels"
         accessibilityLabel={t('Channel list')}
@@ -492,8 +541,10 @@ function ChannelList({ channels, selectedChannelId, previewPrimed, onPlayChannel
           onBlur={onBlur}
           navUp={navUp}
           grid={grid}
+          favoriteIds={favoriteIds}
+          onFavorite={onFavorite}
         />
-      </ScrollView>
+      </CenteringScrollView>
     );
   }
 
@@ -981,6 +1032,7 @@ export function LiveScreen() {
 
       {/* Middle Column - Channel List */}
       <View style={styles.channelColumnWrapper}>
+        {Platform.isTV && <Text style={styles.favoriteHint}>{t('Hold OK: add to or remove from Favorites')}</Text>}
         {filteredChannelList === null ? (
           <View style={styles.loadingCenter}>
             <Loading />
@@ -993,6 +1045,7 @@ export function LiveScreen() {
             onPlayChannel={playLive}
             onPrimePreview={primePreview}
             navUp={navFocusTarget}
+            inFavorites={categoryId === 'favorites'}
           />
         )}
       </View>
@@ -1076,6 +1129,7 @@ const styles = StyleSheet.create({
   categoryItemContent: { flexDirection: 'column', gap: spacing.xs },
   categoryItemMain: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   favoritesIcon: { color: colors.gold, fontSize: fonts.body },
+  favoriteHint: { color: colors.muted, fontSize: fonts.small, paddingHorizontal: spacing.sm, paddingVertical: 4 },
   categoryItemLabel: { color: colors.text, fontSize: fonts.body, fontWeight: '500' },
   categoryItemLabelActive: { color: colors.strong, fontWeight: '700' },
   categoryItemCount: { color: colors.muted, fontSize: fonts.tiny },

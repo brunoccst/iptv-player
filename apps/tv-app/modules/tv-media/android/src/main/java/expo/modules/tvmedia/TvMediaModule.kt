@@ -172,7 +172,7 @@ class TvMediaModule : Module() {
     }
 
     /**
-     * Whether the system can pick a folder to save to and a file to open (DECISIONS.md#d-269). Android TV answers with a
+     * Whether the system can pick a folder to save to and a file to open (DECISIONS.md#d-270). Android TV answers with a
      * placeholder that only says no app can do this.
      */
     Function("canPickFiles") {
@@ -423,6 +423,9 @@ class TvMediaModule : Module() {
         view.addSubtitle(text, language, label)
       }.runOnQueue(Queues.MAIN)
     }
+
+    // A second view, after the player (the module's default view): `requireNativeViewManager('TvMedia', 'HeldKeyView')`.
+    View(HeldKeyView::class) {}
   }
 
   companion object {

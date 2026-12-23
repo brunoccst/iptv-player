@@ -1,5 +1,5 @@
 import { requireNativeModule, requireNativeViewManager, type NativeModule } from 'expo-modules-core';
-import type { ComponentType, Ref } from 'react';
+import type { ComponentType, ReactNode, Ref } from 'react';
 import type {
   ExternalPlayerResult,
   ListPiece,
@@ -133,7 +133,7 @@ declare class TvMediaModule extends NativeModule<TvMediaEvents> {
   volume(): number;
   /** Sets the media volume to its nearest step, without the system's volume panel; returns the new volume, 0–1. */
   setVolume(level: number): number;
-  /** False where the system has no file or folder picker (Chromecast, D-269). */
+  /** False where the system has no file or folder picker (Chromecast, D-270). */
   canPickFiles(): boolean;
   /** Whether the device has a camera to scan QR codes with (D-178). */
   hasCamera(): boolean;
@@ -143,6 +143,9 @@ declare class TvMediaModule extends NativeModule<TvMediaEvents> {
 
 /** Media3 DownloadManager bridge (android/src/main/java/expo/modules/tvmedia/TvMediaModule.kt). */
 export const TvMedia = requireNativeModule<TvMediaModule>('TvMedia');
+
+/** Slows a held ↑ or ↓ for what is inside it (D-267). */
+export const HeldKeyView = requireNativeViewManager('TvMedia', 'HeldKeyView') as ComponentType<{ children?: ReactNode }>;
 
 /** ExoPlayer surface without built-in controls. */
 export const TvPlayerView = requireNativeViewManager('TvMedia') as ComponentType<TvPlayerViewProps & { ref?: Ref<TvPlayerViewRef> }>;

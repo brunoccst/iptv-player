@@ -29,7 +29,7 @@ export const backupFiles: ScreenHost['backup'] = {
       throw error;
     }
   },
-  // Android TV answers the system pickers with a placeholder that only says no app can do this (D-269).
+  // Android TV answers the system pickers with a placeholder that only says no app can do this (D-270).
   canPickFiles: () => TvMedia.canPickFiles(),
   syncInstead: () => openPairingDialog(),
   async pick() {

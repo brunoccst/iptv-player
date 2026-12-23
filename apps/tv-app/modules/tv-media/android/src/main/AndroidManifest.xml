@@ -16,7 +16,7 @@
 
   <!-- External players (D-057): Android 11+ only lists apps the manifest declares interest in. -->
   <queries>
-    <!-- Backups (D-269): whether this device has a system file and folder picker. -->
+    <!-- Backups (D-270): whether this device has a system file and folder picker. -->
     <intent>
       <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
     </intent>

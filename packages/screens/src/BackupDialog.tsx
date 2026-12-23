@@ -21,7 +21,7 @@ const TITLES: Record<Mode, () => string> = {
  * Backing up to a file and restoring it (D-056), the same on every app (issue #237, DECISIONS.md#d-216). Only a file
  * from an older version of the app asks for a password (DECISIONS.md#d-263). `backup`: the account menu on TV and phone; `restore`: the sign-in page; `both`: the desktop's
  * account menu, which can also restore. The app says where the file goes and comes from (`ScreenHost.backup`). A TV
- * without a file picker offers syncing with a phone instead (DECISIONS.md#d-269).
+ * without a file picker offers syncing with a phone instead (DECISIONS.md#d-270).
  */
 export function BackupDialog({ mode, onClose }: { mode: Mode; onClose(): void }) {
   const { backup } = useScreenHost();
@@ -42,7 +42,7 @@ export function BackupDialog({ mode, onClose }: { mode: Mode; onClose(): void })
 
 /**
  * One section as a whole dialog: its buttons are the dialog's own (`actions`), outside the scrolling content, which
- * cut off the focused one as it grew on the TV (DECISIONS.md#d-269).
+ * cut off the focused one as it grew on the TV (DECISIONS.md#d-270).
  */
 function Single({
   mode,

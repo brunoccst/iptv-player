@@ -653,11 +653,50 @@ describe('LiveScreen (three-column guide)', () => {
       await flush();
     }
     expect(screen.getByTestId('live-channel-20')).toBeTruthy();
+    // The first line is a spacer too: a held key finds nothing far away to skip to (D-269), and waits inside.
+    expect(screen.getByTestId('live-channel-spacer-0')).toBeTruthy();
+    expect(screen.getByTestId('live-channels-lines')).toHaveProp('trapFocusDown', true);
+
+    // On the last channel Down may leave the list.
+    for (const index of [20, 26, 32, 38, 39]) {
+      await fireEvent(screen.getByTestId(`live-channel-${index}`), 'focus');
+      await flush();
+    }
+    expect(screen.getByTestId('live-channels-lines')).toHaveProp('trapFocusDown', false);
   });
 
   it('categoryPage helper calculates correct page size', () => {
     expect(categoryPage(300, 50)).toBe(5);
     expect(categoryPage(60, 50)).toBe(1);
     expect(categoryPage(0, 50)).toBe(5);
+  });
+
+  it('hold OK on a channel adds it to the favorites with a ♥; in Favorites, removing it moves the focus on (D-268)', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    const backend = setupApp();
+    navStore.getState().goSection('live');
+    backend.on('GET', '/api/catalog/live/categories', { body: [{ id: '1', name: 'News', kind: 'live' }] });
+    backend.on('GET', '/api/catalog/live/channels', { body: [channel('1', 'News HD'), channel('2', 'Sports HD')] });
+    backend.on('GET', '/api/epg', ({ url }) => ({
+      body: { status: 'ready', updatedAt: at(0), from: url.searchParams.get('from'), to: at(120), totalChannels: 0, channels: [] },
+    }));
+    navStore.getState().setCategory('1');
+
+    await render(<LiveScreen />);
+    await screen.findByTestId('live-channel-0');
+    expect(screen.getByText('Hold OK: add to or remove from Favorites')).toBeTruthy();
+
+    await fireEvent(screen.getByTestId('live-channel-1'), 'longPress');
+    await flush();
+    expect(screen.getByLabelText('Watch Sports HD, favorite')).toBeTruthy();
+    // A hold is not a press: no preview starts.
+    expect(screen.getByText('Press OK to load preview')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('live-category-0'));
+    await flush();
+    moveFocus.mockClear();
+    await fireEvent(screen.getByTestId('live-channel-0'), 'longPress');
+    await flush();
+    expect(screen.queryByTestId('live-channel-0')).toBeNull();
   });
 });

@@ -171,7 +171,11 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-263](#d-263) | Backups are not encrypted |
 | [D-264](#d-264) | Each list is downloaded and saved on two threads on TV and phone |
 | [D-265](#d-265) | An update reads the last library’s hashes, not its items (TV, phone) |
-| [D-269](#d-269) | A TV without a file picker syncs with a phone instead of backing up |
+| [D-266](#d-266) | TV grid: a held Up or Down waits for lines instead of skipping them |
+| [D-267](#d-267) | TV grid: a held Up or Down moves about 7 rows a second |
+| [D-268](#d-268) | Hold OK makes a channel a favorite on TV |
+| [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
+| [D-270](#d-270) | A TV without a file picker syncs with a phone instead of backing up |
 
 ## Merged and retired IDs
 
@@ -822,7 +826,7 @@ Hermes has no JIT and a Chromecast is about 9× slower than a PC, so code that r
 - Every TV page keeps the focused card or button in the middle of the screen. Home and details scroll to the focused row or part; `CenteringScrollView` (`components/CenterScroll.tsx`) does it for the grids, Search, My List and Downloads.
 - Positions come from layout, not from measuring on screen (a scroll in progress made the target stale: two-step scrolls). `TvLines` puts each line at its block's start plus index × line height, and scrolls on the key press.
 - On grids, search and My List (`onlyCentering`), the scroll view's own D-pad scrolling is off (`scrollEnabled={false}`): Android scrolled first by itself, then the centering, again two steps.
-- The TV grid is a plain ScrollView, not a FlatList (the FlatList got a 2 px viewport on Android TV and froze), that loads 100 more titles when its end is within one and a half screens. Only lines within eight of the focused one are mounted; the rest are spacers of the same height, and every line has the same height (cards always keep the subtitle line). Lines are memoized; the mounted window moves in a `startTransition`. While the focus is below the first line, Up stays in the grid (`trapFocusUp`), so a held key waits for lines instead of jumping to the category bar; the first line always stays mounted.
+- The TV grid is a plain ScrollView, not a FlatList (the FlatList got a 2 px viewport on Android TV and froze), that loads 100 more titles when its end is within one and a half screens. Only lines within eight of the focused one are mounted; the rest are spacers of the same height, and every line has the same height (cards always keep the subtitle line). Lines are memoized; the mounted window moves in a `startTransition`. While there are lines above or below the focus, it stays in the grid (`trapFocusUp`, `trapFocusDown`), so a held key waits for lines instead of jumping to the category bar (D-266).
 - TV search shows 36 results per section and loads more as the focus nears the end.
 
 ## D-110
@@ -1782,7 +1786,44 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - A new library starts without the table and fills it on its next refresh, which therefore is not faster.
 - Another hash or field list needs another table name (`sqlLibrary.ts` and `LibraryDb.kt`).
 
+## D-266
+
+**TV grid: a held key waits for lines instead of skipping them** — 2026-12-23 (TV log, 3.1.45: holding Up went from line 33 to line 0)
+
+- The first line was always mounted, so its first card could ask for the focus. Held Up reached the edge of the mounted lines before the next ones were there, and the only card above was on line 0: the focus landed there. A FlatList does the same with the `initialNumToRender` lines it keeps at its start, so it would not help.
+- No line stays mounted far from the focus. The first card asks for the focus only until the focus has been on the lines.
+- `trapFocusDown` while there are lines below, like `trapFocusUp` above.
+- A move of more than one line is a warning in the Log (`focus`), so a TV log shows whether it still happens.
+- Live TV's channel list keeps its first line the same way and is not changed here; holding Down can leave it (issue #386).
+
+## D-267
+
+**TV grid: a held key moves about 7 rows a second** — 2026-12-23 (Bruno, 3.1.46: it moved row by row, but so fast it looked like several rows at once)
+
+- The remote repeats a held key about every 50 ms, and each row restarts the scroll, so it read as one long glide.
+- `HeldKeyView` (tv-media) drops a repeated ↑ or ↓ that comes less than 130 ms after the last step: no move, no sound. Single presses are untouched.
+- Only around `TvLines` (Movies, Series, search results). Other pages keep the remote's speed.
+- Native, because focus moves before JavaScript sees the key.
+
+## D-268
+
+**Hold OK makes a channel a favorite on TV** — 2026-12-23 (a Chromecast remote has no colour keys, so Red (D-154, D-257) could not be reached)
+
+- On the channel rows of the Live TV page and of the channel overlay. A normal OK keeps what it did; no new D-pad stop.
+- `Pressable`'s `onLongPress`: react-native-tvos drops the press on release after a hold, so it neither plays nor previews.
+- In Favorites on the Live TV page a removed channel leaves the list; the channel that takes its place gets the focus.
+- One hint line above each list says so.
+
 ## D-269
+
+**TV Live TV: a held key stays in the channel list** — 2026-12-23 (issue #386: holding Down moved onto the list itself, then into the programme guide)
+
+- The channel list mounts only the channels near the focus and had no `trapFocusDown`, so a key faster than the mounting found nothing below and went sideways.
+- Same rule as the Movies grid: `trapFocusDown` while there are channels below, and no channel stays mounted far from the focus, not even the first.
+- The list is a `CenteringScrollView` with `onlyCentering`, like the grids: Android's own D-pad scrolling gave the focus to the list itself when the focused channel left the screen. The focused channel now stays in the middle of the list.
+- The window is capped to the list's length, so a list that shrinks (a favorite removed) still shows channels.
+
+## D-270
 
 **A TV without a file picker syncs with a phone instead of backing up** — 2026-12-23 (Chromecast: Android TV answers the system pickers with "You don't have an app that can do this")
 
@@ -1790,4 +1831,3 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Back up data then offers **Sync with another device**; the sign-in page hides Restore from a backup (its QR code is already there). The TV's own playback settings are not synced.
 - Not saved to Downloads without a picker: after a reinstall the app could not read its file back.
 - Backup and restore dialogs pass their buttons as the dialog's `actions` (D-232): inside the `ScrollView` the focused button was cut off as it grew.
-

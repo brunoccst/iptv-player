@@ -125,7 +125,7 @@ export function LoginScreen() {
                 disabled={busy}
                 testID="login-submit"
               />
-              {/* A TV without a file picker cannot restore a file: a phone signs it in instead (D-269). */}
+              {/* A TV without a file picker cannot restore a file: a phone signs it in instead (D-270). */}
               {backup.canPickFiles?.() === false ? null : (
                 <FocusButton label={t('Restore from a backup')} variant="ghost" onPress={() => setRestore(true)} testID="login-restore" />
               )}

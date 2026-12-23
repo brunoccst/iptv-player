@@ -879,7 +879,7 @@ describe('App (TV)', () => {
     expect(stores.session.getState().status).toBe('anonymous');
   });
 
-  it('on a TV without a file picker, Back up data opens Sync with another device instead (D-269)', async () => {
+  it('on a TV without a file picker, Back up data opens Sync with another device instead (D-270)', async () => {
     const backend = setupApp();
     nativeState.canPickFiles = false;
     stubLibrary(backend);
@@ -894,7 +894,7 @@ describe('App (TV)', () => {
     expect(screen.getByTestId('sync-close')).toBeTruthy();
   });
 
-  it('on a TV without a file picker the sign-in page offers no restore (D-269)', async () => {
+  it('on a TV without a file picker the sign-in page offers no restore (D-270)', async () => {
     setupApp({ signedIn: false });
     nativeState.canPickFiles = false;
     await render(<App />);
