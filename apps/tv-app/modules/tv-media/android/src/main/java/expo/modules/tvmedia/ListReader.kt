@@ -6,6 +6,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -24,20 +25,56 @@ internal object ListReader {
   private val lists = ConcurrentHashMap<Int, Reading>()
   private val ids = AtomicInteger(1)
 
-  /** Where a list is saved (D-135): `kind` is "movie" or "series", `table` a library items table (`lib…_r`). */
-  class Save(val context: Context, val kind: String, val table: String)
+  /**
+   * Where a list is saved (D-135): `kind` is "movie" or "series", `table` a library items table (`lib…_r`). With
+   * `base`, the last library (`lib…`), only new and changed entries are saved (D-262).
+   */
+  class Save(val context: Context, val kind: String, val table: String, val base: String?)
 
-  /** `"movie:lib123_r"` from JavaScript; empty for a list read in JavaScript. */
+  /** `"movie:lib123_r"` or `"movie:lib123_r:lib100"` from JavaScript; empty for a list read in JavaScript. */
   fun save(context: Context, text: String): Save? {
     if (text.isEmpty()) return null
     val kind = text.substringBefore(':')
-    val table = text.substringAfter(':')
+    val parts = text.substringAfter(':').split(':')
+    val table = parts[0]
+    val base = parts.getOrNull(1)
+    require(base == null || BASE.matches(base)) { "not a library: $base" }
     require(kind == "movie" || kind == "series") { "unknown list kind $kind" }
     require(TABLE.matches(table)) { "not a library items table: $table" }
-    return Save(context, kind, table)
+    return Save(context, kind, table, base)
   }
 
   private val TABLE = Regex("lib[0-9]+_r")
+  private val BASE = Regex("lib[0-9]+")
+  /** Removed items written in one transaction. */
+  private const val GONE_BATCH = 5000
+
+  /**
+   * The last library's items by a hash of their saved fields; each is paired with at most one new entry, so repeated
+   * entries count (D-262).
+   */
+  private class OldItems {
+    private val first = HashMap<Long, Long>()
+    private val more = HashMap<Long, ArrayList<Long>>()
+
+    fun add(key: Long, rowId: Long) {
+      if (first.containsKey(key)) more.getOrPut(key) { ArrayList() }.add(rowId) else first[key] = rowId
+    }
+
+    /** A row with these fields that no entry took yet, or null. */
+    fun take(key: Long): Long? {
+      val others = more[key]
+      if (others != null) {
+        val rowId = others.removeAt(others.size - 1)
+        if (others.isEmpty()) more.remove(key)
+        return rowId
+      }
+      return first.remove(key)
+    }
+
+    /** The rows no entry took. */
+    fun left(): List<Long> = first.values + more.values.flatten()
+  }
 
   /**
    * Resolves with `{ id, status }` once the reply's status is known; rejects when the provider cannot be reached.
@@ -161,7 +198,14 @@ internal object ListReader {
       var parseNanos = 0L
       var writeNanos = 0L
       var broken: String? = null
+      // Read before the list: its entries are compared with these as they arrive (D-262).
+      val old = save.base?.let { oldItems(save.context, it) }
+      val prefix = save.table.removeSuffix("_r")
+      var kept = 0
       val entries = ArrayList<SavedEntry>()
+      val fresh = ArrayList<SavedEntry>()
+      val places = ArrayList<Long>()
+      val pairs = ArrayList<Pair<Long, Long>>()
       val splitter = JsonArraySplitter(batchChars) { batch ->
         if (broken != null || closed) return@JsonArraySplitter
         entries.clear()
@@ -174,7 +218,27 @@ internal object ListReader {
         }
         val writing = System.nanoTime()
         parseNanos += writing - parsing
-        LibraryDb.saveItems(save.context, save.table, entries)
+        if (old == null) {
+          LibraryDb.saveItems(save.context, save.table, entries)
+        } else {
+          fresh.clear()
+          places.clear()
+          pairs.clear()
+          entries.forEachIndexed { index, entry ->
+            // The entry's place in the list, the row id it would have if everything were saved.
+            val place = (saved + index + 1).toLong()
+            val same = old.take(keyOf(entry))
+            if (same != null) {
+              pairs.add(place to same)
+            } else {
+              fresh.add(entry)
+              places.add(place)
+            }
+          }
+          LibraryDb.saveItems(save.context, save.table, fresh, places)
+          LibraryDb.savePairs(save.context, "${prefix}_x", pairs)
+          kept += pairs.size
+        }
         writeNanos += System.nanoTime() - writing
         for (entry in entries) fingerprint(digest, entry)
         saved += entries.size
@@ -195,8 +259,13 @@ internal object ListReader {
         deliver(mapOf("kind" to "incomplete", "text" to text, "chars" to chars))
         return
       }
+      val end = splitter.finish()
+      // Only a list that ended properly says which items are gone: a cut-off one must not remove titles (D-262).
+      if (old != null && end is JsonArraySplitter.End.Complete) {
+        old.left().chunked(GONE_BATCH).forEach { LibraryDb.saveGone(save.context, "${prefix}_n", it) }
+      }
       deliver(
-        when (val end = splitter.finish()) {
+        when (end) {
           is JsonArraySplitter.End.Complete ->
             mapOf(
               "kind" to "end",
@@ -207,11 +276,26 @@ internal object ListReader {
               "parseMs" to (parseNanos / 1_000_000).toDouble(),
               "writeMs" to (writeNanos / 1_000_000).toDouble(),
               "fingerprint" to "n1:" + digest.digest().joinToString("") { "%02x".format(it) },
-            )
+            ) + (if (old == null) emptyMap() else mapOf("kept" to kept.toDouble()))
           is JsonArraySplitter.End.Whole -> mapOf("kind" to "whole", "text" to end.text, "chars" to chars)
           is JsonArraySplitter.End.Incomplete -> mapOf("kind" to "incomplete", "text" to end.preview, "chars" to chars)
         },
       )
+    }
+
+    private val keys = MessageDigest.getInstance("SHA-1")
+
+    /** 64 bits of an entry's saved fields: equal for equal entries. */
+    private fun keyOf(entry: SavedEntry): Long {
+      fingerprint(keys, entry)
+      // `digest` also resets, for the next entry.
+      return ByteBuffer.wrap(keys.digest()).long
+    }
+
+    private fun oldItems(context: Context, base: String): OldItems {
+      val old = OldItems()
+      LibraryDb.readItems(context, "${base}_i") { rowId, entry -> old.add(keyOf(entry), rowId) }
+      return old
     }
 
     /** Adds an entry's saved fields to [digest]; a field ends with 1, a missing one is 2 (D-135). */

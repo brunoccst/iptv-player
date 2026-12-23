@@ -78,12 +78,16 @@ export interface SavedList {
   saved: number;
   tmdb: number;
   fingerprint: string | null;
+  /** Set when a `base` was given and only the new and changed entries were saved (D-262). */
+  paired?: boolean;
 }
 
 /** Where native code saves a list (D-135): a library items table (`sqlLibrary`'s `${table}_r` columns). */
 export interface ListSave {
   kind: 'movie' | 'series';
   table: string;
+  /** The last library's table: entries it holds unchanged are only paired with it, not saved again (D-262). */
+  base?: string;
 }
 
 export type ListPiece =
@@ -95,6 +99,8 @@ export type ListPiece =
       saved?: number;
       tmdb?: number;
       fingerprint?: string;
+      /** With `base`: how many of `saved` were unchanged and only paired (D-262). */
+      kept?: number;
       /** Where a saved list's time went (DECISIONS.md#d-259). */
       readMs?: number;
       parseMs?: number;
@@ -398,6 +404,7 @@ export function createXtreamClient(credentials: XtreamCredentials, options: Xtre
       let saved = 0;
       let tmdb = 0;
       let fingerprint: string | null = null;
+      let kept: number | undefined;
       if (piece.kind === 'whole') {
         // Not an array (an empty reply is an empty list): nothing to save, as `getList` finds no entries in it.
         const text = piece.text.trim();
@@ -412,14 +419,18 @@ export function createXtreamClient(credentials: XtreamCredentials, options: Xtre
         saved = piece.saved ?? 0;
         tmdb = piece.tmdb ?? 0;
         fingerprint = piece.fingerprint ?? null;
+        kept = piece.kept;
         if (piece.readMs !== undefined)
           appLog.info(
             'provider',
             `${operation}: waiting for the provider ${piece.readMs} ms, parsing ${piece.parseMs} ms, writing ${piece.writeMs} ms`,
           );
       }
-      appLog.info('provider', `${operation}: HTTP ${status}, ${piece.chars} chars, ${saved} entries saved in ${Date.now() - started} ms`);
-      return { saved, tmdb, fingerprint };
+      appLog.info(
+        'provider',
+        `${operation}: HTTP ${status}, ${piece.chars} chars, ${saved} entries saved in ${Date.now() - started} ms${kept === undefined ? '' : `, ${kept} unchanged`}`,
+      );
+      return { saved, tmdb, fingerprint, ...(kept !== undefined && { paired: true }) };
     } finally {
       signal?.removeEventListener('abort', onAbort);
       reader.close(id);
@@ -582,9 +593,14 @@ export function createXtreamClient(credentials: XtreamCredentials, options: Xtre
      * The whole movie or series list saved by native code into `table` (a library items table, D-135), never coming
      * to JavaScript; only when `savesLists`.
      */
-    async saveList(kind: ListSave['kind'], table: string, signal?: AbortSignal): Promise<SavedList> {
+    async saveList(kind: ListSave['kind'], table: string, base?: string, signal?: AbortSignal): Promise<SavedList> {
       if (!options.listReader?.saves) throw new Error('Lists cannot be saved here.');
-      return saveNatively(options.listReader, kind === 'movie' ? 'get_vod_streams' : 'get_series', { kind, table }, signal);
+      return saveNatively(
+        options.listReader,
+        kind === 'movie' ? 'get_vod_streams' : 'get_series',
+        { kind, table, ...(base && { base }) },
+        signal,
+      );
     },
 
     async series(categoryId?: string | null, signal?: AbortSignal): Promise<SeriesSummary[]> {

@@ -167,6 +167,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-259](#d-259) | Load timings in the Log |
 | [D-260](#d-260) | Home stays fast after a library update |
 | [D-261](#d-261) | New-seasons check after Home, one request at a time |
+| [D-262](#d-262) | Only changed titles are saved on TV and phone |
 | [D-263](#d-263) | Backups are not encrypted |
 
 ## Merged and retired IDs
@@ -1736,6 +1737,16 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - At least 40 of them came from the check of D-234, which started when the profile opened and asked for a series' versions three at a time.
 - It now starts when the first library list answers (`homeGate.ts`), at most 20 seconds after it was due, since the app may open on a screen that lists nothing. A profile change or a reload waits for the new rows.
 - One request at a time for this check only. Details pages and the player keep three (D-066), and Continue watching still reads its lists at once (D-245).
+
+## D-262
+
+**An update saves only the changed entries (TV, phone)** — 2026-12-23 (TV log: about a minute of work after the download changed 125 titles)
+
+- When the last library can be a starting point, `ListReader.kt` first reads its items as 64-bit hashes of their saved fields. An arriving entry that is the same is only paired with its row (`_x`); the others are saved at their place in the list (`_r`, row id); at the end the rows nothing took are noted (`_n`). `sqlLibrary` brings back the unchanged entries of changed titles, so grouping sees the same rows as when everything is saved, and gives the same result.
+- A whole new library (most items changed) brings back every entry first.
+- Removed rows are noted only when the list ended properly. A failed or cut-off download drops its tables; the library stays.
+- Pairs made against a library whose titles changed meanwhile are refused (`library.ver`, D-260).
+- The Kotlin side has no unit test; `10-refresh.yaml` runs it on the emulator. The desktop app still saves whole lists.
 
 ## D-263
 
