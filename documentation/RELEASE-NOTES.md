@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **Movies and Series leave the focus on the top bar** (2026-12-23, D-270): on the TV, opening either page no longer jumps to the first cover; press ↓ to go in. The focused cover in the first row is no longer cut off at the top.
 - **Held ↓ stays in the channel list** (2026-12-23, D-269, issue #386): on the TV, holding ↓ or ↑ in Live TV's channel list no longer moves to the programme guide or skips to the first channel. The focused channel now stays in the middle of the list.
 - **Holding ↑ or ↓ no longer jumps** (2026-12-23, D-266): on the TV, holding ↑ or ↓ on Movies, Series or the search results could throw the focus far up the list or back to the first row. It now moves row by row, at most about 7 rows a second so you can follow it, waiting a moment when it is faster than the covers (D-267).
 - **Top bar shade reaches the right edge** (2026-12-23): on the TV and on phones, the dark shade behind the top bar over Home now also covers the area behind the profile picture.

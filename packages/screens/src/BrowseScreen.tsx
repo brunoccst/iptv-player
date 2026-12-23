@@ -65,7 +65,11 @@ export function BrowseScreen({
         section={section}
         categoryId={categoryId}
         sort={sort}
-        onSort={(choice) => stores.library.getState().chooseSort(section, choice)}
+        onSort={(choice) => {
+          // The grid is rebuilt for the new order, the sort box with it: from here on it takes the focus (D-270).
+          if (Platform.isTV) setCategory(categoryId);
+          stores.library.getState().chooseSort(section, choice);
+        }}
         header={header}
         testID={`browse-${section}`}
         emptyText={emptyText}

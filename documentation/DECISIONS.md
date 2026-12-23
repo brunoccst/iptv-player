@@ -174,6 +174,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-266](#d-266) | TV grid: a held Up or Down waits for lines instead of skipping them |
 | [D-267](#d-267) | TV grid: a held Up or Down moves about 7 rows a second |
 | [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
+| [D-270](#d-270) | Movies and Series opened from the top nav leave the focus there (TV) |
 
 ## Merged and retired IDs
 
@@ -1811,3 +1812,11 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Same rule as the Movies grid: `trapFocusDown` while there are channels below, and no channel stays mounted far from the focus, not even the first.
 - The list is a `CenteringScrollView` with `onlyCentering`, like the grids: Android's own D-pad scrolling gave the focus to the list itself when the focused channel left the screen. The focused channel now stays in the middle of the list.
 - The window is capped to the list's length, so a list that shrinks (a favorite removed) still shows channels.
+
+## D-270
+
+**Movies and Series leave the focus on the top nav** — 2026-12-23 (Bruno: keep the focus on the nav item instead of the first cover)
+
+- `openedFromNav` (TV nav store) is true after a nav link, false after a category chip, a sort choice or a Home "See all". The grid's first card asks for the focus only when it is false, read once when the grid appears.
+- With the focus moved by a chip or the sort box, the page is rebuilt, so the first card still takes it there.
+- `HeldKeyView` (D-267) does not clip its children: it cut the top off the focused card of the first row.
