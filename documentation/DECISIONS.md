@@ -45,7 +45,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-061](#d-061) | Play on TV from the phone |
 | [D-062](#d-062) | TV/phone self-update from the GitHub release |
 | [D-063](#d-063) | Content language filter |
-| [D-066](#d-066) | One episode list per series, across its versions |
+| [D-066](#d-066) | One episode list per series, across its versions (replaced by D-272) |
 | [D-069](#d-069) | TV focus rules |
 | [D-070](#d-070) | App versions MAJOR.MINOR.PATCH |
 | [D-071](#d-071) | Desktop app: the web player in Electron |
@@ -177,6 +177,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
 | [D-270](#d-270) | A TV without a file picker syncs with a phone instead of backing up |
 | [D-271](#d-271) | Movies and Series opened from the top nav leave the focus there (TV) |
+| [D-272](#d-272) | A series opens one version and one season |
 
 ## Merged and retired IDs
 
@@ -639,7 +640,7 @@ Limits: the TV app must be open. A new TV address from the router is found again
 
 <a id="d-146"></a>
 
-**One episode list per series, across its versions** — 2026-09-26, updated 2026-10-05 (merges D-146)
+**One episode list per series, across its versions** — 2026-09-26, updated 2026-10-05 (merges D-146). Replaced by D-272.
 
 - Each version of a series is its own series at the provider, often incomplete differently. Details and the player load every version's episodes (three requests at a time; a failing version is left out) and merge them by season and episode number (`playback/seriesVersions.ts`).
 - An episode plays in the version chosen at the top when it has it, else in the best version that does; an episode in several versions has its own version picker (by episode id).
@@ -1840,3 +1841,14 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - `openedFromNav` (TV nav store) is true after a nav link, false after a category chip, a sort choice or a Home "See all". The grid's first card asks for the focus only when it is false, read once when the grid appears.
 - With the focus moved by a chip or the sort box, the page is rebuilt, so the first card still takes it there.
 - `HeldKeyView` (D-267) does not clip its children: it cut the top off the focused card of the first row.
+
+## D-272
+
+**A series opens one version and one season** — 2026-12-23 (Bruno; One Piece froze the TV for 37 s, then the app restarted)
+
+- Replaces D-066. Loading all eight versions took about 3 s; drawing the merged season at once took the rest.
+- Details and the player load only the open version: the one picked for the title since the app started, else the one of its newest progress, else the usual start (D-087). `get_series_info` returns a whole version, so changing season loads nothing.
+- Progress and watched marks from another version count by title, season and episode number; inside one version only ids, since two episodes there can carry one number. "Not watched" clears every version's entry.
+- Next, previous and the episodes drawer stay in the playing version. "Mark series watched" and the cover tag follow the open version.
+
+Limits: an episode only another version has is not listed until that version is picked; versions that number seasons differently do not share progress.

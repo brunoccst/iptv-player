@@ -1,7 +1,14 @@
 import type { ApiClient } from '../api/apiClient';
 import type { Episode, MasterDetails, ProgressDto, ProgressKind, ProgressRequest } from '../api/types';
 import type { ProfilePrefsState, ProfilePrefsStore } from '../stores/profilePrefsStore';
-import { episodeStreamIds, findEpisodeProgress, loadSeriesVersions, mergeSeriesVersions, seriesVersionsOf } from './seriesVersions';
+import {
+  episodeProgressEntries,
+  episodeStreamIds,
+  findEpisodeProgress,
+  listSeriesVersion,
+  masterProgress,
+  openSeriesVersion,
+} from './seriesVersions';
 import type { MergedEpisode, MergedSeries } from './seriesVersions';
 import type { LibraryStore } from '../stores/libraryStore';
 import { selectVariant } from '../stores/libraryStore';
@@ -268,7 +275,7 @@ export const watchedLabel = () => t('Watched');
 
 // Episodes and whole series (D-081).
 
-/** An episode is watched when any of its versions was finished. */
+/** An episode is watched when its newest progress, in any version, is finished. */
 export const isEpisodeWatched = (progress: Pick<ProgressState, 'items'>, episode: Episode | MergedEpisode) =>
   isWatched(findEpisodeProgress(progress, episode));
 
@@ -292,10 +299,23 @@ export function seriesStart(
   resume: ProgressDto | null,
 ): SeriesStart | null {
   const episodes = series ? orderedEpisodes(series) : [];
+  const unwatched = (episode: MergedEpisode) => !isEpisodeWatched(progress, episode);
   if (resume) {
-    if (!isWatched(resume)) return { kind: 'resume', progress: resume };
-    const at = episodes.findIndex((episode) => episodeStreamIds(episode).includes(resume.itemId));
-    const next = at < 0 ? undefined : episodes.slice(at + 1).find((episode) => !isEpisodeWatched(progress, episode));
+    let at = episodes.findIndex((episode) => episodeStreamIds(episode).includes(resume.itemId));
+    // Progress made in another version of the series: the same episode here, by number (D-272).
+    const elsewhere = at < 0 && !!resume.seriesId && !!episodes[0] && resume.seriesId !== episodes[0].seriesId;
+    if (elsewhere)
+      at = episodes.findIndex((episode) => episode.seasonNumber === resume.seasonNumber && episode.episodeNumber === resume.episodeNumber);
+    const here = episodes[at];
+    // This version does not have it: its first episode still to watch.
+    if (elsewhere && !here) return { kind: 'next', episode: episodes.find(unwatched) ?? episodes[0]! };
+    if (!isWatched(resume))
+      return {
+        kind: 'resume',
+        progress:
+          elsewhere && here ? { ...resume, itemId: here.id, seriesId: here.seriesId, containerExtension: here.containerExtension } : resume,
+      };
+    const next = at < 0 ? undefined : episodes.slice(at + 1).find(unwatched);
     return next ? { kind: 'next', episode: next } : { kind: 'resume', progress: resume };
   }
   return episodes[0] ? { kind: 'first', episode: episodes[0] } : null;
@@ -323,18 +343,18 @@ export interface EpisodeContext {
   posterUrl?: string | null;
 }
 
-/** Marks one episode watched (finished progress on this version) or not watched (all its versions' progress removed). */
+/** Marks one episode watched (finished progress on this version) or not watched (every version's progress removed). */
 export async function setEpisodeWatched(
   progress: ProgressStore,
-  episode: Episode & { seriesId: string; versions?: MergedEpisode['versions'] },
+  episode: Episode & { seriesId: string; masterId?: string | null; versions?: MergedEpisode['versions'] },
   context: EpisodeContext,
   watched: boolean,
 ): Promise<void> {
   const state = progress.getState();
   if (!watched) {
-    const ids = new Set([episode.id, ...episodeStreamIds(episode as MergedEpisode)]);
-    for (const item of state.items.data ?? [])
-      if (item.kind === 'episode' && ids.has(item.itemId)) await state.remove('episode', item.itemId);
+    const ids = [...new Set([episode.id, ...episodeStreamIds(episode as MergedEpisode)])];
+    const key = { ...episode, masterId: episode.masterId ?? context.masterId };
+    for (const id of new Set(episodeProgressEntries(state, ids, key).map((item) => item.itemId))) await state.remove('episode', id);
     return;
   }
   const existing = findEpisodeProgress(state, episode);
@@ -390,7 +410,7 @@ export async function setSeasonWatched(
     await Promise.all(pending.slice(start, start + 5).map((episode) => setEpisodeWatched(progress, episode, context, watched)));
 }
 
-/** Marks every episode of a series title (all versions merged, D-066) watched or not watched, and updates the note. */
+/** Marks every episode of the series' open version (D-272) watched or not watched, and updates the note. */
 export async function setSeriesWatched(
   deps: { api: Pick<ApiClient, 'catalog'>; library: LibraryStore; progress: ProgressStore; profilePrefs: ProfilePrefsStore },
   masterId: string,
@@ -398,8 +418,11 @@ export async function setSeriesWatched(
 ): Promise<void> {
   const details = await deps.library.getState().loadDetails('series', masterId);
   if (!details) return;
-  const series = mergeSeriesVersions(await loadSeriesVersions(deps.api, seriesVersionsOf(details)));
-  if (!series) return;
+  const resume = masterProgress(deps.progress.getState().items.data ?? [], details, 'episode');
+  const variant = openSeriesVersion(deps.library.getState(), details, resume);
+  if (!variant) return;
+  const version = { seriesId: variant.streamId, label: variant.label };
+  const series = listSeriesVersion({ ...version, details: await deps.api.catalog.seriesDetails(version.seriesId) }, masterId);
   const context = { title: details.title, masterId, posterUrl: details.posterUrl };
   const pending = series.seasons
     .flatMap((season) => season.episodes)

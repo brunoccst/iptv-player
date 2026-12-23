@@ -203,7 +203,9 @@ function MovieDetails({ master }: { master: MasterDetails }) {
 }
 
 function SeriesDetailsView({ master }: { master: MasterDetails }) {
-  // All versions' episode lists merged (D-066); resume; every episode watched (the tag, D-081).
+  // One version's episode list (D-272); resume; every episode watched (the tag, D-081).
+  // The season on show, kept while another version loads.
+  const [season, setSeason] = useState<number | null>(null);
   const host = useScreenHost();
   const { variant, series, allWatched, backdrop, play: playTarget, playLabel, startSeason } = host.hooks.useSeriesDetails(master);
   if (!variant) return <Text style={[styles.text, styles.padded]}>{t('No playable versions.')}</Text>;
@@ -266,7 +268,9 @@ function SeriesDetailsView({ master }: { master: MasterDetails }) {
               <ErrorText>{errorText(series.error)}</ErrorText>
             </View>
           ) : null}
-          {series.data ? <Episodes series={series.data} master={master} initialSeason={startSeason} /> : null}
+          {series.data ? (
+            <Episodes series={series.data} master={master} kept={season} onSeason={setSeason} initialSeason={startSeason} />
+          ) : null}
         </>
       }
     />
@@ -276,17 +280,26 @@ function SeriesDetailsView({ master }: { master: MasterDetails }) {
 function Episodes({
   series,
   master,
+  kept,
+  onSeason,
   initialSeason,
 }: {
   series: MergedSeries;
   master: MasterDetails;
+  /** The season shown before (of another version, or picked here). */
+  kept: number | null;
+  onSeason(number: number): void;
   initialSeason: number | null | undefined;
 }) {
   const host = useScreenHost();
-  const [seasonNumber, setSeasonNumber] = useState(initialSeason ?? series.seasons[0]?.number ?? 1);
   // Per-episode version choice (first episode id → the chosen version's episode id), for this visit of the page.
   const [chosen, setChosen] = useState<Record<string, string>>({});
-  const season = series.seasons.find((s) => s.number === seasonNumber) ?? series.seasons[0];
+  const byNumber = (number: number | null | undefined) => series.seasons.find((s) => s.number === number);
+  const season = byNumber(kept) ?? byNumber(initialSeason) ?? series.seasons[0];
+  const shown = season?.number;
+  useEffect(() => {
+    if (shown !== undefined) onSeason(shown);
+  }, [shown, onSeason]);
   const progress = host.hooks.useProgress((s) => s);
   // Landscape: Left from an episode's first button goes back to the buttons in the left column (D-158).
   const split = useContext(SplitLayout);
@@ -339,7 +352,7 @@ function Episodes({
               label={t('Season')}
               value={String(season.number)}
               options={series.seasons.map((s) => ({ value: String(s.number), label: s.name }))}
-              onChange={(value) => setSeasonNumber(Number(value))}
+              onChange={(value) => onSeason(Number(value))}
               testID="season-select"
             />
           ) : (
@@ -515,9 +528,6 @@ const EpisodeRow = memo(function EpisodeRow({
             testID={`plot-${episode.id}`}
             rolling={rolling}
           />
-          {listed.versions.length === 1 && master.variants.length > 1 ? (
-            <Text style={styles.episodePlot}>{t('Only in {label}', { label: listed.versions[0]!.label })}</Text>
-          ) : null}
           {/* Phones: buttons under the text, so the title keeps the width. */}
           {compact ? actions : null}
         </View>

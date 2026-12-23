@@ -501,7 +501,9 @@ export function createXtreamClient(credentials: XtreamCredentials, options: Xtre
         stillUrl: str(info, 'movie_image'),
         containerExtension: str(item, 'container_extension'),
       };
-      bySeason.set(season, [...(bySeason.get(season) ?? []), episode]);
+      const list = bySeason.get(season);
+      if (list) list.push(episode);
+      else bySeason.set(season, [episode]);
     }
     for (const list of bySeason.values()) list.sort((a, b) => (a.episodeNumber ?? Infinity) - (b.episodeNumber ?? Infinity));
     return bySeason;
