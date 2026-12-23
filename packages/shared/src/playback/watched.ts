@@ -6,7 +6,8 @@ import type { MergedEpisode, MergedSeries } from './seriesVersions';
 import type { LibraryStore } from '../stores/libraryStore';
 import { selectVariant } from '../stores/libraryStore';
 import type { ProgressState, ProgressStore } from '../stores/progressStore';
-import { continueWatchingEntries, isCompleted, orderedEpisodes } from './rules';
+import { continueTitleKey, continueWatchingEntries, continueWatchingSlots, isCompleted, orderedEpisodes, upNextEpisode } from './rules';
+import type { ContinueSlot } from './rules';
 import { t } from '../i18n/i18n';
 import type { IconName } from '../design/icons';
 
@@ -18,6 +19,30 @@ import type { IconName } from '../design/icons';
 
 export const isWatched = (progress: Pick<ProgressDto, 'positionSeconds' | 'durationSeconds'> | null | undefined) =>
   !!progress && isCompleted(progress.positionSeconds, progress.durationSeconds);
+
+/** Continue Watching places without the next-episode cards the profile removed (`hidden`, DECISIONS.md#d-245). */
+export const continueSlots = (items: ProgressDto[], hidden: string[], limit = 20): ContinueSlot[] =>
+  continueWatchingSlots(items, limit).filter((slot) => !slot.upNext || !hidden.includes(slot.progress.itemId));
+
+/**
+ * The episode an `upNext` place offers: the first one after the finished episode that is not watched, in this or another
+ * version of the series (D-246). Null after the last one. Home and the TV home screen's row share it (D-258).
+ */
+export function nextEpisodeResolver(items: ProgressDto[]) {
+  const finishedEpisodes = items.filter((p) => p.kind === 'episode' && isWatched(p));
+  const finished = new Set(finishedEpisodes.map((p) => p.itemId));
+  const finishedNumbers = new Set(finishedEpisodes.map((p) => `${continueTitleKey(p)}|${p.seasonNumber}|${p.episodeNumber}`));
+  return <E extends Episode>(progress: ProgressDto, series: { seasons: { number: number; episodes: E[] }[] }): E | null => {
+    const key = continueTitleKey(progress);
+    return upNextEpisode(
+      series,
+      progress.itemId,
+      (episode) =>
+        finished.has(episode.id) ||
+        (episode.episodeNumber != null && finishedNumbers.has(`${key}|${episode.seasonNumber}|${episode.episodeNumber}`)),
+    );
+  };
+}
 
 /** Progress entries of a movie title (any of its versions). */
 export const movieEntries = (items: ProgressDto[], masterId: string) =>

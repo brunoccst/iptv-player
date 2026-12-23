@@ -162,6 +162,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-254](#d-254) | Profile pictures: original art, kept in `avatarKey` |
 | [D-255](#d-255) | Standby or leaving the app stops the player, in the native view |
 | [D-257](#d-257) | Favorite channels: one toggle for every app, removals sync |
+| [D-258](#d-258) | TV home screen row: next episode after a finished one |
 | [D-260](#d-260) | Home stays fast after a library update |
 
 ## Merged and retired IDs
@@ -1684,6 +1685,14 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - The toggle is `toggleFavoriteLiveChannel` in the shared hooks; the Red key and the ♡ buttons call it. TV has no ♡ button, so the D-pad has no new stops; the overlay handles Red itself because `ColourKeys` leaves the player alone.
 - The overlay reads the favorite ids when the Favorites category is chosen, not after each change: a removed row would take the focus with it. It offers Favorites only when there are some, since an empty list leaves the remote nothing to focus.
 - Sync merges favorites per channel like the other dated lists (D-229): before, the two lists were joined, so a removed channel came back.
+
+## D-258
+
+**TV home screen row: next episode after a finished one** — 2026-12-23 (issue #350)
+
+- The Play Next row (D-147) now shows the same next-episode places as Home (D-245), through `continueSlots` and `nextEpisodeResolver`, as Android's "next" type without a position.
+- It reads only episode lists the device already has (`catalog.savedSeriesDetails`): building the row never asks the provider. A series without a saved list is left out until Home or its page has saved one and the progress changes again, or the app is opened again.
+- The row id adds the episode's id to profile, kind and finished item; three-part ids already on TVs still open a title in progress. Choosing a next episode plays what Home would offer now, from the start.
 
 ## D-260
 
