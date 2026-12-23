@@ -3,6 +3,8 @@ import { appLog, BACKUP_FILE_EXTENSION, errorMessage, t } from '@iptv/shared';
 import type { ScreenHost } from '@iptv/screens';
 import { appContext, backupStorages, playbackSettings } from './appContext';
 import { appConfig } from './config';
+import { openPairingDialog } from './pairing/PairingDialogs';
+import { TvMedia } from '../modules/tv-media';
 
 /** The system pickers reject when the user backs out; that is not an error. */
 const cancelled = (error: unknown) => /cancel/i.test(`${(error as { code?: string }).code ?? ''} ${errorMessage(error)}`);
@@ -27,6 +29,9 @@ export const backupFiles: ScreenHost['backup'] = {
       throw error;
     }
   },
+  // Android TV answers the system pickers with a placeholder that only says no app can do this (D-270).
+  canPickFiles: () => TvMedia.canPickFiles(),
+  syncInstead: () => openPairingDialog(),
   async pick() {
     try {
       const picked = await File.pickFileAsync();

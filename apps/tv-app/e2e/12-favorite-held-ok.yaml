@@ -1,0 +1,12 @@
+# Hold OK in the channel overlay (D-268): run.sh held OK on the playing channel, a favorite since 09, so it is one no more.
+appId: ${APP_ID}
+---
+- pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible:
+      id: "guide-channel-301"
+    timeout: 20000
+- assertNotVisible:
+    id: "guide-channel-301"
+    text: ".*favorite.*"
+- takeScreenshot: 41-favorite-held-ok

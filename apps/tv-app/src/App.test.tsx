@@ -879,6 +879,30 @@ describe('App (TV)', () => {
     expect(stores.session.getState().status).toBe('anonymous');
   });
 
+  it('on a TV without a file picker, Back up data opens Sync with another device instead (D-270)', async () => {
+    const backend = setupApp();
+    nativeState.canPickFiles = false;
+    stubLibrary(backend);
+    await render(<App />);
+    await flush();
+    await fireEvent.press(screen.getByTestId('nav-account'));
+    await fireEvent.press(screen.getByTestId('menu-group-library'));
+    await fireEvent.press(screen.getByTestId('menu-backup'));
+    expect(screen.queryByTestId('backup-save')).toBeNull();
+    await fireEvent.press(screen.getByTestId('backup-sync'));
+    expect(screen.queryByTestId('backup-dialog')).toBeNull();
+    expect(screen.getByTestId('sync-close')).toBeTruthy();
+  });
+
+  it('on a TV without a file picker the sign-in page offers no restore (D-270)', async () => {
+    setupApp({ signedIn: false });
+    nativeState.canPickFiles = false;
+    await render(<App />);
+    await flush();
+    expect(screen.getByTestId('login-submit')).toBeTruthy();
+    expect(screen.queryByTestId('login-restore')).toBeNull();
+  });
+
   it('Back up data saves the login into a file in the picked folder, without a password (D-056, D-263)', async () => {
     const backend = setupApp();
     stubLibrary(backend);

@@ -36,7 +36,7 @@ The account menu → IPTV account shows the provider's server, username and pass
 
 ### Backup and restore
 
-A file with the sign-in, profiles, parental PIN, watch progress, My List and playback settings. Made in the account menu → Library & devices; restored there or from the sign-in page, after a reinstall or on another device (D-056). No password: the file is not encrypted and contains the IPTV sign-in, so keep it private (D-263). A file made by an older version is encrypted and still restores; only for it does the box ask for its password.
+A file with the sign-in, profiles, parental PIN, watch progress, My List and playback settings. Made in the account menu → Library & devices; restored there or from the sign-in page, after a reinstall or on another device (D-056). No password: the file is not encrypted and contains the IPTV sign-in, so keep it private (D-263). A file made by an older version is encrypted and still restores; only for it does the box ask for its password. A TV without a file picker (Chromecast) cannot save or open files: there **Back up data** offers **Sync with another device**, so the backup is made on the phone, and the sign-in page offers no restore (D-270).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -254,9 +254,9 @@ The Live TV page: categories on the left, a guide grid of channels and programme
 
 ### Favorite channels
 
-Each profile can keep up to 100 channels in **Favorites**, the first category on Live TV, newest first. TV: the Red key on a channel, on the Live TV page or in the channel overlay, adds or removes it. Phone and desktop: **♡ Favorite** under the preview of the chosen channel, or the ♡ button on its row in the overlay. In the overlay, Favorites is among the categories once there are some (TV: favorite channels carry ♥); a channel removed while that list is open stays in it until the category is chosen again, so it can be added back. Kids profiles see only the channels they are allowed. Favorites are part of sync and backups; on sync, the later add or removal of each channel wins (D-257, issue #337). They appear on Live TV only, not in My List or on Home.
+Each profile can keep up to 100 channels in **Favorites**, the first category on Live TV, newest first. TV: hold OK on a channel, on the Live TV page or in the channel overlay, adds or removes it (the Red key too, on remotes that send it; D-268). Favorite channels carry ♥ in both. Phone and desktop: **♡ Favorite** under the preview of the chosen channel, or the ♡ button on its row in the overlay. In the overlay, Favorites is among the categories once there are some (TV: favorite channels carry ♥); a channel removed while that list is open stays in it until the category is chosen again, so it can be added back. Kids profiles see only the channels they are allowed. Favorites are part of sync and backups; on sync, the later add or removal of each channel wins (D-257, issue #337). They appear on Live TV only, not in My List or on Home.
 
-**Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: Red key · phone and desktop: ♡ buttons.
+**Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: hold OK or the Red key · phone and desktop: ♡ buttons.
 
 ### Catch-up
 
