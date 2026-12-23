@@ -17,6 +17,13 @@ class HeldKeyView(context: Context, appContext: AppContext) : ExpoView(context, 
   private var lastStep = 0L
   private var dropped = 0
 
+  // React Native places the children. `ExpoView` is a LinearLayout, which would lay the grid's lines side by side again.
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+  }
+
+  override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = Unit
+
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
     if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP || event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
       if (event.action == KeyEvent.ACTION_DOWN) {

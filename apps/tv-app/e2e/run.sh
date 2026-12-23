@@ -136,22 +136,33 @@ settle_focus() {
   echo "(focus still moving after 20 s)"; printf '%s\n' "$now"
 }
 
-# The grid slows a held key (D-267). Only a really held key has the system's repeats: `uinput` makes a virtual remote
-# that holds Down, then Up (keys 108 and 103).
-held_key_check() {
-  adb shell uinput - <<'JSON' || true
+# The number of the focused stress movie; empty when the focus is not on one.
+focused_movie() {
+  settle_focus | grep -oE 'resource-id="card-Stress Movie [0-9]+"' | grep -oE '[0-9]+' | head -1 | sed 's/^0*//'
+}
+
+# A virtual remote holds one key (Linux code $1: 103 Up, 108 Down) for $2 ms, with the system's repeats.
+hold_key() {
+  adb shell uinput - <<JSON || true
 {"id":1,"command":"register","name":"e2e remote","vid":6353,"pid":1,"bus":"usb","configuration":[{"type":100,"data":[1]},{"type":101,"data":[103,108]}]}
 {"id":1,"command":"delay","duration":2000}
-{"id":1,"command":"inject","events":[1,108,1,0,0,0]}
-{"id":1,"command":"delay","duration":3000}
-{"id":1,"command":"inject","events":[1,108,0,0,0,0]}
-{"id":1,"command":"delay","duration":2000}
-{"id":1,"command":"inject","events":[1,103,1,0,0,0]}
-{"id":1,"command":"delay","duration":2000}
-{"id":1,"command":"inject","events":[1,103,0,0,0,0]}
+{"id":1,"command":"inject","events":[1,$1,1,0,0,0]}
+{"id":1,"command":"delay","duration":$2}
+{"id":1,"command":"inject","events":[1,$1,0,0,0,0]}
 {"id":1,"command":"delay","duration":1000}
 JSON
-  echo "Focused after holding Down, then Up:"; settle_focus
+}
+
+# The grid slows a held key (D-267). Titles are newest first, 6 a row, from 2000 down.
+held_key_check() {
+  hold_key 108 3000
+  local at
+  at="$(focused_movie)"
+  echo "After holding Down 3 s: movie ${at:-none}"
+  # About 20 rows in 3 s. Not moving, or the remote's full speed (50 rows), fails.
+  { [ -n "$at" ] && [ "$at" -lt 1960 ] && [ "$at" -gt 1800 ]; } || { echo "Holding Down did not move at the slowed speed."; return 1; }
+  hold_key 103 1000
+  echo "After holding Up 1 s: movie $(focused_movie)"
   adb logcat -d -v brief -s HeldKey:I | grep 'dropped' || { echo "No held key was slowed on the grid."; return 1; }
 }
 
@@ -169,6 +180,9 @@ grid_hold() {
     adb shell input keyevent $(printf '20 %.0s' $(seq 1 24))
     echo "Focused after Down burst $round:"; settle_focus
   done
+  local down
+  down="$(focused_movie)"
+  { [ -n "$down" ] && [ "$down" -lt 1900 ]; } || { echo "Down presses did not move down the Movies grid."; return 1; }
   for round in 1 2 3 4 5 6 7 8; do
     adb shell input keyevent $(printf '19 %.0s' $(seq 1 24))
     echo "Focused after Up burst $round:"; settle_focus
