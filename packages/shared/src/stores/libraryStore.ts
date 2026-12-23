@@ -183,6 +183,12 @@ export function createLibraryStore({ api }: { api: ApiClient }) {
       },
     );
 
+    // An update nothing on screen asked for (the delayed daily one): read the status again, so it shows (D-260).
+    api.library.onUpdateStarted?.(() => {
+      statusLoader.invalidate();
+      void statusLoader.load('status', () => api.library.status(), { force: true });
+    });
+
     return {
       pages: {},
       details: {},
@@ -286,6 +292,11 @@ export function isLibraryProcessing(statuses: LibraryStatus[] | null): boolean {
 }
 
 const count = (value: number) => String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+/** Whether lists shown before an update that ended may differ now: not when every kind says it kept its titles. */
+export function libraryRowsStale(statuses: LibraryStatus[] | null): boolean {
+  return !statuses?.length || !statuses.every((status) => (status as LibraryStatusProgress).unchanged);
+}
 
 /**
  * One line per library kind for the "organizing your library" notice. Uses the direct-mode stage and count when

@@ -17,6 +17,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 #### Latest
 
 - **Lighter start** (2026-12-23, D-261): the check for new seasons of your series now waits until Home shows its first rows and asks the provider for one series at a time, so it no longer competes with Home or gets refused. The "New seasons" popup can appear a bit later.
+- **Home stays fast after the daily update** (2026-12-23, D-260): lists no longer work everything out again after an update that changed nothing, and after one that did it happens during the update. The daily update also shows its progress now, and new titles appear without reopening the app.
 - **Load times in the Log** (2026-12-23, D-259): the Log now says where loading time goes: waiting for the provider, parsing and saving each list, reading new names, database calls that had to wait, and how long Home took to show its first row.
 - **Picture in picture on phones** (2026-12-23, D-256, issue #335): leaving the app while a video plays now keeps it playing in a small window with a play / pause button. Turn it off under the account menu → Library & devices → Playback. Not on the TV.
 - **Next episode on the Android TV home screen** (2026-12-23, D-258, issue #350): after you finish an episode, the Play Next row offers the next one and plays it from the start. It used to drop the series. The Google TV home screen does not show this row.
@@ -176,6 +177,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 #### Latest
 
 - **Lighter start** (2026-12-23, D-261): the check for new seasons of your series now waits until Home shows its first rows and asks the provider for one series at a time, so it no longer competes with Home or gets refused. The "New seasons" popup can appear a bit later.
+- **Home stays fast after the daily update** (2026-12-23, D-260): lists no longer work everything out again after an update that changed nothing, and after one that did it happens during the update. The daily update also shows its progress now, and new titles appear without reopening the app.
 - **Load times in the Log** (2026-12-23, D-259): the Log now says how long reading new names took, part by part, and how long Home took to show its first row.
 - **Picture in picture** (2026-12-23, D-256, issue #335): a new button in the player puts the video in a small window that stays on top while you use other programs.
 - **Favorite channels in every app** (2026-12-23, D-257, issue #337): on Live TV, choose a channel and use **♡ Favorite** under the preview to add it to Favorites, or again to remove it. In the channel overlay, every channel has a ♡ button, and its categories include Favorites once there are some. A favorite removed on one device no longer comes back after a sync.

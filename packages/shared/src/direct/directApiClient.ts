@@ -434,6 +434,33 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
     }
   };
 
+  /** Told when an update starts (DECISIONS.md#d-260). */
+  const updateListeners = new Set<() => void>();
+  /** The last filtered lists asked for, per section: their filters are worked out again at the end of an update. */
+  const recentFilters: Record<LibrarySection, Map<string, LibraryListQuery>> = { movies: new Map(), series: new Map() };
+  const RECENT_FILTERS = 16;
+  const rememberFilter = (section: LibrarySection, query: LibraryListQuery) => {
+    const { offset: _offset, limit: _limit, ...filter } = query;
+    if (filter.search || !(filter.categoryId || filter.categoryIds || filter.language || filter.hiddenCategoryIds?.length)) return;
+    const recent = recentFilters[section];
+    const key = JSON.stringify(filter);
+    recent.delete(key);
+    recent.set(key, filter);
+    if (recent.size > RECENT_FILTERS) recent.delete(recent.keys().next().value!);
+  };
+
+  /** Works out what the recent lists' filters need, so the first list after an update does not (DECISIONS.md#d-260). */
+  const warmFilters = async (database: ReturnType<typeof createSqlLibrary>, kind: LibraryKind, saved: SqlLibraryKind) => {
+    const filters = [...recentFilters[kind === 'movie' ? 'movies' : 'series'].values()];
+    if (!filters.length) return;
+    const started = Date.now();
+    for (const filter of filters)
+      await database
+        .list(saved, { ...filter, limit: 1 })
+        .catch((error: unknown) => appLog.warn('library', `${kind}: a list's filter not worked out: ${errorMessage(error)}`));
+    appLog.info('library', `${kind}: ${filters.length} list filters worked out after the update in ${Date.now() - started} ms`);
+  };
+
   const syncLibrary = (): Promise<void> => {
     if (library.running) return library.running;
     let markStarted: () => void = () => undefined;
@@ -450,6 +477,7 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
       for (const kind of ['movie', 'series'] as const)
         library.status[kind] = { jobStatus: 'processing', stage: 'downloading', itemCount: null, queuedAt, finishedAt: null, error: null };
       markStarted();
+      for (const listener of updateListeners) listener();
       // A guide still downloading would share the connection with the lists: it stops, and comes again after the
       // channel list that follows this update (D-135).
       guide.stop?.abort();
@@ -546,7 +574,10 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
               }
               appLog.info('library', `${kind}: ${saved.count} titles in ${Date.now() - groupStarted} ms`);
               if (!current()) return;
+              const before = library.data?.sql?.[kind];
               library.data = { movie: [], series: [], ...library.data, builtAt: queuedAt, sql: { ...library.data?.sql, [kind]: saved } };
+              const unchanged = before?.version === saved.version;
+              if (!unchanged) await warmFilters(database, kind, saved);
               library.status[kind] = {
                 ...library.status[kind],
                 jobStatus: 'done',
@@ -554,6 +585,7 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
                 parsedCount: itemCount,
                 finishedAt: now().toISOString(),
                 changes,
+                ...(unchanged && { unchanged }),
               };
             } finally {
               saving.delete(kind);
@@ -1818,6 +1850,10 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
         await library.started;
         return undefined;
       },
+      onUpdateStarted(listener: () => void) {
+        updateListeners.add(listener);
+        return () => void updateListeners.delete(listener);
+      },
       async status() {
         const data = await ensureLibrary();
         return (['movie', 'series'] as const).map((kind) => ({
@@ -1827,6 +1863,7 @@ export function createDirectApiClient(options: DirectApiClientOptions): DirectAp
         }));
       },
       async list(section: LibrarySection, query: LibraryListQuery = {}) {
+        rememberFilter(section, query);
         const kept = await beforeLoad((accountId) => snapshot.list(accountId, section, query));
         if (kept) return kept;
         const data = await ensureLibrary();

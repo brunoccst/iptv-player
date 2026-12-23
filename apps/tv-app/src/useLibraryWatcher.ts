@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { isLibraryProcessing } from '@iptv/shared';
+import { isLibraryProcessing, libraryRowsStale } from '@iptv/shared';
 import { navStore, stores } from './appContext';
 import { useLibrary, useSession } from './hooks';
 
@@ -32,8 +32,11 @@ export function useLibraryWatcher(): boolean {
 
   useEffect(() => {
     if (wasStale.current && !stale) {
-      stores.library.getState().invalidate();
-      navStore.getState().bumpLibrary();
+      // Rows stay as they are after an update that changed no title (DECISIONS.md#d-260).
+      if (libraryRowsStale(stores.library.getState().status.data)) {
+        stores.library.getState().invalidate();
+        navStore.getState().bumpLibrary();
+      }
       // A better copy of a movie on My List is announced (DECISIONS.md#d-176).
       void stores.watchlist.getState().recheckQuality();
       // So is a new season of a watched series (DECISIONS.md#d-234).
