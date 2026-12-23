@@ -51,7 +51,7 @@ outside your household (for example by sharing your account or re-streaming) is 
 - **Rights:** passing TV channels on to other people needs licences from the broadcasters and rights holders (§§ 20, 20b UrhG). A private IPTV subscription does not include these rights.
 - **Data protection (DSGVO / GDPR):**
   - The apps store provider logins, profiles, watch progress and diagnostic logs on your own devices only. For purely personal or household use, the GDPR does not apply (Art. 2 (2) (c)).
-  - Provider passwords are encrypted: in the Android Keystore on TV and phone, by the operating system in the desktop app.
+  - Provider passwords are encrypted: in the Android Keystore on TV and phone, by the operating system in the desktop app. A backup file the user saves is not encrypted and contains the password (D-263).
 - **Storage on devices (§ 25 TDDDG):** the apps store data on the device only where the function needs it (session, downloads, settings). They have no tracking or analytics, so no consent banner is needed for that.
 - **Youth protection (JMStV):**
   - Offering adult content to the public requires age verification.

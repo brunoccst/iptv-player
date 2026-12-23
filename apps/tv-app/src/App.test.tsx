@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Alert, Platform, ScrollView, StatusBar, type AlertButton } from 'react-native';
 import { Directory, File, Paths } from 'expo-file-system';
-import { BACKUP_FORMAT, createMemoryStorage, exportUserData } from '@iptv/shared';
+import { BACKUP_FORMAT, createMemoryStorage, exportUserData, isEncryptedBackup } from '@iptv/shared';
+import { ENCRYPTED_BACKUP } from '../../../packages/shared/src/backup/encryptedBackup.fixture';
 import { navStore, playbackSettings, stores } from './appContext';
 import { nativeState, playerState } from '../test/tvMediaMock';
 import { account, playback, pressBack, profile, setupApp, variant } from '../test/utils';
@@ -878,7 +879,7 @@ describe('App (TV)', () => {
     expect(stores.session.getState().status).toBe('anonymous');
   });
 
-  it('Back up data encrypts the saved login into a file in the picked folder (D-056)', async () => {
+  it('Back up data saves the login into a file in the picked folder, without a password (D-056, D-263)', async () => {
     const backend = setupApp();
     stubLibrary(backend);
     await render(<App />);
@@ -886,18 +887,14 @@ describe('App (TV)', () => {
     await fireEvent.press(screen.getByTestId('nav-account'));
     await fireEvent.press(screen.getByTestId('menu-group-library'));
     await fireEvent.press(screen.getByTestId('menu-backup'));
-    await fireEvent.changeText(screen.getByTestId('backup-password'), 'correct horse');
-    await fireEvent.changeText(screen.getByTestId('backup-confirm'), 'correct horse');
+    expect(screen.queryByTestId('backup-password')).toBeNull();
     await fireEvent.press(screen.getByTestId('backup-save'));
     expect(Directory.pickDirectoryAsync).toHaveBeenCalled();
-    // Key stretching (PBKDF2, 100k rounds) takes a moment.
-    const saved = await screen.findByText(/^Saved .*-backup-.*\.iptvbackup/, {}, { timeout: 10_000 });
+    const saved = await screen.findByText(/^Saved .*-backup-.*\.iptvbackup/);
     const name = /(\S+\.iptvbackup)/.exec(String(saved.props.children))![1]!;
     const text = await new File(Paths.document, name).text();
-    expect(JSON.parse(text)).toMatchObject({ format: BACKUP_FORMAT });
-    // The saved token in plain JSON would read "tok" with its quotes; base64 ciphertext has no quotes, so it can
-    // contain the letters "tok" by chance.
-    expect(text).not.toContain('"tok"');
+    expect(JSON.parse(text)).toMatchObject({ format: BACKUP_FORMAT, version: 2 });
+    expect(isEncryptedBackup(text)).toBe(false);
   });
 
   it('Restore from backup on the login screen signs in with the restored data (D-056)', async () => {
@@ -910,7 +907,7 @@ describe('App (TV)', () => {
     });
     const backup = new File(Paths.document, 'old-device.iptvbackup');
     const oldData = createMemoryStorage({ 'settings.playback': JSON.stringify({ audioDecoder: 'ffmpeg' }) });
-    backup.writeSync(await exportUserData({ secure: old, data: oldData, settingsKeys: ['settings.playback'] }, 'correct horse'));
+    backup.writeSync(await exportUserData({ secure: old, data: oldData, settingsKeys: ['settings.playback'] }));
     jest.mocked(File.pickFileAsync).mockResolvedValueOnce({ canceled: false, result: backup } as never);
 
     await render(<App />);
@@ -918,13 +915,32 @@ describe('App (TV)', () => {
     await fireEvent.press(screen.getByTestId('login-restore'));
     await fireEvent.press(await screen.findByTestId('restore-pick'));
     expect(await screen.findByText('File: old-device.iptvbackup')).toBeTruthy();
-    await fireEvent.changeText(screen.getByTestId('restore-password'), 'wrong password');
+    expect(screen.queryByTestId('restore-password')).toBeNull();
+    await fireEvent.press(screen.getByTestId('restore-submit'));
+    expect(await screen.findByTestId('home-screen', {}, { timeout: 10_000 })).toBeTruthy();
+    expect(stores.session.getState()).toMatchObject({ status: 'authenticated', token: 'restored' });
+    expect(playbackSettings.getState().audioDecoder).toBe('ffmpeg');
+  });
+
+  it('Restore asks for the password of an older, encrypted backup only (D-263)', async () => {
+    const backend = setupApp({ signedIn: false });
+    stubLibrary(backend);
+    backend.on('GET', '/api/auth/me', { body: account });
+    backend.on('GET', '/api/profiles', { body: [profile] });
+    const backup = new File(Paths.document, 'encrypted.iptvbackup');
+    backup.writeSync(ENCRYPTED_BACKUP);
+    jest.mocked(File.pickFileAsync).mockResolvedValueOnce({ canceled: false, result: backup } as never);
+
+    await render(<App />);
+    await flush();
+    await fireEvent.press(screen.getByTestId('login-restore'));
+    await fireEvent.press(await screen.findByTestId('restore-pick'));
+    await fireEvent.changeText(await screen.findByTestId('restore-password'), 'wrong password');
     await fireEvent.press(screen.getByTestId('restore-submit'));
     expect(await screen.findByText('Wrong password, or the file is damaged.', {}, { timeout: 10_000 })).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('restore-password'), 'correct horse');
     await fireEvent.press(screen.getByTestId('restore-submit'));
     expect(await screen.findByTestId('home-screen', {}, { timeout: 10_000 })).toBeTruthy();
     expect(stores.session.getState()).toMatchObject({ status: 'authenticated', token: 'restored' });
-    expect(playbackSettings.getState().audioDecoder).toBe('ffmpeg');
   });
 });

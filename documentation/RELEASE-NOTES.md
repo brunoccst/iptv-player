@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **Faster backup, no password** (2026-12-23, D-263): backing up no longer asks for a password or takes a long wait. Press **Save backup file**. The file is not encrypted and contains your IPTV sign-in, so keep it private. Older, password-protected backups still restore. Apps from before this change cannot restore the new files; update them first.
 - **Faster library updates** (2026-12-23, D-262): when the provider's lists change a little, only the new and changed movies and series are now saved and worked on, instead of the whole library again.
 - **Lighter start** (2026-12-23, D-261): the check for new seasons of your series now waits until Home shows its first rows and asks the provider for one series at a time, so it no longer competes with Home or gets refused. The "New seasons" popup can appear a bit later.
 - **Home stays fast after the daily update** (2026-12-23, D-260): lists no longer work everything out again after an update that changed nothing, and after one that did it happens during the update. The daily update also shows its progress now, and new titles appear without reopening the app.
@@ -177,6 +178,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 
 #### Latest
 
+- **Faster backup, no password** (2026-12-23, D-263): backing up no longer asks for a password or takes a long wait. Press **Save backup file**. The file is not encrypted and contains your IPTV sign-in, so keep it private. Older, password-protected backups still restore. Apps from before this change cannot restore the new files; update them first.
 - **Lighter start** (2026-12-23, D-261): the check for new seasons of your series now waits until Home shows its first rows and asks the provider for one series at a time, so it no longer competes with Home or gets refused. The "New seasons" popup can appear a bit later.
 - **Home stays fast after the daily update** (2026-12-23, D-260): lists no longer work everything out again after an update that changed nothing, and after one that did it happens during the update. The daily update also shows its progress now, and new titles appear without reopening the app.
 - **Load times in the Log** (2026-12-23, D-259): the Log now says how long reading new names took, part by part, and how long Home took to show its first row.
