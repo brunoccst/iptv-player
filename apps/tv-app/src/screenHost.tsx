@@ -47,6 +47,7 @@ import {
   useWatchlist,
   useWatchlistToggle,
   useFavoriteChannels,
+  toggleFavoriteLiveChannel,
   useRecentChannels,
 } from './hooks';
 import { colors, useNavHeight } from './theme';
@@ -97,6 +98,7 @@ const host: ScreenHost = {
     useLanguageSettings,
     usePin,
     useFavoriteChannels,
+    toggleFavoriteLiveChannel,
     useRecentChannels,
   },
   api,

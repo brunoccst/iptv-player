@@ -162,6 +162,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-254](#d-254) | Profile pictures: original art, kept in `avatarKey` |
 | [D-255](#d-255) | Standby or leaving the app stops the player, in the native view |
 | [D-256](#d-256) | Picture in picture: the native video view fills the small window |
+| [D-257](#d-257) | Favorite channels: one toggle for every app, removals sync |
 
 ## Merged and retired IDs
 
@@ -1685,3 +1686,11 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Android 12+ enters by itself (`setAutoEnterEnabled`, smooth with gesture navigation); Android 8 to 11 on `OnUserLeavesActivity`. Whether it is playing is checked natively.
 - The window's play/pause button is handled natively and reported to the screen. Closing the window stops the activity, which stops the player as in D-255.
 - In the window, JavaScript timers stand still: the place is saved from the player's progress events, and the next episode is not started.
+
+## D-257
+
+**Favorite channels: one toggle for every app, removals sync** — 2026-12-23 (issue #337: only the TV's Red key could add one)
+
+- The toggle is `toggleFavoriteLiveChannel` in the shared hooks; the Red key and the ♡ buttons call it. TV has no ♡ button, so the D-pad has no new stops; the overlay handles Red itself because `ColourKeys` leaves the player alone.
+- The overlay reads the favorite ids when the Favorites category is chosen, not after each change: a removed row would take the focus with it. It offers Favorites only when there are some, since an empty list leaves the remote nothing to focus.
+- Sync merges favorites per channel like the other dated lists (D-229): before, the two lists were joined, so a removed channel came back.

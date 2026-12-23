@@ -207,6 +207,34 @@ test('live TV guide shows what is on and plays a channel', async ({ page }) => {
   await expectPlaying(page, 1);
 });
 
+test('favorite channels: add one on Live TV, see it in Favorites and in the overlay, remove it there (issue #337)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Live TV' }).click();
+  const guide = page.getByTestId('live-main');
+  const categories = guide.getByTestId('live-categories');
+  await categories.getByRole('tab', { name: 'Sports', exact: true }).click();
+  const channel = guide.getByTestId('live-channels').getByTestId('live-channel-0');
+  const name = (await channel.getAttribute('aria-label'))!.replace(/^Watch /, '');
+  await channel.click();
+  await guide.getByRole('button', { name: `Add ${name} to favorites` }).click();
+  await expect(guide.getByRole('button', { name: `Remove ${name} from favorites` })).toBeVisible();
+  await categories.getByRole('tab', { name: 'Favorites' }).click();
+  await expect(guide.getByTestId('live-channels').getByRole('button', { name: `Watch ${name}` })).toBeVisible();
+
+  await guide.getByTestId('live-channels').getByTestId('live-channel-0').click();
+  await guide.getByTestId('live-channels').getByTestId('live-channel-0').click();
+  await expect(page.getByTestId('player-live')).toBeVisible();
+  await page.keyboard.press('g');
+  const panel = page.getByRole('complementary', { name: 'Guide' });
+  await panel.getByTestId('guide-category').click();
+  await page.getByTestId('guide-categories').getByRole('button', { name: 'Favorites' }).click();
+  await page.screenshot({ path: 'test-results/guide-favorites.png' });
+  await panel.getByRole('button', { name: `Remove ${name} from favorites` }).click();
+  // The row stays until the category is chosen again, so it can be added back.
+  await expect(panel.getByRole('button', { name: `Add ${name} to favorites` })).toBeVisible();
+  await panel.getByTestId('guide-category').click();
+  await expect(page.getByTestId('guide-categories').getByRole('button', { name: 'Favorites' })).toHaveCount(0);
+});
+
 test("catch-up: a past programme plays from the channel's recording, with seeking and no LIVE tag (issue #226)", async ({ page }) => {
   page.on('console', (msg) => console.log(`[BROWSER] ${msg.type()}: ${msg.text()}`));
   await page.getByRole('button', { name: 'Live TV' }).click();
