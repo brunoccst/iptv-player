@@ -9,7 +9,7 @@ export const backupFiles: ScreenHost['backup'] = {
   fileName: () => `${appConfig.appSlug}-backup-${new Date().toISOString().slice(0, 10)}${BACKUP_FILE_EXTENSION}`,
   contents: () =>
     t(
-      'Saves your sign-in, profiles, parental PIN, watch progress and My List to a file encrypted with a password. Keep the file private; the password is needed to restore it.',
+      'Saves your sign-in, profiles, parental PIN, watch progress and My List to a file. The file is not encrypted and contains your IPTV sign-in, so keep it private.',
     ),
   async save(name, text) {
     const link = document.createElement('a');

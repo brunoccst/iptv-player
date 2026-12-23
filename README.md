@@ -31,7 +31,7 @@ The apps look for new versions themselves (D-062, D-073); on Windows and with th
 - **Downloads** for offline viewing are a private copy only from a lawful provider whose terms allow it, and only for yourself.
 - **Never share** streams, your account or devices with access to unlawful streams with people outside your household.
 - **Consequences** of infringement: warning letters (Abmahnung), damages, and criminal penalties (§§ 97, 97a, 106 UrhG).
-- **Your data stays on your devices**: no server, no tracking or analytics; passwords are encrypted by the system. Kids profiles and the parental PIN help, but are not an approved youth protection system.
+- **Your data stays on your devices**: no server, no tracking or analytics; passwords are encrypted by the system (a backup file you save is not: keep it private). Kids profiles and the parental PIN help, but are not an approved youth protection system.
 - **The code is [MIT No Attribution](./LICENSE)**, provided "as is" without warranty; whoever uses or distributes it is responsible for complying with the law and the provider's terms.
 
 ## Architecture

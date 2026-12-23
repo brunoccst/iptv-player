@@ -435,13 +435,11 @@ test('profiles: a kid-friendly picture picked in the editor shows on the tile an
   await expect(page.getByRole('button', { name: 'Account menu' }).getByTestId('avatar-picture-robot')).toBeVisible();
 });
 
-test('back up to an encrypted file and restore it in another browser (D-056)', async ({ page, browser }) => {
+test('back up to a file and restore it in another browser, without a password (D-056, D-263)', async ({ page, browser }) => {
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('menuitem', { name: 'Library & devices' }).click();
   await page.getByRole('menuitem', { name: 'Back up & restore' }).click();
   const dialog = page.getByRole('dialog', { name: 'Back up and restore' });
-  await dialog.getByLabel('Password (at least 8 characters)').fill('correct horse');
-  await dialog.getByLabel('Repeat the password').fill('correct horse');
   const downloading = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Save backup file' }).click();
   const file = await (await downloading).path();
@@ -455,10 +453,7 @@ test('back up to an encrypted file and restore it in another browser (D-056)', a
   await restore.getByRole('button', { name: 'Choose backup file' }).click();
   await (await choosing).setFiles(file);
   await expect(restore.getByRole('button', { name: /^File: / })).toBeVisible();
-  await restore.getByLabel('Backup password').fill('wrong password');
-  await restore.getByRole('button', { name: 'Restore backup' }).click();
-  await expect(restore.getByRole('alert')).toHaveText('Wrong password, or the file is damaged.');
-  await restore.getByLabel('Backup password').fill('correct horse');
+  await expect(restore.getByLabel('Backup password')).toHaveCount(0);
   await restore.getByRole('button', { name: 'Restore backup' }).click();
   await expect(other.getByRole('navigation', { name: 'Main' })).toBeVisible();
   await other.close();

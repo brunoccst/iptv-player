@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BackupFailure, backupMessage, exportUserData, importUserData, MIN_BACKUP_PASSWORD, t } from '@iptv/shared';
+import { appLog, BackupFailure, backupMessage, exportUserData, importUserData, isEncryptedBackup, t } from '@iptv/shared';
 import { useScreenHost } from './host';
 import { Dialog } from './ui/Dialog';
 import { DialogActions } from './ui/DialogActions';
@@ -18,8 +18,8 @@ const TITLES: Record<Mode, () => string> = {
 };
 
 /**
- * Backing up to a file encrypted with a password, and restoring it (D-056), the same on every app (issue #237,
- * DECISIONS.md#d-216). `backup`: the account menu on TV and phone; `restore`: the sign-in page; `both`: the desktop's
+ * Backing up to a file and restoring it (D-056), the same on every app (issue #237, DECISIONS.md#d-216). Only a file
+ * from an older version of the app asks for a password (DECISIONS.md#d-263). `backup`: the account menu on TV and phone; `restore`: the sign-in page; `both`: the desktop's
  * account menu, which can also restore. The app says where the file goes and comes from (`ScreenHost.backup`).
  */
 export function BackupDialog({ mode, onClose }: { mode: Mode; onClose(): void }) {
@@ -44,18 +44,17 @@ const statusRole = Platform.OS === 'web' ? { role: 'status' as const } : {};
 function BackupSection({ heading, onClose }: { heading: boolean; onClose(): void }) {
   const { backup } = useScreenHost();
   const failure = useFailure();
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
   const save = async () => {
-    if (password !== confirm) return;
     setError(null);
     setBusy(true);
     try {
-      const text = await exportUserData(backup.storages, password);
+      const started = Date.now();
+      const text = await exportUserData(backup.storages);
+      appLog.info('backup', `data read in ${Date.now() - started} ms, ${text.length} characters`);
       setDone(await backup.save(backup.fileName(), text));
     } catch (e) {
       setError(failure(e));
@@ -64,7 +63,6 @@ function BackupSection({ heading, onClose }: { heading: boolean; onClose(): void
     }
   };
 
-  const mismatch = confirm.length > 0 && password !== confirm;
   return (
     <View style={styles.section}>
       {heading ? (
@@ -82,22 +80,13 @@ function BackupSection({ heading, onClose }: { heading: boolean; onClose(): void
       ) : (
         <>
           <Text style={styles.text}>{backup.contents()}</Text>
-          <Field
-            label={t('Password (at least {count} characters)', { count: MIN_BACKUP_PASSWORD })}
-            value={password}
-            onChange={setPassword}
-            secure
-            autoFocus
-            testID="backup-password"
-          />
-          <Field label={t('Repeat the password')} value={confirm} onChange={setConfirm} secure testID="backup-confirm" />
-          {mismatch ? <ErrorText>{t('The two passwords do not match.')}</ErrorText> : null}
           {error ? <ErrorText>{error}</ErrorText> : null}
           <DialogActions
             onSave={() => void save()}
             onCancel={heading ? undefined : onClose}
-            saveLabel={busy ? t('Encrypting…') : t('Save backup file')}
-            saveDisabled={busy || mismatch || !confirm}
+            saveLabel={busy ? t('Saving…') : t('Save backup file')}
+            saveDisabled={busy}
+            saveFocused
             saveTestID="backup-save"
           />
         </>
@@ -109,7 +98,7 @@ function BackupSection({ heading, onClose }: { heading: boolean; onClose(): void
 function RestoreSection({ heading, onClose }: { heading: boolean; onClose(): void }) {
   const { backup } = useScreenHost();
   const failure = useFailure();
-  const [file, setFile] = useState<{ name: string; text(): Promise<string> } | null>(null);
+  const [file, setFile] = useState<{ name: string; text: string; encrypted: boolean } | null>(null);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,13 +118,16 @@ function RestoreSection({ heading, onClose }: { heading: boolean; onClose(): voi
   const pick = () =>
     run(async () => {
       const picked = await backup.pick();
-      if (picked) setFile(picked);
+      if (!picked) return;
+      const text = await picked.text();
+      setPassword('');
+      setFile({ name: picked.name, text, encrypted: isEncryptedBackup(text) });
     });
 
   const restore = () =>
     run(async () => {
       if (!file) return;
-      await importUserData(backup.storages, await file.text(), password);
+      await importUserData(backup.storages, file.text, password);
       await backup.restored();
       onClose();
     });
@@ -155,13 +147,15 @@ function RestoreSection({ heading, onClose }: { heading: boolean; onClose(): voi
         testID="restore-pick"
         onPress={() => void pick()}
       />
-      <Field label={t('Backup password')} value={password} onChange={setPassword} secure testID="restore-password" />
+      {file?.encrypted ? (
+        <Field label={t('Backup password')} value={password} onChange={setPassword} secure testID="restore-password" />
+      ) : null}
       {error ? <ErrorText>{error}</ErrorText> : null}
       <DialogActions
         onSave={() => void restore()}
         onCancel={heading ? undefined : onClose}
         saveLabel={busy ? t('Restoring…') : t('Restore backup')}
-        saveDisabled={busy || !file || !password}
+        saveDisabled={busy || !file || (file.encrypted && !password)}
         saveTestID="restore-submit"
       />
     </View>
