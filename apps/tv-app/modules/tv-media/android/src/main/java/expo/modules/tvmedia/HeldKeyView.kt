@@ -17,6 +17,12 @@ class HeldKeyView(context: Context, appContext: AppContext) : ExpoView(context, 
   private var lastStep = 0L
   private var dropped = 0
 
+  init {
+    // The focused card is drawn larger, with a glow, past this view's edges: `ExpoView` would cut it off at the top.
+    clipChildren = false
+    clipToPadding = false
+  }
+
   // React Native places the children. `ExpoView` is a LinearLayout, which would lay the grid's lines side by side again.
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
     setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))

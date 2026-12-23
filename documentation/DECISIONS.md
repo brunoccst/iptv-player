@@ -176,6 +176,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-268](#d-268) | Hold OK makes a channel a favorite on TV |
 | [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
 | [D-270](#d-270) | A TV without a file picker syncs with a phone instead of backing up |
+| [D-271](#d-271) | Movies and Series opened from the top nav leave the focus there (TV) |
 | [D-272](#d-272) | A series opens one version and one season |
 
 ## Merged and retired IDs
@@ -1832,6 +1833,14 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Back up data then offers **Sync with another device**; the sign-in page hides Restore from a backup (its QR code is already there). The TV's own playback settings are not synced.
 - Not saved to Downloads without a picker: after a reinstall the app could not read its file back.
 - Backup and restore dialogs pass their buttons as the dialog's `actions` (D-232): inside the `ScrollView` the focused button was cut off as it grew.
+
+## D-271
+
+**Movies and Series leave the focus on the top nav** — 2026-12-23 (Bruno: keep the focus on the nav item instead of the first cover)
+
+- `openedFromNav` (TV nav store) is true after a nav link, false after a category chip, a sort choice or a Home "See all". The grid's first card asks for the focus only when it is false, read once when the grid appears.
+- With the focus moved by a chip or the sort box, the page is rebuilt, so the first card still takes it there.
+- `HeldKeyView` (D-267) does not clip its children: it cut the top off the focused card of the first row.
 
 ## D-272
 

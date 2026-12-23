@@ -21,6 +21,8 @@ export interface NavState {
   searchRequested: boolean;
   /** Category chip on Movies/Series, or the Live TV category (`null` = All), like the web `uiStore.categoryId`. */
   categoryId: string | null;
+  /** The page was opened from the top nav, which keeps the focus: the grid must not take it (D-271). */
+  openedFromNav: boolean;
   /** Home scrolled: the nav gets a solid background (web `.nav--solid`). */
   scrolled: boolean;
   /** Account menu under the avatar. */
@@ -60,6 +62,7 @@ export function createNavStore() {
     searchSubmits: 0,
     searchRequested: false,
     categoryId: null,
+    openedFromNav: false,
     scrolled: false,
     menuOpen: false,
     menuGroup: null,
@@ -68,13 +71,14 @@ export function createNavStore() {
       set({
         stack: [{ name: 'section', section }],
         categoryId: null,
+        openedFromNav: true,
         menuOpen: false,
         scrolled: false,
         ...(section === 'search' ? {} : { search: '' }),
       }),
     openCategory: (section, categoryId) =>
-      set({ stack: [{ name: 'section', section }], categoryId, search: '', menuOpen: false, scrolled: false }),
-    setCategory: (categoryId) => set({ categoryId }),
+      set({ stack: [{ name: 'section', section }], categoryId, openedFromNav: false, search: '', menuOpen: false, scrolled: false }),
+    setCategory: (categoryId) => set({ categoryId, openedFromNav: false }),
     setSearch: (search) => {
       const section = currentSection(get());
       if (search.trim()) set({ search, stack: section === 'search' ? get().stack : [{ name: 'section', section: 'search' }] });

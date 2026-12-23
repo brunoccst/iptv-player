@@ -17,6 +17,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 #### Latest
 
 - **A series opens one version at a time** (2026-12-23, D-272): a series with many versions, such as One Piece, no longer freezes the app when opened. It loads the version and season you are watching; pick another version and it loads then, with its own episodes. Progress from the other versions still counts, and Next stays in the version playing.
+- **Movies and Series leave the focus on the top bar** (2026-12-23, D-271): on the TV, opening either page no longer jumps to the first cover; press ↓ to go in. The focused cover in the first row is no longer cut off at the top.
 - **Backup on Chromecast** (2026-12-23, D-270): on a TV that cannot save or open files, **Back up data** now offers **Sync with another device**, so you can back up on your phone. The backup boxes' buttons stand beside the text, so the focused one is no longer cut off.
 - **Favorite channels without colour keys** (2026-12-23, D-268): on the TV, hold **OK** on a channel, on Live TV or in the channel list over the video, to add it to Favorites or remove it. Favorite channels show ♥.
 - **Held ↓ stays in the channel list** (2026-12-23, D-269, issue #386): on the TV, holding ↓ or ↑ in Live TV's channel list no longer moves to the programme guide or skips to the first channel. The focused channel now stays in the middle of the list.
