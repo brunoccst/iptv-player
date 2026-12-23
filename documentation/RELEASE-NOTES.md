@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **Buttons stay inside their box** (2026-12-23, D-272): a box with little text, such as **Back up data** on a Chromecast, had its Cancel button hanging below it, and a long button label was cut off.
 - **Movies and Series leave the focus on the top bar** (2026-12-23, D-271): on the TV, opening either page no longer jumps to the first cover; press ↓ to go in. The focused cover in the first row is no longer cut off at the top.
 - **Backup on Chromecast** (2026-12-23, D-270): on a TV that cannot save or open files, **Back up data** now offers **Sync with another device**, so you can back up on your phone. The backup boxes' buttons stand beside the text, so the focused one is no longer cut off.
 - **Favorite channels without colour keys** (2026-12-23, D-268): on the TV, hold **OK** on a channel, on Live TV or in the channel list over the video, to add it to Favorites or remove it. Favorite channels show ♥.
@@ -186,6 +187,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 
 #### Latest
 
+- **Buttons stay inside their box** (2026-12-23, D-272): in a box with little text the buttons beside it no longer hang below it, and a long label takes a second line.
 - **Restore box on the sign-in page** (2026-12-23, D-270): its buttons now stand beside the text, as in the other boxes.
 - **Faster backup, no password** (2026-12-23, D-263): backing up no longer asks for a password or takes a long wait. Press **Save backup file**. The file is not encrypted and contains your IPTV sign-in, so keep it private. Older, password-protected backups still restore. Apps from before this change cannot restore the new files; update them first.
 - **Lighter start** (2026-12-23, D-261): the check for new seasons of your series now waits until Home shows its first rows and asks the provider for one series at a time, so it no longer competes with Home or gets refused. The "New seasons" popup can appear a bit later.

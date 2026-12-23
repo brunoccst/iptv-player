@@ -177,6 +177,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
 | [D-270](#d-270) | A TV without a file picker syncs with a phone instead of backing up |
 | [D-271](#d-271) | Movies and Series opened from the top nav leave the focus there (TV) |
+| [D-272](#d-272) | A dialog's button column counts in the dialog's height |
 
 ## Merged and retired IDs
 
@@ -1840,3 +1841,11 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - `openedFromNav` (TV nav store) is true after a nav link, false after a category chip, a sort choice or a Home "See all". The grid's first card asks for the focus only when it is false, read once when the grid appears.
 - With the focus moved by a chip or the sort box, the page is rebuilt, so the first card still takes it there.
 - `HeldKeyView` (D-267) does not clip its children: it cut the top off the focused card of the first row.
+
+## D-272
+
+**A dialog's button column counts in the dialog's height** — 2026-12-23 (Chromecast photo: Cancel below the Back up data box, "Sync with another d…")
+
+- The column beside the content (D-233) had `flex: 1`. Yoga then counts it as no height, so the box was only as tall as its text and the buttons hung out. `flexGrow: 1` keeps the column filling the box and counts the buttons.
+- Its Save button's label may take two lines.
+
