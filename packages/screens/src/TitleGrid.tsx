@@ -12,6 +12,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import {
+  appLog,
   LIBRARY_SORT_OPTIONS,
   sortChoiceKey,
   type LibrarySection,
@@ -271,16 +272,24 @@ export function TvLines({
   const [onFirstLine, setOnFirstLine] = useState(true);
   const page = useCenterPage();
   const blockY = useRef(0);
+  // The focused line and what was on it, to note a jump in the Log.
+  const last = useRef<{ index: number; first?: string }>(undefined);
   // The latest values for the focus handler, which stays the same function so the lines never re-render for it.
-  const latest = useRef({ page, lineHeight, windowCenter, count: lines.length, onNearEnd, parentY });
-  latest.current = { page, lineHeight, windowCenter, count: lines.length, onNearEnd, parentY };
+  const latest = useRef({ page, lineHeight, windowCenter, lines, onNearEnd, parentY, testPrefix });
+  latest.current = { page, lineHeight, windowCenter, lines, onNearEnd, parentY, testPrefix };
   const focusLine = useCallback((index: number) => {
     const now = latest.current;
+    // One key press moves one line. More means the focus search skipped lines (D-094): a TV log must show it.
+    const before = last.current;
+    const first = now.lines[0]?.[0]?.id;
+    if (before && before.first === first && Math.abs(index - before.index) > 1)
+      appLog.warn('focus', `${now.testPrefix}: jumped from line ${before.index} to line ${index}`);
+    last.current = { index, first };
     if (now.page && now.lineHeight)
       now.page.centerAt((now.parentY?.current ?? 0) + blockY.current + index * now.lineHeight, now.lineHeight);
     setOnFirstLine(index === 0);
     if (Math.abs(index - now.windowCenter) > MOUNTED_AROUND - WINDOW_EDGE) startTransition(() => setWindowCenter(index));
-    if (index >= now.count - 2) now.onNearEnd?.();
+    if (index >= now.lines.length - 2) now.onNearEnd?.();
   }, []);
   const measureFirst = useCallback((height: number) => setLineHeight((known) => known || height), []);
   return (

@@ -136,6 +136,32 @@ settle_focus() {
   echo "(focus still moving after 20 s)"; printf '%s\n' "$now"
 }
 
+# Holding Up and Down on the Movies grid (D-094): quick bursts stand in for a held key, as below. The lines ahead are
+# then mounted later than the presses arrive: the focus must wait for them, never skip over the empty ones.
+grid_hold() {
+  "$HERE/../../../scripts/stop-e2e-stack.sh"
+  sleep 1
+  FAKE_PANEL_STRESS=2000 "$HERE/../../../scripts/start-e2e-stack.sh"
+  run_flow 11-grid-hold
+  adb logcat -c
+  local round
+  for round in 1 2 3 4; do
+    adb shell input keyevent $(printf '20 %.0s' $(seq 1 24))
+    echo "Focused after Down burst $round:"; settle_focus
+  done
+  for round in 1 2 3 4 5 6 7 8; do
+    adb shell input keyevent $(printf '19 %.0s' $(seq 1 24))
+    echo "Focused after Up burst $round:"; settle_focus
+  done
+  local jumps
+  jumps="$(adb logcat -d -v brief -s ReactNativeJS:V | grep -E '\[appLog\] warn \[focus\]' || true)"
+  if [ -n "$jumps" ]; then
+    printf '%s\n' "$jumps"
+    echo "The focus jumped over lines of the Movies grid (see above)."
+    return 1
+  fi
+}
+
 tv_2() {
   # Holding Right in a Home row (D-069): a stress panel gives a row that ends in "See all". Maestro cannot hold a key and
   # `input keyevent --duration` sends one press without repeats, so quick bursts stand in for a held key (a held key
@@ -159,11 +185,19 @@ tv_2() {
     run_flow 06-hold-right-check || hold_failed=1
   done
 
+  grid_hold || hold_failed=1
+  # Temporary: Live TV's channel list, printed only.
+  run_flow 12-live-hold || true
+  echo "Live: focused at the start:"; settle_focus
+  local r
+  for r in 1 2 3 4; do adb shell input keyevent $(printf '20 %.0s' $(seq 1 24)); echo "Live Down burst $r:"; settle_focus; done
+  for r in 1 2 3 4 5 6; do adb shell input keyevent $(printf '19 %.0s' $(seq 1 12)); echo "Live Up burst $r (12 presses):"; settle_focus; done
+
   # Back to the normal panel.
   "$HERE/../../../scripts/stop-e2e-stack.sh"
   sleep 1
   "$HERE/../../../scripts/start-e2e-stack.sh"
-  [ -z "$hold_failed" ] || { echo "Holding Right left the row or missed \"See all\" (see above)."; exit 1; }
+  [ -z "$hold_failed" ] || { echo "A held key left the row or skipped lines (see above)."; exit 1; }
 }
 
 case "${2:-tv}" in
