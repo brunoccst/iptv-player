@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { appLog, BackupFailure, backupMessage, exportUserData, importUserData, isEncryptedBackup, t } from '@iptv/shared';
 import { useScreenHost } from './host';
@@ -20,17 +20,73 @@ const TITLES: Record<Mode, () => string> = {
 /**
  * Backing up to a file and restoring it (D-056), the same on every app (issue #237, DECISIONS.md#d-216). Only a file
  * from an older version of the app asks for a password (DECISIONS.md#d-263). `backup`: the account menu on TV and phone; `restore`: the sign-in page; `both`: the desktop's
- * account menu, which can also restore. The app says where the file goes and comes from (`ScreenHost.backup`).
+ * account menu, which can also restore. The app says where the file goes and comes from (`ScreenHost.backup`). A TV
+ * without a file picker offers syncing with a phone instead (DECISIONS.md#d-270).
  */
 export function BackupDialog({ mode, onClose }: { mode: Mode; onClose(): void }) {
+  const { backup } = useScreenHost();
+  if (mode === 'both') {
+    return (
+      <Dialog title={TITLES.both()} onClose={onClose} testID="backup-dialog" width={480}>
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <BackupSection heading onClose={onClose} />
+          <RestoreSection heading onClose={onClose} />
+          <FocusButton label={t('Close')} variant="ghost" onPress={onClose} />
+        </ScrollView>
+      </Dialog>
+    );
+  }
+  if (mode === 'restore') return <RestoreSection onClose={onClose} />;
+  return backup.canPickFiles?.() === false ? <SyncInstead onClose={onClose} /> : <BackupSection onClose={onClose} />;
+}
+
+/**
+ * One section as a whole dialog: its buttons are the dialog's own (`actions`), outside the scrolling content, which
+ * cut off the focused one as it grew on the TV (DECISIONS.md#d-270).
+ */
+function Single({
+  mode,
+  onClose,
+  actions,
+  children,
+}: {
+  mode: 'backup' | 'restore';
+  onClose(): void;
+  actions: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <Dialog title={TITLES[mode]()} onClose={onClose} testID="backup-dialog" width={mode === 'both' ? 480 : 420}>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        {mode === 'restore' ? null : <BackupSection heading={mode === 'both'} onClose={onClose} />}
-        {mode === 'backup' ? null : <RestoreSection heading={mode === 'both'} onClose={onClose} />}
-        {mode === 'both' ? <FocusButton label={t('Close')} variant="ghost" onPress={onClose} /> : null}
+    <Dialog title={TITLES[mode]()} onClose={onClose} testID="backup-dialog" width={420} actions={actions}>
+      <ScrollView contentContainerStyle={styles.single} keyboardShouldPersistTaps="handled">
+        {children}
       </ScrollView>
     </Dialog>
+  );
+}
+
+function SyncInstead({ onClose }: { onClose(): void }) {
+  const { backup } = useScreenHost();
+  return (
+    <Single
+      mode="backup"
+      onClose={onClose}
+      actions={
+        <DialogActions
+          onSave={() => {
+            onClose();
+            backup.syncInstead?.();
+          }}
+          onCancel={onClose}
+          saveLabel={t('Sync with another device')}
+          saveFocused
+          saveTestID="backup-sync"
+        />
+      }
+    >
+      <Text style={styles.text}>
+        {t('This TV cannot save or open files. Sync with your phone instead, then back up on the phone: it gets the same data.')}
+      </Text>
+    </Single>
   );
 }
 
@@ -41,7 +97,7 @@ function useFailure() {
 
 const statusRole = Platform.OS === 'web' ? { role: 'status' as const } : {};
 
-function BackupSection({ heading, onClose }: { heading: boolean; onClose(): void }) {
+function BackupSection({ heading, onClose }: { heading?: boolean; onClose(): void }) {
   const { backup } = useScreenHost();
   const failure = useFailure();
   const [busy, setBusy] = useState(false);
@@ -63,39 +119,50 @@ function BackupSection({ heading, onClose }: { heading: boolean; onClose(): void
     }
   };
 
+  const actions = done ? (
+    heading ? null : (
+      <DialogActions onSave={onClose} saveLabel={t('Close')} saveFocused />
+    )
+  ) : (
+    <DialogActions
+      onSave={() => void save()}
+      onCancel={heading ? undefined : onClose}
+      saveLabel={busy ? t('Saving…') : t('Save backup file')}
+      saveDisabled={busy}
+      saveFocused
+      saveTestID="backup-save"
+    />
+  );
+  const content = done ? (
+    <Text style={styles.text} {...statusRole}>
+      {done}
+    </Text>
+  ) : (
+    <>
+      <Text style={styles.text}>{backup.contents()}</Text>
+      {error ? <ErrorText>{error}</ErrorText> : null}
+    </>
+  );
+
+  if (!heading) {
+    return (
+      <Single mode="backup" onClose={onClose} actions={actions}>
+        {content}
+      </Single>
+    );
+  }
   return (
     <View style={styles.section}>
-      {heading ? (
-        <Text style={styles.heading} accessibilityRole="header">
-          {t('Back up')}
-        </Text>
-      ) : null}
-      {done ? (
-        <>
-          <Text style={styles.text} {...statusRole}>
-            {done}
-          </Text>
-          {heading ? null : <FocusButton label={t('Close')} variant="primary" hasTVPreferredFocus onPress={onClose} />}
-        </>
-      ) : (
-        <>
-          <Text style={styles.text}>{backup.contents()}</Text>
-          {error ? <ErrorText>{error}</ErrorText> : null}
-          <DialogActions
-            onSave={() => void save()}
-            onCancel={heading ? undefined : onClose}
-            saveLabel={busy ? t('Saving…') : t('Save backup file')}
-            saveDisabled={busy}
-            saveFocused
-            saveTestID="backup-save"
-          />
-        </>
-      )}
+      <Text style={styles.heading} accessibilityRole="header">
+        {t('Back up')}
+      </Text>
+      {content}
+      {actions}
     </View>
   );
 }
 
-function RestoreSection({ heading, onClose }: { heading: boolean; onClose(): void }) {
+function RestoreSection({ heading, onClose }: { heading?: boolean; onClose(): void }) {
   const { backup } = useScreenHost();
   const failure = useFailure();
   const [file, setFile] = useState<{ name: string; text: string; encrypted: boolean } | null>(null);
@@ -132,13 +199,8 @@ function RestoreSection({ heading, onClose }: { heading: boolean; onClose(): voi
       onClose();
     });
 
-  return (
-    <View style={styles.section}>
-      {heading ? (
-        <Text style={styles.heading} accessibilityRole="header">
-          {t('Restore')}
-        </Text>
-      ) : null}
+  const content = (
+    <>
       <Text style={styles.text}>{t('Replaces the sign-in and settings on this device with the ones in the file.')}</Text>
       <FocusButton
         label={file ? t('File: {name}', { name: file.name }) : t('Choose backup file')}
@@ -151,19 +213,40 @@ function RestoreSection({ heading, onClose }: { heading: boolean; onClose(): voi
         <Field label={t('Backup password')} value={password} onChange={setPassword} secure testID="restore-password" />
       ) : null}
       {error ? <ErrorText>{error}</ErrorText> : null}
-      <DialogActions
-        onSave={() => void restore()}
-        onCancel={heading ? undefined : onClose}
-        saveLabel={busy ? t('Restoring…') : t('Restore backup')}
-        saveDisabled={busy || !file || (file.encrypted && !password)}
-        saveTestID="restore-submit"
-      />
+    </>
+  );
+  const actions = (
+    <DialogActions
+      onSave={() => void restore()}
+      onCancel={heading ? undefined : onClose}
+      saveLabel={busy ? t('Restoring…') : t('Restore backup')}
+      saveDisabled={busy || !file || (file.encrypted && !password)}
+      saveTestID="restore-submit"
+    />
+  );
+
+  if (!heading) {
+    return (
+      <Single mode="restore" onClose={onClose} actions={actions}>
+        {content}
+      </Single>
+    );
+  }
+  return (
+    <View style={styles.section}>
+      <Text style={styles.heading} accessibilityRole="header">
+        {t('Restore')}
+      </Text>
+      {content}
+      {actions}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   body: { gap: 24 },
+  // Room around a button that grows with the focus, which the scroll view would cut off.
+  single: { gap: 12, padding: 8 },
   section: { gap: 12 },
   heading: { color: colors.strong, fontSize: fonts.body, fontWeight: '700' },
   text: { color: colors.text, fontSize: fonts.small },

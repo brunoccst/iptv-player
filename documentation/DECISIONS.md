@@ -175,6 +175,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-267](#d-267) | TV grid: a held Up or Down moves about 7 rows a second |
 | [D-268](#d-268) | Hold OK makes a channel a favorite on TV |
 | [D-269](#d-269) | TV Live TV: a held Up or Down stays in the channel list |
+| [D-270](#d-270) | A TV without a file picker syncs with a phone instead of backing up |
 
 ## Merged and retired IDs
 
@@ -1821,3 +1822,12 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Same rule as the Movies grid: `trapFocusDown` while there are channels below, and no channel stays mounted far from the focus, not even the first.
 - The list is a `CenteringScrollView` with `onlyCentering`, like the grids: Android's own D-pad scrolling gave the focus to the list itself when the focused channel left the screen. The focused channel now stays in the middle of the list.
 - The window is capped to the list's length, so a list that shrinks (a favorite removed) still shows channels.
+
+## D-270
+
+**A TV without a file picker syncs with a phone instead of backing up** — 2026-12-23 (Chromecast: Android TV answers the system pickers with "You don't have an app that can do this")
+
+- `canPickFiles` (native): false when `OPEN_DOCUMENT_TREE` or `OPEN_DOCUMENT` has no answer or only `frameworkpackagestubs`.
+- Back up data then offers **Sync with another device**; the sign-in page hides Restore from a backup (its QR code is already there). The TV's own playback settings are not synced.
+- Not saved to Downloads without a picker: after a reinstall the app could not read its file back.
+- Backup and restore dialogs pass their buttons as the dialog's `actions` (D-232): inside the `ScrollView` the focused button was cut off as it grew.
