@@ -316,10 +316,11 @@ export function createAppHooks({
       // Which version was being watched is only known once progress has loaded; a picked one needs no wait.
       const picked = useLibrary((s) => !!s.selectedVariants[master.id]);
       const ready = useProgress((s) => picked || !!s.items.data || s.items.status !== 'loading');
-      const loaded = useAsync(ready && variant ? `series:${variant.streamId}` : null, async (signal) => ({
-        seriesId: variant!.streamId,
-        details: await api.catalog.seriesDetails(variant!.streamId, signal),
-      }));
+      const loaded = useAsync(ready && variant ? `series:${variant.streamId}` : null, async (signal) => {
+        const started = Date.now();
+        const details = await api.catalog.seriesDetails(variant!.streamId, signal);
+        return { seriesId: variant!.streamId, details, readMs: Date.now() - started };
+      });
       const list = useMemo(() => {
         if (!loaded.data) return null;
         const label = master.variants.find((v) => v.streamId === loaded.data!.seriesId)?.label ?? '';
@@ -337,7 +338,7 @@ export function createAppHooks({
       const start = useMemo(() => seriesStart({ items: progressItems }, list, resume), [progressItems, list, resume]);
       return {
         variant,
-        series: { data: list, error: loaded.error, loading: !list && !loaded.error && !!variant },
+        series: { data: list, readMs: loaded.data?.readMs ?? 0, error: loaded.error, loading: !list && !loaded.error && !!variant },
         resume,
         allWatched,
         backdrop: list?.backdropUrls[0] ?? master.posterUrl,
@@ -504,6 +505,7 @@ export function createAppHooks({
       const loaded = useAsync(seriesId ? `series:${seriesId}` : null, async (signal) => ({
         seriesId: seriesId!,
         details: await api.catalog.seriesDetails(seriesId!, signal),
+        readMs: 0,
       }));
       const series = useMemo(
         () => (loaded.data ? listSeriesVersion({ ...loaded.data, label: '' }, target.masterId) : null),

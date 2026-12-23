@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **Long seasons open at once** (2026-12-23, D-272): a season with hundreds of episodes is drawn a part at a time, on the series page and in the player's episode list. The player's list starts at the episode playing.
 - **A series opens one version at a time** (2026-12-23, D-271): a series with many versions, such as One Piece, no longer freezes the app when opened. It loads the version and season you are watching; pick another version and it loads then, with its own episodes. Progress from the other versions still counts, and Next stays in the version playing.
 - **Held ↓ stays in the channel list** (2026-12-23, D-269, issue #386): on the TV, holding ↓ or ↑ in Live TV's channel list no longer moves to the programme guide or skips to the first channel. The focused channel now stays in the middle of the list.
 - **Holding ↑ or ↓ no longer jumps** (2026-12-23, D-266): on the TV, holding ↑ or ↓ on Movies, Series or the search results could throw the focus far up the list or back to the first row. It now moves row by row, at most about 7 rows a second so you can follow it, waiting a moment when it is faster than the covers (D-267).
@@ -184,6 +185,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 
 #### Latest
 
+- **Long seasons open at once** (2026-12-23, D-272): a season with hundreds of episodes is drawn a part at a time, on the series page and in the player's episode list. The player's list starts at the episode playing.
 - **A series opens one version at a time** (2026-12-23, D-271): a series with many versions, such as One Piece, no longer freezes the app when opened. It loads the version and season you are watching; pick another version and it loads then, with its own episodes. Progress from the other versions still counts, and Next stays in the version playing.
 - **Faster backup, no password** (2026-12-23, D-263): backing up no longer asks for a password or takes a long wait. Press **Save backup file**. The file is not encrypted and contains your IPTV sign-in, so keep it private. Older, password-protected backups still restore. Apps from before this change cannot restore the new files; update them first.
 - **Lighter start** (2026-12-23, D-261): the check for new seasons of your series now waits until Home shows its first rows and asks the provider for one series at a time, so it no longer competes with Home or gets refused. The "New seasons" popup can appear a bit later.

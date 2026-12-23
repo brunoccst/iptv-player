@@ -49,7 +49,7 @@ TV and phone are the React Native app in `apps/tv-app` (Android code in `apps/tv
 | Feature | Code |
 |---------|------|
 | [Movie and series details](FEATURES.md#movie-and-series-details) | `packages/shared/src/hooks.ts`, `packages/shared/src/playback/watched.ts`, `packages/screens/src/DetailsScreen.tsx`, `apps/tv-app/src/components/pageFocus.ts`, `apps/tv-app/src/App.tsx`, `apps/web-player/src/features/details/DetailsModal.tsx` |
-| [Seasons and episodes](FEATURES.md#seasons-and-episodes) | `packages/shared/src/playback/seriesVersions.ts`, `packages/shared/src/playback/watched.ts`, `packages/screens/src/ui/focusGrid.ts`, `packages/screens/src/DetailsScreen.tsx` |
+| [Seasons and episodes](FEATURES.md#seasons-and-episodes) | `packages/shared/src/playback/seriesVersions.ts`, `packages/shared/src/playback/watched.ts`, `packages/screens/src/ui/focusGrid.ts`, `packages/screens/src/ui/moreRows.tsx`, `packages/screens/src/TitleGrid.tsx`, `packages/screens/src/DetailsScreen.tsx` |
 
 ## Player
 

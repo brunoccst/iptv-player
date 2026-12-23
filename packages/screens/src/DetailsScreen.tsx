@@ -1,4 +1,4 @@
-import { createContext, memo, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, memo, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 // Read through the namespace: React Native Web (desktop) has no TVFocusGuideView, and a named import of it fails there.
 import * as ReactNative from 'react-native';
 import {
@@ -6,6 +6,7 @@ import {
   Animated,
   Easing,
   Image,
+  PixelRatio,
   Platform,
   Pressable,
   ScrollView,
@@ -27,6 +28,7 @@ import {
   type EpisodeMenuItemId,
   type PlayTarget,
   episodeLabel,
+  appLog,
   isEpisodeWatched,
   setSeriesWatched,
   setEpisodeWatched,
@@ -45,11 +47,14 @@ import {
 } from '@iptv/shared';
 import { CardMenu } from './CardMenu';
 import { useScreenHost } from './host';
+import { TvLines } from './TitleGrid';
+import { CenteringScrollView } from './ui/CenterScroll';
 import { DownloadButton } from './ui/DownloadButton';
 import { ErrorText, errorText } from './ui/Feedback';
 import { FocusButton } from './ui/FocusButton';
 import { alignedColumn, useFocusGrid } from './ui/focusGrid';
-import { FocusRow } from './ui/FocusRow';
+import { FocusRow, useRowFocus } from './ui/FocusRow';
+import { MoreRows, onScrollNearEnd, useMoreRows } from './ui/moreRows';
 import { Gradient } from './ui/Gradient';
 import { IconButton } from './ui/IconButton';
 import { RegroupButton } from './ui/RegroupButton';
@@ -99,6 +104,7 @@ export function DetailsScreen({ section, masterId }: { section: LibrarySection; 
   // A focused part (version, season, an episode) scrolls to the middle of the screen, not just into view at the edge.
   const scroll = useRef<ScrollViewInstance>(null);
   const panel = useRef<ViewInstance>(null);
+  const moreRows = useRef<(() => void) | null>(null);
   const center = (view: ViewInstance | null) => {
     if (!view || !panel.current) return;
     view.measureLayout(panel.current, (_x, y, _w, h) =>
@@ -141,9 +147,17 @@ export function DetailsScreen({ section, masterId }: { section: LibrarySection; 
     // TV: the D-pad stays in the panel; the page behind it is never reached (D-069).
     <FocusTrap style={styles.overlay} testID="details-screen">
       <Pressable style={StyleSheet.absoluteFill} onPress={close} focusable={false} accessibilityLabel={t('Close details')} />
-      <ScrollView ref={scroll} contentContainerStyle={styles.scroll}>
+      <ScrollView
+        ref={scroll}
+        testID="details-scroll"
+        contentContainerStyle={styles.scroll}
+        onScroll={onScrollNearEnd(moreRows)}
+        scrollEventThrottle={100}
+      >
         <View ref={panel} style={[styles.panel, { width: Math.min(850, width - 32) }]}>
-          <CenterFocus.Provider value={Platform.isTV ? center : null}>{content}</CenterFocus.Provider>
+          <CenterFocus.Provider value={Platform.isTV ? center : null}>
+            <MoreRows.Provider value={moreRows}>{content}</MoreRows.Provider>
+          </CenterFocus.Provider>
           <View style={styles.close}>
             <IconButton icon="close" label={t('Close')} iconSize={24} onPress={close} testID="details-close" />
           </View>
@@ -269,7 +283,14 @@ function SeriesDetailsView({ master }: { master: MasterDetails }) {
             </View>
           ) : null}
           {series.data ? (
-            <Episodes series={series.data} master={master} kept={season} onSeason={setSeason} initialSeason={startSeason} />
+            <Episodes
+              series={series.data}
+              readMs={series.readMs}
+              master={master}
+              kept={season}
+              onSeason={setSeason}
+              initialSeason={startSeason}
+            />
           ) : null}
         </>
       }
@@ -279,12 +300,15 @@ function SeriesDetailsView({ master }: { master: MasterDetails }) {
 
 function Episodes({
   series,
+  readMs,
   master,
   kept,
   onSeason,
   initialSeason,
 }: {
   series: MergedSeries;
+  /** How long reading the version took, for the Log. */
+  readMs: number;
   master: MasterDetails;
   /** The season shown before (of another version, or picked here). */
   kept: number | null;
@@ -326,6 +350,16 @@ function Episodes({
   // TV: Up/Down go to the same button of the episode above or below (Play, "…", version), not Play or the button the
   // episode last had focused.
   const grid = useFocusGrid();
+  // One line in the Log per opened version: what it holds and where the time went (D-272).
+  const drawStarted = useRef<{ series: MergedSeries; at: number }>(null);
+  if (drawStarted.current?.series !== series) drawStarted.current = { series, at: Date.now() };
+  useEffect(() => {
+    const episodes = series.seasons.reduce((sum, s) => sum + s.episodes.length, 0);
+    appLog.info(
+      'series',
+      `${series.summary.id}: ${series.seasons.length} seasons, ${episodes} episodes, read in ${readMs} ms, drawn in ${Date.now() - drawStarted.current!.at} ms`,
+    );
+  }, [series, readMs]);
   if (!season) return <Text style={[styles.muted, styles.episodes]}>{t('No episodes available.')}</Text>;
 
   return (
@@ -360,30 +394,34 @@ function Episodes({
           )}
         </FocusRow>
       </Centered>
-      <EpisodeScroll>
-        {/* Each row draws on its own: a focus move only draws the episode it leaves and the one it reaches again. */}
-        {season.episodes.map((listed, index) => (
-          <EpisodeRow
-            key={listed.id}
-            listed={listed}
-            above={season.episodes[index - 1]}
-            below={season.episodes[index + 1]}
-            chosenId={chosen[listed.id]}
-            rolling={focusedEpisode === listed.id}
-            progress={progress}
-            series={series}
-            master={master}
-            compact={compact}
-            split={split}
-            gridRef={grid.ref}
-            gridAt={grid.at}
-            gridRevision={grid.revision}
-            onEpisodeFocus={onEpisodeFocus}
-            onEpisodeBlur={onEpisodeBlur}
-            onChoose={onChoose}
-            onMenu={onMenu}
-          />
-        ))}
+      {/* Its own list per season, so another one starts at its top. */}
+      <EpisodeScroll key={season.number}>
+        <EpisodeList
+          episodes={season.episodes}
+          renderRow={(listed, index) => (
+            // Each row draws on its own: a focus move only draws the episode it leaves and the one it reaches again.
+            <EpisodeRow
+              key={listed.id}
+              listed={listed}
+              above={season.episodes[index - 1]}
+              below={season.episodes[index + 1]}
+              chosenId={chosen[listed.id]}
+              rolling={focusedEpisode === listed.id}
+              progress={progress}
+              series={series}
+              master={master}
+              compact={compact}
+              split={split}
+              gridRef={grid.ref}
+              gridAt={grid.at}
+              gridRevision={grid.revision}
+              onEpisodeFocus={onEpisodeFocus}
+              onEpisodeBlur={onEpisodeBlur}
+              onChoose={onChoose}
+              onMenu={onMenu}
+            />
+          )}
+        />
       </EpisodeScroll>
       {menuFor ? (
         <EpisodeMenu
@@ -397,6 +435,37 @@ function Episodes({
         />
       ) : null}
     </View>
+  );
+}
+
+/** TV: the height of every episode row (two-line title, two-line description, buttons), so rows can be left out. */
+const tvRowHeight = () => Math.ceil(69 + 78 * PixelRatio.getFontScale());
+
+const episodeKey = (episode: MergedEpisode) => episode.id;
+
+/**
+ * A long season is drawn in parts (DECISIONS.md#d-272): TV mounts only the episodes near the focus, like the Movies
+ * grid; phones and desktop draw 50 and more as the list scrolls.
+ */
+function EpisodeList({
+  episodes,
+  renderRow,
+}: {
+  episodes: MergedEpisode[];
+  renderRow(episode: MergedEpisode, index: number): ReactElement;
+}) {
+  if (Platform.isTV)
+    return <TvLines lines={episodes} renderLine={renderRow} keyOf={episodeKey} fixedHeight={tvRowHeight()} testPrefix="episodes" />;
+  return <PagedRows episodes={episodes} renderRow={renderRow} />;
+}
+
+function PagedRows({ episodes, renderRow }: { episodes: MergedEpisode[]; renderRow(episode: MergedEpisode, index: number): ReactElement }) {
+  const { count, sensor } = useMoreRows(episodes.length);
+  return (
+    <>
+      {episodes.slice(0, count).map(renderRow)}
+      {sensor}
+    </>
   );
 }
 
@@ -457,7 +526,16 @@ const EpisodeRow = memo(function EpisodeRow({
   const target = episodeTarget(episodeContext(series, master, episode), episode);
   const saved = findEpisodeProgress(progress, episode);
   const play = () => host.play(target);
-  const focusEvents = Platform.isTV ? { onFocus: () => onEpisodeFocus(listed.id), onBlur: () => onEpisodeBlur(listed.id) } : {};
+  const rowFocus = useRowFocus();
+  const focusEvents = Platform.isTV
+    ? {
+        onFocus: () => {
+          rowFocus?.();
+          onEpisodeFocus(listed.id);
+        },
+        onBlur: () => onEpisodeBlur(listed.id),
+      }
+    : {};
   const neighbour = (other: MergedEpisode | undefined, column: number) =>
     other ? gridAt(`${other.id}:${alignedColumn(column, columnsOf(other))}`) : undefined;
   const cell = (column: number) => ({
@@ -500,9 +578,9 @@ const EpisodeRow = memo(function EpisodeRow({
     </View>
   );
   return (
-    // A focused episode moves to the middle of the screen.
+    // A focused episode moves to the middle of the screen (TV: the list does it).
     <Centered>
-      <FocusRow style={[styles.episode, compact && styles.episodeCompact]} leftOpen={split}>
+      <FocusRow style={[styles.episode, compact && styles.episodeCompact, Platform.isTV && { height: tvRowHeight() }]} leftOpen={split}>
         {compact ? null : <Text style={styles.episodeNumber}>{episode.episodeNumber ?? '•'}</Text>}
         <Pressable
           style={[styles.still, compact && styles.stillCompact]}
@@ -520,7 +598,10 @@ const EpisodeRow = memo(function EpisodeRow({
           ) : null}
         </Pressable>
         <View style={styles.episodeText}>
-          <Text style={styles.episodeTitle} numberOfLines={compact ? 2 : undefined}>
+          <Text
+            style={[styles.episodeTitle, Platform.isTV && styles.episodeTitleTv]}
+            numberOfLines={compact || Platform.isTV ? 2 : undefined}
+          >
             {episode.title}
           </Text>
           <EpisodePlot
@@ -543,26 +624,18 @@ const EpisodeRow = memo(function EpisodeRow({
  */
 function EpisodeScroll({ children }: { children: ReactNode }) {
   const split = useContext(SplitLayout);
-  const scroll = useRef<ScrollViewInstance>(null);
-  const content = useRef<ViewInstance>(null);
-  const [visible, setVisible] = useState(0);
+  const moreRows = useRef<(() => void) | null>(null);
   if (!split) return <>{children}</>;
-  const center = (view: ViewInstance | null) => {
-    if (!view || !content.current) return;
-    view.measureLayout(content.current, (_x, y, _w, h) =>
-      scroll.current?.scrollTo({ y: Math.max(0, y - (visible - h) / 2), animated: true }),
+  // TV: the list moves the page itself, one row per key press.
+  if (Platform.isTV)
+    return (
+      <CenteringScrollView style={styles.episodeScroll} testID="episode-list" onlyCentering>
+        <CenterFocus.Provider value={null}>{children}</CenterFocus.Provider>
+      </CenteringScrollView>
     );
-  };
   return (
-    <ScrollView
-      ref={scroll}
-      style={styles.episodeScroll}
-      onLayout={(event) => setVisible(event.nativeEvent.layout.height)}
-      testID="episode-list"
-    >
-      <View ref={content}>
-        <CenterFocus.Provider value={Platform.isTV ? center : null}>{children}</CenterFocus.Provider>
-      </View>
+    <ScrollView style={styles.episodeScroll} onScroll={onScrollNearEnd(moreRows)} scrollEventThrottle={100} testID="episode-list">
+      <MoreRows.Provider value={moreRows}>{children}</MoreRows.Provider>
     </ScrollView>
   );
 }
@@ -991,6 +1064,8 @@ const styles = StyleSheet.create({
   stillTag: { position: 'absolute', right: 6, bottom: 6 },
   titleTag: { marginTop: -4, marginBottom: 10 },
   episodeText: { flex: 1 },
+  // Two lines whether the title needs them or not, so every TV row is as high.
+  episodeTitleTv: { lineHeight: 20, height: 40 * PixelRatio.getFontScale() },
   episodeTitle: { color: colors.strong, fontWeight: '700', fontSize: fonts.body, marginBottom: 4 },
   episodePlot: { color: colors.muted, fontSize: 13.6, lineHeight: PLOT_LINE_HEIGHT },
   // Two lines of the plot; the rolling text slides inside it (issue #160).
