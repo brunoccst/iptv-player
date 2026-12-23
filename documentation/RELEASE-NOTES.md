@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **Shorter library updates** (2026-12-23, D-265): on TV and phones the app now remembers what it compares, so an update no longer reads the whole saved library first. The first update of a library is as before.
 - **Refresh library downloads and saves at the same time** (2026-12-23, D-264): on TV and phones each list is now saved while the next part of it downloads, so an update should take less time.
 - **Faster backup, no password** (2026-12-23, D-263): backing up no longer asks for a password or takes a long wait. Press **Save backup file**. The file is not encrypted and contains your IPTV sign-in, so keep it private. Older, password-protected backups still restore. Apps from before this change cannot restore the new files; update them first.
 - **Faster library updates** (2026-12-23, D-262): when the provider's lists change a little, only the new and changed movies and series are now saved and worked on, instead of the whole library again.

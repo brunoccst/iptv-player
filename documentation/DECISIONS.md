@@ -170,6 +170,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-262](#d-262) | Only changed titles are saved on TV and phone |
 | [D-263](#d-263) | Backups are not encrypted |
 | [D-264](#d-264) | Each list is downloaded and saved on two threads on TV and phone |
+| [D-265](#d-265) | An update reads the last library’s hashes, not its items (TV, phone) |
 
 ## Merged and retired IDs
 
@@ -1769,3 +1770,14 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Each entry is hashed once, for comparing and for the list's fingerprint (now "n2:", so the first refresh after the update compares once).
 - The pairs of unchanged entries (`_x`) are still written, many per statement. Keeping them in memory needs another round trip to native code and changes to the grouping queries; not done.
 - The Log times splitting, waiting for the saver, reading the saved list and hashing. The two threads' times overlap.
+
+## D-265
+
+**An update reads the last library's hashes, not its items (TV, phone)** — 2026-12-23 (TV log, build 270: reading the saved list took 20 s for 165,204 movies)
+
+- A library keeps its items' keys in `_sum2` (row id and the 64 bits they are compared by). `sqlLibrary` makes the table before the first paired update of a library; native code fills the missing ones and reads only that table.
+- Triggers on `_i` remove an item's key in the transaction that removes or changes the item: SQLite gives a removed row id to a new item, and an old key there would hide a change. Triggers also run for an app built before this table (test builds are swapped for main's and back).
+- Native code reads and notes a missing key in one transaction, so it only notes what it read.
+- A new library starts without the table and fills it on its next refresh, which therefore is not faster.
+- Another hash or field list needs another table name (`sqlLibrary.ts` and `LibraryDb.kt`).
+

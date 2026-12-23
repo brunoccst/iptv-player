@@ -175,40 +175,71 @@ internal object LibraryDb {
     }
   }
 
-  /** Every row of a library's items table as it was saved, a part at a time so no cursor holds them all (D-262). */
-  fun readItems(context: Context, table: String, out: (Long, SavedEntry) -> Unit) {
+  /**
+   * Gives `out` every item of a library as (row id, key of its saved fields), from the library's table of hashes
+   * (D-265, `sqlLibrary.ts` makes it with its triggers). Items without a hash yet are read, hashed with `keyOf` and
+   * noted first: each part is read and written in one transaction, so no other writer can change an item in between.
+   */
+  fun readKeys(context: Context, library: String, keyOf: (SavedEntry) -> Long, out: (Long, Long) -> Unit) {
+    val items = "${library}_i"
+    val hashes = "${library}_sum2"
     val database = open(context)
+    val missing = ArrayList<Long>()
+    database.rawQuery("SELECT rowid FROM $items WHERE rowid NOT IN (SELECT rid FROM $hashes)", null).use { cursor ->
+      while (cursor.moveToNext()) missing.add(cursor.getLong(0))
+    }
+    for (part in missing.chunked(VALUES_ROWS)) hashItems(database, items, hashes, part, keyOf)
     var after = 0L
     do {
       var rows = 0
+      database.rawQuery("SELECT rid, k FROM $hashes WHERE rid > $after ORDER BY rid LIMIT $READ_ROWS", null).use { cursor ->
+        while (cursor.moveToNext()) {
+          after = cursor.getLong(0)
+          rows++
+          out(after, cursor.getLong(1))
+        }
+      }
+    } while (rows == READ_ROWS)
+  }
+
+  private fun hashItems(
+    database: SQLiteDatabase,
+    items: String,
+    hashes: String,
+    rowIds: List<Long>,
+    keyOf: (SavedEntry) -> Long,
+  ) {
+    database.beginTransactionNonExclusive()
+    try {
+      val values = ArrayList<String>(rowIds.size)
       database.rawQuery(
-        "SELECT rowid, sid, name, cat, poster, rating, added, released, ext, tmdb, ryear FROM $table " +
-          "WHERE rowid > $after ORDER BY rowid LIMIT $READ_ROWS",
+        "SELECT rowid, sid, name, cat, poster, rating, added, released, ext, tmdb, ryear FROM $items x " +
+          "WHERE rowid IN (${rowIds.joinToString(",")}) AND NOT EXISTS (SELECT 1 FROM $hashes h WHERE h.rid = x.rowid)",
         null,
       ).use { cursor ->
         fun text(column: Int): String? = if (cursor.isNull(column)) null else cursor.getString(column)
         fun long(column: Int): Long? = if (cursor.isNull(column)) null else cursor.getLong(column)
         while (cursor.moveToNext()) {
-          after = cursor.getLong(0)
-          rows++
-          out(
-            after,
-            SavedEntry(
-              streamId = cursor.getString(1),
-              name = cursor.getString(2),
-              categoryId = text(3),
-              posterUrl = text(4),
-              rating = if (cursor.isNull(5)) null else cursor.getDouble(5),
-              addedAt = long(6),
-              released = long(7),
-              containerExtension = text(8),
-              tmdbId = text(9),
-              releaseYear = long(10),
-            ),
+          val entry = SavedEntry(
+            streamId = cursor.getString(1),
+            name = cursor.getString(2),
+            categoryId = text(3),
+            posterUrl = text(4),
+            rating = if (cursor.isNull(5)) null else cursor.getDouble(5),
+            addedAt = long(6),
+            released = long(7),
+            containerExtension = text(8),
+            tmdbId = text(9),
+            releaseYear = long(10),
           )
+          values.add("(${cursor.getLong(0)},${keyOf(entry)})")
         }
       }
-    } while (rows == READ_ROWS)
+      if (values.isNotEmpty()) database.execSQL("INSERT INTO $hashes (rid, k) VALUES " + values.joinToString(","))
+      database.setTransactionSuccessful()
+    } finally {
+      database.endTransaction()
+    }
   }
 
   private fun bindText(program: SQLiteProgram, index: Int, value: String?) {

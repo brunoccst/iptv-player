@@ -506,6 +506,13 @@ const orderTable = (t: string, column: string, by: string): string[] => [
   `CREATE UNIQUE INDEX ${t}_o${column}m ON ${t}_o${column}(m)`,
 ];
 
+/**
+ * A library's items hashed as native code compares them (`_i` row id and key), so an update does not read every item to
+ * hash it again (DECISIONS.md#d-265). Native code fills it and `ListReader.kt` names it too. A change to the hash format
+ * needs a new name here and there.
+ */
+const HASHES = '_sum2';
+
 /** Tables a library can have: its own, while building, and its orders (old libraries kept them as columns). */
 const drops = (t: string) =>
   [
@@ -530,6 +537,7 @@ const drops = (t: string) =>
     '_u',
     '_m',
     '_n',
+    HASHES,
     ...[NEWEST, ...Object.values(ORDERS)].map(({ column }) => `_o${column}`),
   ].map((suffix) => `DROP TABLE IF EXISTS ${t}${suffix}`);
 
@@ -1030,6 +1038,13 @@ export function createSqlLibrary(db: SqlDatabase, pause: () => Promise<void>) {
           // For finding the items of changed titles without reading them all.
           `CREATE INDEX IF NOT EXISTS ${o}_ick ON ${o}_i(ckey)`,
           `CREATE INDEX IF NOT EXISTS ${o}_igk ON ${o}_i(gk)`,
+          // The items' hashes (D-265). An item's hash goes with it, in the same transaction, whatever removes or changes
+          // it, also an app from before this table: SQLite can give a removed item's row id to a new one.
+          `CREATE TABLE IF NOT EXISTS ${o}${HASHES} (rid INTEGER PRIMARY KEY, k INTEGER NOT NULL)`,
+          `CREATE TRIGGER IF NOT EXISTS ${o}${HASHES}_delete AFTER DELETE ON ${o}_i
+            BEGIN DELETE FROM ${o}${HASHES} WHERE rid = old.rowid; END`,
+          `CREATE TRIGGER IF NOT EXISTS ${o}${HASHES}_update AFTER UPDATE ON ${o}_i
+            BEGIN DELETE FROM ${o}${HASHES} WHERE rid IN (old.rowid, new.rowid); END`,
           `CREATE TABLE ${t}_x (rid INTEGER PRIMARY KEY, oid INTEGER NOT NULL UNIQUE)`,
           `CREATE TABLE ${t}_n (oid INTEGER PRIMARY KEY)`,
         ].map((sql) => ({ sql })),
