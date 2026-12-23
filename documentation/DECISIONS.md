@@ -160,6 +160,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-252](#d-252) | Channel overlay in two levels: slim list, then the channel's programme |
 | [D-253](#d-253) | Channel overlay: OK plays, → programme, ← categories |
 | [D-254](#d-254) | Profile pictures: original art, kept in `avatarKey` |
+| [D-259](#d-259) | Load timings in the Log |
 
 ## Merged and retired IDs
 
@@ -1665,3 +1666,12 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Eight pictures (fox, panda, cat, frog, lion, owl, robot, dinosaur), drawn for this app as flat shapes on a 100×100 canvas: no licensed characters, no image files. They are data in `packages/shared/src/design/avatarPictures.ts`, drawn by `PictureArt` (react-native-svg on TV and phone, a plain `<svg>` on the desktop, like `Icon`) inside `ProfileAvatar`, which "Who's watching?", the top nav and the account menu share.
 - The picture's id is saved in the profile's `avatarKey`, where the chosen colour was, so sync, backups and the profile API need no change. An `avatarKey` that is a colour or unknown shows the colour and initial; with a picture, the colour falls back to the one from the profile's id. Picking a colour in the editor clears the picture; **No picture** keeps the colour.
 - The picture's own background fills the tile under its focus border, so tiles keep the size and corners of the coloured ones.
+
+## D-259
+
+**Load timings in the Log** — 2026-12-23 (the TV log could not tell the provider's time from the app's)
+
+- A saved list (TV, phone) logs the time waiting for the provider, parsing and writing, summed per batch in `ListReader.kt`, so it costs almost nothing.
+- The "read N new names" line splits into finding, reading and marking seen.
+- `LibraryDb.kt` counts calls that waited 10 ms or more for their thread; `dbWaits` hands them over and resets. Logged at the start of a library update (what happened before it) and after it. Waiting inside SQLite for its write lock is not counted.
+- Home logs once per opening when its first Top rated, Series or category row has titles.

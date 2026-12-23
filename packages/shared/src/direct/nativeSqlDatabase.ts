@@ -1,4 +1,4 @@
-import type { SqlDatabase, SqlValue } from './sqlLibrary';
+import type { DbWaits, SqlDatabase, SqlValue } from './sqlLibrary';
 
 /**
  * JSON text with every UTF-16 surrogate written as an escape: Expo hands text to native code as modified UTF-8, which
@@ -14,8 +14,10 @@ const surrogatesEscaped = (json: string) =>
 export function createNativeSqlDatabase(native: {
   run(statements: string): Promise<void>;
   query(sql: string, params: string): Promise<string>;
+  waits?(): DbWaits | undefined;
 }): SqlDatabase {
   return {
+    waits: () => native.waits?.(),
     run: (statements) => native.run(surrogatesEscaped(JSON.stringify(statements))),
     query: async (sql, params = []) => JSON.parse(await native.query(sql, surrogatesEscaped(JSON.stringify(params)))) as SqlValue[][],
   };
