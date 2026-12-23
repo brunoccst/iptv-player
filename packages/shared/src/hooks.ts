@@ -23,7 +23,7 @@ import { t, tn } from './i18n/i18n';
 import { MAX_SEARCH_CHANNELS, MAX_SEARCH_PROGRAMMES } from './search/useSearchQuery';
 import { addRecentChannel, MAX_RECENT_CHANNELS, recentChannelOf, recentChannelTarget, type RecentChannel } from './playback/recentChannels';
 import { dueReminders, hasReminder, nextReminderIn, pruneReminders, reminderOf, toggleReminder } from './playback/reminders';
-import { type FavoriteChannel } from './playback/favoriteChannels';
+import { toggleFavoriteChannel, type FavoriteChannel } from './playback/favoriteChannels';
 import { isKidsCategory } from './profiles/kidsFilter';
 import { profileLanguages } from './stores/profilePrefsStore';
 import { selectActiveProfile } from './stores/sessionStore';
@@ -183,6 +183,14 @@ export function createAppHooks({
     return useMemo(() => list ?? [], [list]);
   };
 
+  /** Adds a live channel to the active profile's favorites, or removes it (issue #337, DECISIONS.md#d-257). */
+  const toggleFavoriteLiveChannel = (channel: FavoriteChannel): void => {
+    const profileId = stores.session.getState().activeProfileId;
+    if (!profileId) return;
+    const prefs = stores.profilePrefs.getState();
+    void prefs.update(profileId, { favoriteChannels: toggleFavoriteChannel(prefs.prefs[profileId]?.favoriteChannels, channel) });
+  };
+
   return {
     useSession,
     useCatalog: <T>(selector: (state: CatalogState) => T) => useAppStore(stores.catalog, selector),
@@ -192,6 +200,7 @@ export function createAppHooks({
     useProfilePrefs: <T>(selector: (state: ProfilePrefsState) => T) => useAppStore(stores.profilePrefs, selector),
     usePin: <T>(selector: (state: PinState) => T) => useAppStore(stores.pin, selector),
     useFavoriteChannels,
+    toggleFavoriteLiveChannel,
     useRecentChannels,
 
     /**

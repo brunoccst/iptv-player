@@ -160,6 +160,8 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-252](#d-252) | Channel overlay in two levels: slim list, then the channel's programme |
 | [D-253](#d-253) | Channel overlay: OK plays, → programme, ← categories |
 | [D-254](#d-254) | Profile pictures: original art, kept in `avatarKey` |
+| [D-255](#d-255) | Standby or leaving the app stops the player, in the native view |
+| [D-257](#d-257) | Favorite channels: one toggle for every app, removals sync |
 | [D-258](#d-258) | TV home screen row: next episode after a finished one |
 
 ## Merged and retired IDs
@@ -1666,6 +1668,22 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - Eight pictures (fox, panda, cat, frog, lion, owl, robot, dinosaur), drawn for this app as flat shapes on a 100×100 canvas: no licensed characters, no image files. They are data in `packages/shared/src/design/avatarPictures.ts`, drawn by `PictureArt` (react-native-svg on TV and phone, a plain `<svg>` on the desktop, like `Icon`) inside `ProfileAvatar`, which "Who's watching?", the top nav and the account menu share.
 - The picture's id is saved in the profile's `avatarKey`, where the chosen colour was, so sync, backups and the profile API need no change. An `avatarKey` that is a colour or unknown shows the colour and initial; with a picture, the colour falls back to the one from the profile's id. Picking a colour in the editor clears the picture; **No picture** keeps the colour.
 - The picture's own background fills the tile under its focus border, so tiles keep the size and corners of the coloured ones.
+
+## D-255
+
+**Standby or leaving the app stops the player, in the native view** — 2026-12-23 (issue #336: the TV kept playing in standby)
+
+- `TvPlayerView` watches the activity's `onStop` and `ACTION_SCREEN_OFF` (some boxes turn the screen off without stopping the activity). Not `onPause` or React Native's background state: those also fire while the app is still on screen (a system panel, split screen).
+- It calls `ExoPlayer.stop()`, not only pause: a paused player keeps buffering over the provider connection, and accounts have few. It is done natively because React Native may not apply prop changes while the activity is stopped. Playing again prepares again (live: from now).
+- The screen is told with `onStandby`: the player shows paused and saves the place; the Live TV preview goes back to "Press OK". Nothing resumes by itself, and there is no idle timer. Downloads are not touched.
+
+## D-257
+
+**Favorite channels: one toggle for every app, removals sync** — 2026-12-23 (issue #337: only the TV's Red key could add one)
+
+- The toggle is `toggleFavoriteLiveChannel` in the shared hooks; the Red key and the ♡ buttons call it. TV has no ♡ button, so the D-pad has no new stops; the overlay handles Red itself because `ColourKeys` leaves the player alone.
+- The overlay reads the favorite ids when the Favorites category is chosen, not after each change: a removed row would take the focus with it. It offers Favorites only when there are some, since an empty list leaves the remote nothing to focus.
+- Sync merges favorites per channel like the other dated lists (D-229): before, the two lists were joined, so a removed channel came back.
 
 ## D-258
 

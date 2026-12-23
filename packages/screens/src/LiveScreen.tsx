@@ -597,8 +597,11 @@ function VideoAndEpg({
   canEarlier,
   canLater,
   previewPrimed,
+  onPreviewStandby,
   typedNumber,
+  isFavorite,
 }: {
+  isFavorite: boolean;
   selectedChannel: LiveChannel | null;
   selectedProgramme: EpgListing | null;
   epgGuide: ReturnType<typeof useEpgGuide>;
@@ -611,8 +614,10 @@ function VideoAndEpg({
   canEarlier: boolean;
   canLater: boolean;
   previewPrimed: boolean;
+  onPreviewStandby(): void;
   typedNumber: string;
 }) {
+  const host = useScreenHost();
   const row = useMemo(() => epgGuide.rows.find((r) => r.channel.id === selectedChannel?.id), [epgGuide.rows, selectedChannel]);
   const programmes = useMemo(() => row?.programmes ?? [], [row]);
   const isCatchup = selectedProgramme && selectedChannel?.hasCatchup && catchupMode(selectedChannel, selectedProgramme, now) === 'past';
@@ -676,6 +681,7 @@ function VideoAndEpg({
             : undefined
         }
         primed={previewPrimed}
+        onStandby={onPreviewStandby}
         typedNumber={typedNumber}
       />
       <View style={styles.epgHeader}>
@@ -688,6 +694,22 @@ function VideoAndEpg({
             style={styles.guideNavButton}
           >
             <Text>{'◀ ' + t('Earlier')}</Text>
+          </Pressable>
+        )}
+        {/* TV uses the remote's Red key (D-154), so the D-pad has no extra stop here. */}
+        {!Platform.isTV && selectedChannel && (
+          <Pressable
+            testID="preview-favorite"
+            accessibilityRole="button"
+            accessibilityLabel={
+              isFavorite
+                ? t('Remove {name} from favorites', { name: selectedChannel.name })
+                : t('Add {name} to favorites', { name: selectedChannel.name })
+            }
+            onPress={() => host.hooks.toggleFavoriteLiveChannel(selectedChannel)}
+            style={styles.guideNavButton}
+          >
+            <Text style={isFavorite && styles.favoritesIcon}>{(isFavorite ? '♥ ' : '♡ ') + t('Favorite')}</Text>
           </Pressable>
         )}
         {canLater && (
@@ -855,6 +877,8 @@ export function LiveScreen() {
     setSelectedChannel(channel);
     setPreviewPrimed(true);
   }, []);
+  // TV off or the app left (D-255): back to "Press OK", so nothing streams again by itself.
+  const stopPreview = useCallback(() => setPreviewPrimed(false), []);
 
   // Get category name for video preview overlay
   const activeCategory = categories.find((c) => c.id === categoryId);
@@ -995,7 +1019,9 @@ export function LiveScreen() {
           canEarlier={canEarlier}
           canLater={canLater}
           previewPrimed={previewPrimed}
+          onPreviewStandby={stopPreview}
           typedNumber={typedNumber}
+          isFavorite={favoriteChannels.some((c) => c.id === selectedChannel?.id)}
         />
       </View>
     </View>
