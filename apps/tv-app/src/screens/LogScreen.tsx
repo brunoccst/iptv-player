@@ -3,6 +3,7 @@ import { Alert, Platform, ScrollView, Share, StyleSheet, Text } from 'react-nati
 import { t, useAppStore } from '@iptv/shared';
 import { LogView } from '@iptv/screens';
 import '../screenHost';
+import { navStore } from '../appContext';
 import { appConfig } from '../config';
 import { logReport } from '../diagnostics/logReport';
 import { getTvLog, pairedTv } from '../pairing/remote';
@@ -47,6 +48,10 @@ export function LogScreen() {
           { label: t('Share log'), onPress: share, testID: 'log-share' },
           ...(!Platform.isTV && tv
             ? [{ label: fetching ? t('Getting the TV log…') : t('Get TV log'), onPress: shareTvLog, testID: 'log-get-tv' }]
+            : []),
+          // Test build only (issue #230): never merged, so the label is not translated.
+          ...(Platform.isTV
+            ? [{ label: 'List test', onPress: () => navStore.getState().goSection('listtest'), testID: 'log-list-test' }]
             : []),
         ]}
       />

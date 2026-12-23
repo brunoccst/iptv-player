@@ -2,6 +2,7 @@ import { requireNativeModule, requireNativeViewManager, type NativeModule } from
 import type { ComponentType, Ref } from 'react';
 import type {
   ExternalPlayerResult,
+  FrameStats,
   ListPiece,
   MemoryInfo,
   NativeDownload,
@@ -43,6 +44,11 @@ declare class TvMediaModule extends NativeModule<TvMediaEvents> {
   takeLastCrash(): string | null;
   /** Java heap limit and use, and the device's RAM, in MB (D-039). */
   memoryInfo(): MemoryInfo;
+  /** TV list test (issue #230): UI-thread frames between these two calls. */
+  startFrameStats(): Promise<void>;
+  stopFrameStats(): Promise<FrameStats>;
+  /** TV list test (issue #230): the process's total memory (PSS, MB). */
+  processMemoryMb(): Promise<number>;
   /**
    * Provider lists read on a background thread (D-115); see `ListReader` in @iptv/shared. `guideFromMs` > 0: an XMLTV
    * guide, cut into batches of the programmes that overlap [guideFromMs, guideToMs) (issue #119). `save`

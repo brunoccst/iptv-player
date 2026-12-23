@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Debug
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -129,6 +130,20 @@ class TvMediaModule : Module() {
     /** Java heap limit and use, the device's RAM (MB), for the Log (D-039). */
     Function("memoryInfo") {
       CrashLog.memoryInfo(context)
+    }
+
+    /** TV list test (issue #230): counting UI-thread frames, on the main thread. */
+    AsyncFunction("startFrameStats") {
+      FrameStats.start(context)
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("stopFrameStats") {
+      FrameStats.stop()
+    }.runOnQueue(Queues.MAIN)
+
+    /** TV list test (issue #230): the process's total memory (PSS, MB); posters live outside the Java heap. */
+    AsyncFunction("processMemoryMb") {
+      (Debug.getPss() / 1024).toInt()
     }
 
     /** Phone-to-TV pairing, TV side (DECISIONS.md#d-060): starts the one-time server; returns host, port and key. */

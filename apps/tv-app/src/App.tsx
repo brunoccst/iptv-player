@@ -24,6 +24,7 @@ import { HomeScreen } from './screens/HomeScreen';
 import { LiveScreen } from './screens/LiveScreen';
 import { MyListScreen } from './screens/MyListScreen';
 import { LogScreen } from './screens/LogScreen';
+import { ListTestScreen } from './screens/ListTestScreen';
 import { SearchScreen } from './screens/SearchScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { ProfilesScreen } from './screens/ProfilesScreen';
@@ -222,6 +223,8 @@ function Shell() {
             <SearchScreen />
           ) : section === 'log' ? (
             <LogScreen />
+          ) : section === 'listtest' ? (
+            <ListTestScreen />
           ) : section === 'live' ? (
             <LiveScreen />
           ) : section === 'mylist' ? (

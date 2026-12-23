@@ -147,7 +147,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: |
             apps/tv-app/e2e/install.sh ${{ runner.temp }}/apk/app-release.apk
+            adb logcat -G 16M
             apps/tv-app/e2e/run.sh maestro-output ${{ matrix.flows }}
+            adb logcat -d -v time -s ReactNativeJS:V | grep -F '[list-test]' || true
 
       - name: Fake panel log
         if: always()

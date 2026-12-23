@@ -1,8 +1,8 @@
 import { createStore } from 'zustand/vanilla';
 import { progressDetails, progressTarget, type LibrarySection, type PlayTarget, type ProgressDto } from '@iptv/shared';
 
-/** Same pages as the web top nav, plus Log (account menu). */
-export type Section = 'home' | 'search' | 'movies' | 'series' | 'live' | 'mylist' | 'downloads' | 'log';
+/** Same pages as the web top nav, plus Log (account menu) and the list test behind it (issue #230). */
+export type Section = 'home' | 'search' | 'movies' | 'series' | 'live' | 'mylist' | 'downloads' | 'log' | 'listtest';
 
 export type Route =
   | { name: 'section'; section: Section }

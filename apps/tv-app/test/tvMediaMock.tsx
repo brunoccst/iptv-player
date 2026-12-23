@@ -158,6 +158,9 @@ export const TvMedia = {
     deviceFreeRamMb: 500,
     lowRamDevice: false,
   }),
+  startFrameStats: async () => void nativeState.calls.push('frames-start'),
+  stopFrameStats: async () => ({ total: 100, slow: 2, dropped: 3, longestMs: 50 }),
+  processMemoryMb: async () => 200,
   // Lists: fetched with the test's fetch and handed over whole (the shared client parses a whole array as well).
   openList: async (url: string, headers: Record<string, string>) => {
     const response = await globalThis.fetch(url, { headers });
