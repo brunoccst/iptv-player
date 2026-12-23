@@ -89,7 +89,7 @@ export function TitleGrid({
     ) : (
       header
     );
-  const renderLine = (line: MasterCard[], lineIndex: number) => (
+  const renderLine = (line: MasterCard[], lineIndex: number, preferFocus = true) => (
     <FocusRow key={line[0]!.id} style={[styles.line, { paddingHorizontal: gutter }]}>
       {line.map((item, index) => (
         <TitleCard
@@ -97,7 +97,7 @@ export function TitleGrid({
           section={section}
           item={item}
           width={itemWidth}
-          hasTVPreferredFocus={Platform.isTV && lineIndex === 0 && index === 0}
+          hasTVPreferredFocus={Platform.isTV && preferFocus && lineIndex === 0 && index === 0}
         />
       ))}
     </FocusRow>
@@ -162,6 +162,9 @@ export function TitleGrid({
   );
 }
 
+/** `preferFocus`: false once the focus has been on these lines, so a line that mounts again never takes it. */
+type RenderLine = (line: MasterCard[], index: number, preferFocus?: boolean) => ReactElement;
+
 /** Lines kept mounted above and below the focused one on TV; the rest are empty spacers of the same height. */
 const MOUNTED_AROUND = 8;
 /** The mounted lines move only when the focus gets this close to their edge, a few lines at a time (D-094). */
@@ -187,7 +190,7 @@ function TvGrid({
   header: ReactNode;
   lines: MasterCard[][];
   empty: ReactNode;
-  renderLine(line: MasterCard[], index: number): ReactElement;
+  renderLine: RenderLine;
   loadingMore: boolean;
   onScroll?(event: NativeSyntheticEvent<NativeScrollEvent>): void;
   onNearEnd(): void;
@@ -249,9 +252,11 @@ export function LoadingMoreNote() {
  * `parentY` is where the block's parent sits in the page, when the block is not directly in the scroll view (search).
  *
  * Moving between lines must stay light (D-094): lines are memoised, so a move re-renders nothing; the mounted lines
- * move only when the focus nears their edge, as a low-priority update that never holds up the key press; and Up is
- * kept inside the block while the focus is below its first line. Held Up went faster than lines were mounted, so the
- * focus jumped over the empty spacers to the category bar and the page showed only spacers.
+ * move only when the focus nears their edge, as a low-priority update that never holds up the key press.
+ *
+ * A held key is faster than lines are mounted. At the edge of the mounted lines the focus must wait: it is kept inside
+ * the block while there are lines above or below it, and no line stays mounted far from the focus (not even the first),
+ * so the focus search finds nothing to skip to. A first line kept mounted caught held Up from line 33 (D-266).
  */
 export function TvLines({
   lines,
@@ -261,7 +266,7 @@ export function TvLines({
   parentY,
 }: {
   lines: MasterCard[][];
-  renderLine(line: MasterCard[], index: number): ReactElement;
+  renderLine: RenderLine;
   onNearEnd?(): void;
   testPrefix?: string;
   parentY?: RefObject<number>;
@@ -270,6 +275,8 @@ export function TvLines({
   const [windowCenter, setWindowCenter] = useState(0);
   const [lineHeight, setLineHeight] = useState(0);
   const [onFirstLine, setOnFirstLine] = useState(true);
+  // How many lines there were when the focus reached the last one (0: not on it); a new page makes more below again.
+  const [endedAt, setEndedAt] = useState(0);
   const page = useCenterPage();
   const blockY = useRef(0);
   // The focused line and what was on it, to note a jump in the Log.
@@ -288,6 +295,7 @@ export function TvLines({
     if (now.page && now.lineHeight)
       now.page.centerAt((now.parentY?.current ?? 0) + blockY.current + index * now.lineHeight, now.lineHeight);
     setOnFirstLine(index === 0);
+    setEndedAt(index === now.lines.length - 1 ? now.lines.length : 0);
     if (Math.abs(index - now.windowCenter) > MOUNTED_AROUND - WINDOW_EDGE) startTransition(() => setWindowCenter(index));
     if (index >= now.lines.length - 2) now.onNearEnd?.();
   }, []);
@@ -296,6 +304,7 @@ export function TvLines({
     <TVFocusGuideView
       testID={`${testPrefix}-lines`}
       trapFocusUp={Platform.isTV && !onFirstLine}
+      trapFocusDown={Platform.isTV && endedAt !== lines.length}
       onLayout={(event) => (blockY.current = event.nativeEvent.layout.y)}
     >
       {/* The line centres itself: cards must not measure and scroll too. */}
@@ -305,8 +314,8 @@ export function TvLines({
             key={line[0]!.id}
             line={line}
             index={index}
-            // The first line stays mounted: its first card asks for the focus when it mounts (hasTVPreferredFocus).
-            mounted={index === 0 || Math.abs(index - windowCenter) <= MOUNTED_AROUND || !lineHeight}
+            mounted={Math.abs(index - Math.min(windowCenter, lines.length - 1)) <= MOUNTED_AROUND || !lineHeight}
+            focused={last}
             lineHeight={lineHeight}
             testPrefix={testPrefix}
             renderLine={renderLine}
@@ -329,13 +338,15 @@ const TvLine = memo(function TvLine({
   renderLine,
   onFocusLine,
   onFirstHeight,
+  focused,
 }: {
   line: MasterCard[];
   index: number;
   mounted: boolean;
+  focused: RefObject<{ first?: string } | undefined>;
   lineHeight: number;
   testPrefix: string;
-  renderLine(line: MasterCard[], index: number): ReactElement;
+  renderLine: RenderLine;
   onFocusLine(index: number): void;
   onFirstHeight?(height: number): void;
 }) {
@@ -347,7 +358,10 @@ const TvLine = memo(function TvLine({
       style={lineHeight ? { height: lineHeight } : undefined}
       onLayout={onFirstHeight && !lineHeight ? (event) => onFirstHeight(event.nativeEvent.layout.height) : undefined}
     >
-      <RowFocus.Provider value={focus}>{renderLine(line, index)}</RowFocus.Provider>
+      <RowFocus.Provider value={focus}>
+        {/* The first line's first card asks for the focus only until the focus has been here. */}
+        {renderLine(line, index, index !== 0 || focused.current?.first !== line[0]!.id)}
+      </RowFocus.Provider>
     </View>
   );
 });

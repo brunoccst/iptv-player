@@ -101,7 +101,7 @@ describe('BrowseScreen (TV)', () => {
     await fireEvent(within(screen.getByTestId('grid-line-12')).getAllByRole('button')[0]!, 'focus');
     expect(screen.getByTestId('grid-line-18')).toBeTruthy();
     expect(screen.getByTestId('grid-spacer-1')).toHaveStyle({ height: 400 });
-    // The first line stays mounted: its first card takes the focus when it mounts (D-094).
-    expect(screen.getByTestId('grid-line-0')).toBeTruthy();
+    // The first line is a spacer when far too, so held Up cannot skip to it (D-266).
+    expect(screen.getByTestId('grid-spacer-0')).toHaveStyle({ height: 400 });
   });
 });
