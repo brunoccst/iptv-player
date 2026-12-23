@@ -57,11 +57,11 @@ export function watchedSeriesIds(progress: { kind: string; masterId: string | nu
   return [...new Set([...ids, ...marked])];
 }
 
-/** Series read one after another, each with its versions three at a time (`loadSeriesVersions`). */
+/** One request at a time: many at once made providers refuse some (DECISIONS.md#d-261). */
 async function newestSeason(api: Pick<ApiClient, 'catalog'>, details: MasterDetails, keep: (variant: VariantInfo) => boolean) {
   const versions = details.variants.filter(keep).map((variant) => ({ seriesId: variant.streamId, label: variant.label }));
   if (versions.length === 0) return null;
-  const loaded = await loadSeriesVersions(api, versions);
+  const loaded = await loadSeriesVersions(api, versions, undefined, 1);
   const numbers = loaded.flatMap((version) =>
     version.details.seasons.filter((season) => season.episodes.length > 0).map((season) => season.number),
   );
@@ -77,10 +77,13 @@ export function createNewSeasonsStore({
   api,
   progress,
   profilePrefs,
+  afterHome = () => Promise.resolve(),
 }: {
   api: Pick<ApiClient, 'library' | 'catalog'>;
   progress: ProgressStore;
   profilePrefs: ProfilePrefsStore;
+  /** Resolves once Home has its first rows: the check asks the provider nothing before (DECISIONS.md#d-261). */
+  afterHome?: () => Promise<void>;
 }) {
   return createStore<NewSeasonsState>()((set, get) => {
     let running: Promise<void> | null = null;
@@ -95,6 +98,8 @@ export function createNewSeasonsStore({
       const prefs = profilePrefs.getState().prefs[profileId];
       const ids = watchedSeriesIds(entries, prefs?.watchedSeries ?? []);
       if (ids.length === 0) return set({ items: [] });
+      await afterHome();
+      if (get().profileId !== profileId) return;
       const languages = profileLanguages(prefs);
       const categoryNames = new Map(
         languages.length ? (await api.catalog.categories('series').catch(() => [])).map((category) => [category.id, category.name]) : [],

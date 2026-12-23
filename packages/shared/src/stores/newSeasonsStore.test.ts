@@ -44,10 +44,14 @@ function setup({
   seasons,
   progress = [],
   prefs = {},
+  afterHome,
+  seriesDetails = async (id: string) => seriesWith(seasons[id] ?? []),
 }: {
   seasons: Record<string, number[]>;
   progress?: ProgressDto[];
   prefs?: ProfilePrefs;
+  afterHome?: () => Promise<void>;
+  seriesDetails?: (id: string) => Promise<SeriesDetails>;
 }) {
   const masters: Record<string, MasterDetails> = {
     s1: {
@@ -63,12 +67,12 @@ function setup({
   };
   const api = {
     library: { get: async (_section: string, id: string) => masters[id]! },
-    catalog: { seriesDetails: async (id: string) => seriesWith(seasons[id] ?? []), categories: async () => [] },
+    catalog: { seriesDetails, categories: async () => [] },
     progress: { list: async () => progress },
   } as unknown as ApiClient;
   const storage = createMemoryStorage({ 'settings.profiles': JSON.stringify({ p1: prefs }) });
   const profilePrefs = createProfilePrefsStore(storage);
-  const store = createNewSeasonsStore({ api, progress: createProgressStore({ api }), profilePrefs });
+  const store = createNewSeasonsStore({ api, progress: createProgressStore({ api }), profilePrefs, afterHome });
   return { store, profilePrefs, seen: () => profilePrefs.getState().prefs.p1?.seasonsSeen };
 }
 
@@ -106,6 +110,35 @@ describe('new seasons of watched series (DECISIONS.md#d-234)', () => {
     const all = setup({ ...german, prefs: { seasonsSeen: { s1: 2 } } });
     await all.store.getState().check('p1');
     expect(all.store.getState().items.map((item) => item.season)).toEqual([3]);
+  });
+
+  it('asks for nothing before Home has its rows, then for one series at a time (DECISIONS.md#d-261)', async () => {
+    let showHome: () => void = () => undefined;
+    const home = new Promise<void>((resolve) => (showHome = resolve));
+    const asked: string[] = [];
+    let open = 0;
+    let most = 0;
+    const { store } = setup({
+      seasons: {},
+      progress: [episode('s1', 1), episode('s2', 1)],
+      prefs: { seasonsSeen: { s1: 2, s2: 1 } },
+      afterHome: () => home,
+      seriesDetails: async (id) => {
+        asked.push(id);
+        most = Math.max(most, ++open);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        open--;
+        return seriesWith([1, 2, 3]);
+      },
+    });
+    const checked = store.getState().check('p1');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(asked).toEqual([]);
+    showHome();
+    await checked;
+    expect(asked).toEqual(['en', 'de', 'lost']);
+    expect(most).toBe(1);
+    expect(store.getState().items.map((item) => item.masterId)).toEqual(['s1', 's2']);
   });
 
   it('reads languages from the version, else from its category', () => {

@@ -166,6 +166,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-258](#d-258) | TV home screen row: next episode after a finished one |
 | [D-259](#d-259) | Load timings in the Log |
 | [D-260](#d-260) | Home stays fast after a library update |
+| [D-261](#d-261) | New-seasons check after Home, one request at a time |
 
 ## Merged and retired IDs
 
@@ -1725,3 +1726,11 @@ react-native-tvos reports `red`, `green`, `yellow`, `blue`; many remotes have no
 - At the end of an update that changed titles, the filtered lists asked for since the app started (up to 16 a section) are worked out again before the update says it is done.
 - The delayed daily update (D-242) started after the app had read "done" and stopped watching. The API now says when an update starts (`onUpdateStarted`), and the store reads the status again.
 - An update that kept every title says `unchanged`, and the watchers leave the rows as they are. New quality and new seasons are still checked.
+
+## D-261
+
+**The new-seasons check waits for Home and asks one series at a time** — 2026-12-23 (TV log: 45 series requests in 4 s on opening Home, 3 refused with HTTP 503)
+
+- At least 40 of them came from the check of D-234, which started when the profile opened and asked for a series' versions three at a time.
+- It now starts when the first library list answers (`homeGate.ts`), at most 20 seconds after it was due, since the app may open on a screen that lists nothing. A profile change or a reload waits for the new rows.
+- One request at a time for this check only. Details pages and the player keep three (D-066), and Continue watching still reads its lists at once (D-245).
