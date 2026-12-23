@@ -25,6 +25,7 @@ export function createFocusTracker(columns: number, count: () => number) {
   let column = 0;
   let inside = false;
   let moves = 0;
+  let lastKey: 'up' | 'down' | null = null;
   return {
     stats,
     focus(index: number) {
@@ -44,15 +45,18 @@ export function createFocusTracker(columns: number, count: () => number) {
     blur() {
       inside = false;
     },
-    checkLeft() {
-      if (!inside && line !== null && line > 0) {
-        stats.left++;
-        line = null;
-      }
+    /** Counts the focus leaving below the first line, and says from where and after which key; else null. */
+    checkLeft(): { line: number; key: 'up' | 'down' | null } | null {
+      if (inside || line === null || line === 0) return null;
+      stats.left++;
+      const from = { line, key: lastKey };
+      line = null;
+      return from;
     },
     /** A press of Up or Down. Returns the check to run `PRESS_WAIT_MS` later. */
     press(key: 'up' | 'down') {
       stats.presses++;
+      lastKey = key;
       const before = moves;
       return () => {
         if (moves !== before || !inside || line === null) return;

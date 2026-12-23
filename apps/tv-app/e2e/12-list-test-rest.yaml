@@ -1,0 +1,58 @@
+# The rest of the FlatList test screen (issue #230): see 11-list-test.
+appId: ${APP_ID}
+---
+- takeScreenshot: 30-list-test-centred-after-bursts
+# Version 2, FlatList as on phones.
+- tapOn:
+    id: "list-test-flat"
+- extendedWaitUntil:
+    visible: "__wait_8s__"
+    timeout: 8000
+    optional: true
+- takeScreenshot: 31-list-test-flat
+- repeat:
+    times: 14
+    commands:
+      - pressKey: Remote Dpad Down
+- takeScreenshot: 32-list-test-flat-down
+- repeat:
+    times: 18
+    commands:
+      - pressKey: Remote Dpad Up
+# Version 3, FlatList in a dialog.
+- tapOn:
+    id: "list-test-box"
+- extendedWaitUntil:
+    visible: "__wait_8s__"
+    timeout: 8000
+    optional: true
+- takeScreenshot: 34-list-test-box
+- repeat:
+    times: 14
+    commands:
+      - pressKey: Remote Dpad Down
+- takeScreenshot: 35-list-test-box-down
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: "list-test-screen"
+    timeout: 15000
+# Version 4, today's grid: closing the box opened it.
+- extendedWaitUntil:
+    visible: "__wait_8s__"
+    timeout: 8000
+    optional: true
+- repeat:
+    times: 14
+    commands:
+      - pressKey: Remote Dpad Down
+- takeScreenshot: 36-list-test-grid
+- repeat:
+    times: 18
+    commands:
+      - pressKey: Remote Dpad Up
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 30000

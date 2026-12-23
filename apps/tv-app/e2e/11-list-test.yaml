@@ -1,7 +1,13 @@
 # The FlatList test screen (issue #230, test build only): opens it from the Log, scrolls each version with the D-pad and
 # leaves a summary per version in the Log. A version that shows nothing must not fail the flow: that is a result.
+# This part opens it, on the centred FlatList; run.sh then sends quick bursts, and 12-list-test-rest does the others.
 appId: ${APP_ID}
 ---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 60000
 - tapOn:
     id: "nav-account"
 - tapOn:
@@ -18,69 +24,8 @@ appId: ${APP_ID}
     visible: "__wait_8s__"
     timeout: 8000
     optional: true
-# Version 1, today's grid: into the list, down, up.
+# Version 1, FlatList centred: into the list.
 - repeat:
-    times: 14
+    times: 4
     commands:
       - pressKey: Remote Dpad Down
-- takeScreenshot: 30-list-test-grid
-- repeat:
-    times: 18
-    commands:
-      - pressKey: Remote Dpad Up
-# Version 2, FlatList as on phones.
-- tapOn:
-    id: "list-test-flat"
-- extendedWaitUntil:
-    visible: "__wait_8s__"
-    timeout: 8000
-    optional: true
-- takeScreenshot: 31-list-test-flat
-- repeat:
-    times: 14
-    commands:
-      - pressKey: Remote Dpad Down
-- takeScreenshot: 32-list-test-flat-down
-- repeat:
-    times: 18
-    commands:
-      - pressKey: Remote Dpad Up
-# Version 3, FlatList with the focused row centred.
-- tapOn:
-    id: "list-test-centred"
-- extendedWaitUntil:
-    visible: "__wait_8s__"
-    timeout: 8000
-    optional: true
-- repeat:
-    times: 14
-    commands:
-      - pressKey: Remote Dpad Down
-- takeScreenshot: 33-list-test-centred-down
-- repeat:
-    times: 18
-    commands:
-      - pressKey: Remote Dpad Up
-# Version 4, FlatList in a dialog.
-- tapOn:
-    id: "list-test-box"
-- extendedWaitUntil:
-    visible: "__wait_8s__"
-    timeout: 8000
-    optional: true
-- takeScreenshot: 34-list-test-box
-- repeat:
-    times: 14
-    commands:
-      - pressKey: Remote Dpad Down
-- takeScreenshot: 35-list-test-box-down
-- pressKey: back
-- extendedWaitUntil:
-    visible:
-      id: "list-test-screen"
-    timeout: 15000
-- pressKey: back
-- extendedWaitUntil:
-    visible:
-      id: "home-screen"
-    timeout: 30000

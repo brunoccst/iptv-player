@@ -16,7 +16,7 @@ describe('list test measurements (issue #230)', () => {
     expect(tracker.stats.deadPresses).toBe(1);
 
     tracker.blur();
-    tracker.checkLeft();
+    expect(tracker.checkLeft()).toEqual({ line: 4, key: 'down' });
     expect(tracker.stats.left).toBe(1);
   });
 

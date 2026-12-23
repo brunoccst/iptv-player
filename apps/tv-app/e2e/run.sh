@@ -159,6 +159,19 @@ tv_2() {
     run_flow 06-hold-right-check || hold_failed=1
   done
 
+  # The FlatList test screen (issue #230, test build only), still on the stress panel: more than one page of movies.
+  # Quick bursts stand in for held keys: down past the first 100 titles, then Up from deep in the list.
+  run_flow 11-list-test
+  for presses in 1 2 3; do
+    adb shell input keyevent $(printf '20 %.0s' $(seq 1 12))
+    settle_focus
+  done
+  for presses in 1 2; do
+    adb shell input keyevent $(printf '19 %.0s' $(seq 1 24))
+    settle_focus
+  done
+  run_flow 12-list-test-rest
+
   # Back to the normal panel.
   "$HERE/../../../scripts/stop-e2e-stack.sh"
   sleep 1

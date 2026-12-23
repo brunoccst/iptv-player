@@ -4,11 +4,14 @@
  */
 import { Dialog, ScreenHostProvider, TitleCard, TitleGrid, useGridColumns, useScreenHost, type ScreenHost } from '@iptv/screens';
 import { GRID_GAP } from '@iptv/screens/src/MyListScreen';
-import { appLog, errorMessage, type MasterCard } from '@iptv/shared';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SortBar } from '@iptv/screens/src/TitleGrid';
+import { ChipBar } from '@iptv/screens/src/ui/ChipBar';
+import { appLog, DEFAULT_LIBRARY_SORT, errorMessage, type LibrarySortChoice, type MasterCard } from '@iptv/shared';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import * as ReactNative from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { TvMedia } from '../../modules/tv-media';
-import { centeredOffset } from '../components/CenterScroll';
+import { CenterFocus, centeredOffset } from '../components/CenterScroll';
 import { FocusButton } from '../components/FocusButton';
 import { FocusRow, RowFocus } from '../components/FocusRow';
 import { createFocusTracker, highest, padTitles, PRESS_WAIT_MS, summaryLines, type Memory } from '../diagnostics/listTest';
@@ -17,16 +20,19 @@ import { useRemote } from '../tv/remote';
 import { colors, useNavHeight, useSizes } from '../theme';
 
 const VERSIONS = [
-  { id: 'grid', label: '1 Grid (today)' },
+  { id: 'centred', label: '1 FlatList centred' },
   { id: 'flat', label: '2 FlatList' },
-  { id: 'centred', label: '3 FlatList centred' },
-  { id: 'box', label: '4 FlatList in a box' },
+  { id: 'box', label: '3 FlatList in a box' },
+  { id: 'grid', label: '4 Grid (today)' },
 ] as const;
 type Version = (typeof VERSIONS)[number]['id'];
 
 /** Titles a small library is repeated to, and rows of the box. */
 const MIN_TITLES = 240;
 const BOX_ROWS = 60;
+/** Lines of the centred list kept drawn around the focused one, and how far the focus moves before they follow. */
+const DRAWN_AROUND = 8;
+const DRAWN_STEP = 3;
 /** A list viewport lower than this shows nothing: the failure of D-094 (2 px) and issue #330. */
 const MIN_VIEWPORT = 100;
 const RETRY_AFTER_MS = 1500;
@@ -34,10 +40,11 @@ const MEMORY_EVERY_MS = 2000;
 const LEFT_AFTER_MS = 300;
 
 export function ListTestScreen() {
-  const [version, setVersion] = useState<Version>('grid');
+  const [version, setVersion] = useState<Version>('centred');
+  // What outside the list had the focus last, for the line that says where it went.
+  const elsewhere = useRef<string | null>(null);
   const navH = useNavHeight();
   const { gutter } = useSizes();
-  const shown = version === 'box' ? 'grid' : version;
   return (
     <View style={[styles.screen, { paddingTop: navH + 8 }]} testID="list-test-screen">
       <FocusRow style={[styles.bar, { paddingHorizontal: gutter }]}>
@@ -47,19 +54,24 @@ export function ListTestScreen() {
             label={option.label}
             variant={option.id === version ? 'primary' : 'ghost'}
             hasTVPreferredFocus={index === 0}
+            onFocus={() => (elsewhere.current = `the "${option.label}" button`)}
             onPress={() => setVersion(option.id)}
             testID={`list-test-${option.id}`}
           />
         ))}
       </FocusRow>
-      {/* The box lies over the grid's place, with nothing under it, so only one list is measured at a time. */}
-      {version === 'box' ? <BoxVersion onClose={() => setVersion('grid')} /> : <Posters key={shown} version={shown} />}
+      {/* Nothing under the box, so only one list is measured at a time. */}
+      {version === 'box' ? (
+        <BoxVersion onClose={() => setVersion('grid')} />
+      ) : (
+        <Posters key={version} version={version} elsewhere={elsewhere} />
+      )}
     </View>
   );
 }
 
 /** Height, frames, focus and memory of one version, written to the Log when it goes. */
-function useMeasurements(version: Version, columns: number, count: () => number) {
+function useMeasurements(version: Version, columns: number, count: () => number, elsewhere?: RefObject<string | null>) {
   const [measured] = useState(() => ({
     start: Date.now(),
     viewport: null as number | null,
@@ -142,14 +154,22 @@ function useMeasurements(version: Version, columns: number, count: () => number)
         measured.firstRowsMs ??= Date.now() - measured.start;
       },
       focus(index: number) {
+        if (elsewhere) elsewhere.current = null;
         measured.tracker.focus(index);
       },
       blur() {
         measured.tracker.blur();
-        later(() => measured.tracker.checkLeft(), LEFT_AFTER_MS);
+        later(() => {
+          const left = measured.tracker.checkLeft();
+          if (!left) return;
+          appLog.warn(
+            'list-test',
+            `${version}: left list after ${left.key ?? 'no key'} from line ${left.line}, focus now on ${elsewhere?.current ?? 'something else (top bar?)'}`,
+          );
+        }, LEFT_AFTER_MS);
       },
     }),
-    [measured, later],
+    [measured, later, version, elsewhere],
   );
 }
 
@@ -171,19 +191,21 @@ function useHeightRetry(version: Version, measured: { viewport: number | null; f
   return height;
 }
 
-/** Versions 1 to 3: the same titles and the same cards, only the list differs. */
-function Posters({ version }: { version: 'grid' | 'flat' | 'centred' }) {
+/** The poster versions: the same titles and the same cards, only the list differs. */
+function Posters({ version, elsewhere }: { version: 'grid' | 'flat' | 'centred'; elsewhere: RefObject<string | null> }) {
   const base = useScreenHost();
   const { columns, itemWidth } = useGridColumns();
   const titles = useRef<MasterCard[]>([]);
   const count = useCallback(() => titles.current.length, []);
-  const measure = useMeasurements(version, columns, count);
+  const measure = useMeasurements(version, columns, count, elsewhere);
 
   // The app's host, with the library repeated when small and the cards' focus followed.
   const host = useMemo<ScreenHost>(() => {
     const usePagedLibrary: ScreenHost['hooks']['usePagedLibrary'] = (...args) => {
       const page = base.hooks.usePagedLibrary(...args);
-      const items = useMemo(() => (page.done ? padTitles(page.items, MIN_TITLES) : page.items), [page.done, page.items]);
+      // A chosen category keeps its own titles; only the whole library is repeated.
+      const pad = page.done && !args[1].categoryId;
+      const items = useMemo(() => (pad ? padTitles(page.items, MIN_TITLES) : page.items), [pad, page.items]);
       titles.current = items;
       measure.measured.titles = items.length;
       return { ...page, items };
@@ -217,8 +239,10 @@ function Posters({ version }: { version: 'grid' | 'flat' | 'centred' }) {
             onScroll={(event) => (measure.measured.content = event.nativeEvent.contentSize.height)}
           />
         </View>
+      ) : version === 'flat' ? (
+        <Flat columns={columns} itemWidth={itemWidth} measured={measure.measured} />
       ) : (
-        <Flat version={version} columns={columns} itemWidth={itemWidth} measured={measure.measured} />
+        <Centred columns={columns} itemWidth={itemWidth} measured={measure.measured} elsewhere={elsewhere} />
       )}
     </ScreenHostProvider>
   );
@@ -229,30 +253,89 @@ function Header() {
   return <Text style={[styles.header, { marginHorizontal: gutter }]}>Movies</Text>;
 }
 
-/** Versions 2 and 3: `TitleGrid`'s phone FlatList; 3 also keeps the focused line in the middle (D-094). */
-function Flat({
-  version,
-  columns,
-  itemWidth,
-  measured,
-}: {
-  version: 'flat' | 'centred';
+interface ListProps {
   columns: number;
   itemWidth: number;
   measured: { viewport: number | null; content: number | null; fixedHeight: number | null };
-}) {
-  const page = useScreenHost().hooks.usePagedLibrary('movies', {}, 100);
-  const { gutter } = useSizes();
-  const lines = useMemo(() => {
+}
+
+function useLines(items: MasterCard[], columns: number) {
+  return useMemo(() => {
     const result: MasterCard[][] = [];
-    for (let start = 0; start < page.items.length; start += columns) result.push(page.items.slice(start, start + columns));
+    for (let start = 0; start < items.length; start += columns) result.push(items.slice(start, start + columns));
     return result;
-  }, [page.items, columns]);
-  const height = useHeightRetry(version, measured, lines.length > 0);
+  }, [items, columns]);
+}
+
+function Line({ line, index, itemWidth }: { line: MasterCard[]; index: number; itemWidth: number }) {
+  const { gutter } = useSizes();
+  return (
+    <FocusRow style={[styles.line, { paddingHorizontal: gutter }]}>
+      {line.map((item, column) => (
+        <TitleCard key={item.id} section="movies" item={item} width={itemWidth} hasTVPreferredFocus={index === 0 && column === 0} />
+      ))}
+    </FocusRow>
+  );
+}
+
+/** What both FlatLists share with `TitleGrid`'s phone list. */
+const LIST_PROPS = {
+  onEndReachedThreshold: 1.5,
+  scrollEventThrottle: 100,
+  removeClippedSubviews: false,
+  initialNumToRender: 3,
+  maxToRenderPerBatch: 2,
+  windowSize: 5,
+};
+
+/** Version 2: `TitleGrid`'s phone FlatList as it is, for comparison. */
+function Flat({ columns, itemWidth, measured }: ListProps) {
+  const page = useScreenHost().hooks.usePagedLibrary('movies', {}, 100);
+  const lines = useLines(page.items, columns);
+  const height = useHeightRetry('flat', measured, lines.length > 0);
+  return (
+    <FlatList
+      key={height ?? 'flex'}
+      testID="list-test-flat-list"
+      style={height === null ? styles.screen : [styles.fixed, { height }]}
+      data={lines}
+      keyExtractor={(line) => line[0]!.id}
+      ListHeaderComponent={<Header />}
+      renderItem={({ item, index }) => <Line line={item} index={index} itemWidth={itemWidth} />}
+      onLayout={(event) => (measured.viewport = event.nativeEvent.layout.height)}
+      onContentSizeChange={(_width, size) => (measured.content = size)}
+      onEndReached={page.loadMore}
+      {...LIST_PROPS}
+    />
+  );
+}
+
+/**
+ * Version 1: the same FlatList with the focused line kept in the middle (D-094), the Movies page's category chips and
+ * "Sort by" as its header, a spinner while the next page loads, and the focus held inside below the first line.
+ */
+function Centred({ columns, itemWidth, measured, elsewhere }: ListProps & { elsewhere: RefObject<string | null> }) {
+  const { hooks, stores } = useScreenHost();
+  const categories = hooks.useCatalog((s) => s.categories.movies?.data ?? []);
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [sort, setSort] = useState<LibrarySortChoice>(DEFAULT_LIBRARY_SORT);
+  const page = hooks.usePagedLibrary('movies', { categoryId, sort }, 100);
+  const { gutter } = useSizes();
+  const lines = useLines(page.items, columns);
+  const height = useHeightRetry('centred', measured, lines.length > 0);
   const list = useRef<FlatList<MasterCard[]>>(null);
   const headerHeight = useRef(0);
   const lineHeight = useRef(0);
+  const [onFirstLine, setOnFirstLine] = useState(true);
+  const [drawn, setDrawn] = useState(0);
+
+  useEffect(() => {
+    void stores.catalog.getState().loadCategories('movies');
+  }, [stores]);
+
   const centre = (index: number) => {
+    setOnFirstLine(index === 0);
+    if (Math.abs(index - drawn) >= DRAWN_STEP) startTransition(() => setDrawn(index));
     const size = lineHeight.current;
     if (!size || !measured.viewport) return;
     list.current?.scrollToOffset({
@@ -260,43 +343,85 @@ function Flat({
       animated: true,
     });
   };
+  const headerFocused = () => {
+    elsewhere.current = 'the chips or "Sort by"';
+    setOnFirstLine(true);
+    list.current?.scrollToOffset({ offset: 0, animated: true });
+  };
+  const choose = (change: () => void) => {
+    change();
+    setDrawn(0);
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  };
 
+  const { TVFocusGuideView } = ReactNative;
   return (
-    <FlatList
-      key={height ?? 'flex'}
-      ref={list}
-      testID={`list-test-${version}-list`}
-      style={height === null ? styles.screen : [styles.fixed, { height }]}
-      // Version 3: Android's own focus scrolling off; only `scrollToOffset` moves the list.
-      scrollEnabled={version === 'centred' ? false : undefined}
-      data={lines}
-      keyExtractor={(line) => line[0]!.id}
-      ListHeaderComponent={
-        <View onLayout={(event) => (headerHeight.current = event.nativeEvent.layout.height)}>
-          <Header />
-        </View>
-      }
-      renderItem={({ item: line, index }) => (
-        <View onLayout={(event) => (lineHeight.current ||= event.nativeEvent.layout.height)}>
-          <RowFocus.Provider value={version === 'centred' ? () => centre(index) : null}>
-            <FocusRow style={[styles.line, { paddingHorizontal: gutter }]}>
-              {line.map((item, column) => (
-                <TitleCard key={item.id} section="movies" item={item} width={itemWidth} hasTVPreferredFocus={index === 0 && column === 0} />
-              ))}
-            </FocusRow>
-          </RowFocus.Provider>
-        </View>
-      )}
-      onLayout={(event) => (measured.viewport = event.nativeEvent.layout.height)}
-      onContentSizeChange={(_width, size) => (measured.content = size)}
-      onEndReached={page.loadMore}
-      onEndReachedThreshold={1.5}
-      scrollEventThrottle={100}
-      removeClippedSubviews={false}
-      initialNumToRender={3}
-      maxToRenderPerBatch={2}
-      windowSize={5}
-    />
+    <TVFocusGuideView
+      style={styles.screen}
+      testID="list-test-centred-guide"
+      // Held Up can outrun the drawn lines, and Down the next page: the focus must not leave the list then.
+      trapFocusUp={!onFirstLine}
+      trapFocusDown={page.loadingMore}
+    >
+      <FlatList
+        key={height ?? 'flex'}
+        ref={list}
+        testID="list-test-centred-list"
+        style={height === null ? styles.screen : [styles.fixed, { height }]}
+        // Android's own focus scrolling off; only `scrollToOffset` moves the list.
+        scrollEnabled={false}
+        data={lines}
+        keyExtractor={(line) => line[0]!.id}
+        ListHeaderComponent={
+          <View onLayout={(event) => (headerHeight.current = event.nativeEvent.layout.height)}>
+            <CenterFocus.Provider value={headerFocused}>
+              <View style={{ paddingHorizontal: gutter }}>
+                <ChipBar
+                  label="Categories"
+                  testID="list-test-chips"
+                  chips={[
+                    { key: 'all', label: 'All', active: categoryId === null, onPress: () => choose(() => setCategoryId(null)) },
+                    ...categories.map((category) => ({
+                      key: category.id,
+                      label: category.name,
+                      active: categoryId === category.id,
+                      onPress: () => choose(() => setCategoryId(category.id)),
+                    })),
+                  ]}
+                />
+              </View>
+              <SortBar value={sort} sorts={page.sorts ?? [sort.sort]} onChange={(choice) => choose(() => setSort(choice))} />
+            </CenterFocus.Provider>
+          </View>
+        }
+        ListFooterComponent={
+          page.loadingMore ? (
+            <ActivityIndicator style={styles.more} size="large" color={colors.accent} testID="list-test-more" />
+          ) : (
+            <View style={styles.bottom} />
+          )
+        }
+        renderItem={({ item, index }) => (
+          <View onLayout={(event) => (lineHeight.current ||= event.nativeEvent.layout.height)}>
+            <RowFocus.Provider value={() => centre(index)}>
+              <Line line={item} index={index} itemWidth={itemWidth} />
+            </RowFocus.Provider>
+          </View>
+        )}
+        onLayout={(event) => (measured.viewport = event.nativeEvent.layout.height)}
+        onContentSizeChange={(_width, size) => (measured.content = size)}
+        onEndReached={page.loadMore}
+        {...LIST_PROPS}
+        // In VirtualizedList, not in FlatList's types: keeps these lines drawn whatever is on screen.
+        {...(lines.length > 0
+          ? {
+              additionalRenderRegions: [
+                { first: Math.max(0, drawn - DRAWN_AROUND), last: Math.min(lines.length - 1, drawn + DRAWN_AROUND) },
+              ],
+            }
+          : {})}
+      />
+    </TVFocusGuideView>
   );
 }
 
@@ -344,5 +469,7 @@ const styles = StyleSheet.create({
   header: { color: colors.strong, fontSize: 22, fontWeight: '700', marginBottom: 12 },
   line: { flexDirection: 'row', gap: GRID_GAP, marginBottom: 24 },
   boxList: { flex: 1 },
+  more: { marginVertical: 24 },
+  bottom: { height: 60 },
   fixed: { flexGrow: 0, flexShrink: 0 },
 });

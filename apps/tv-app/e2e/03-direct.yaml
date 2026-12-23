@@ -189,5 +189,3 @@ appId: ${APP_ID}
       id: "hero-play"
     timeout: 30000
 - takeScreenshot: 25-back-to-home
-# The FlatList test screen (issue #230, test build only).
-- runFlow: 11-list-test.yaml

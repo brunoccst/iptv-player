@@ -344,7 +344,7 @@ const TvLine = memo(function TvLine({
 });
 
 /** Web "Sort by" menu: only the orders the library has data for. */
-function SortBar({
+export function SortBar({
   value,
   sorts,
   onChange,
