@@ -89,7 +89,17 @@ export interface ListSave {
 export type ListPiece =
   | { kind: 'batch'; text: string }
   /** With `save`: how many entries were saved, and how many of them have a TMDB id. */
-  | { kind: 'end'; chars: number; saved?: number; tmdb?: number; fingerprint?: string }
+  | {
+      kind: 'end';
+      chars: number;
+      saved?: number;
+      tmdb?: number;
+      fingerprint?: string;
+      /** Where a saved list's time went (DECISIONS.md#d-259). */
+      readMs?: number;
+      parseMs?: number;
+      writeMs?: number;
+    }
   | { kind: 'whole'; text: string; chars: number }
   | { kind: 'incomplete'; text: string; chars: number }
   | { kind: 'error'; message: string };
@@ -402,6 +412,11 @@ export function createXtreamClient(credentials: XtreamCredentials, options: Xtre
         saved = piece.saved ?? 0;
         tmdb = piece.tmdb ?? 0;
         fingerprint = piece.fingerprint ?? null;
+        if (piece.readMs !== undefined)
+          appLog.info(
+            'provider',
+            `${operation}: waiting for the provider ${piece.readMs} ms, parsing ${piece.parseMs} ms, writing ${piece.writeMs} ms`,
+          );
       }
       appLog.info('provider', `${operation}: HTTP ${status}, ${piece.chars} chars, ${saved} entries saved in ${Date.now() - started} ms`);
       return { saved, tmdb, fingerprint };

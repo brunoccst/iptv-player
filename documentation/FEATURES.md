@@ -415,6 +415,8 @@ The installed version (MAJOR.MINOR.PATCH, D-070) and the commit and date it was 
 
 What the app did, with the provider's answers, timings and native crashes, to share (TV, phone) or save and copy (desktop). Account menu → App → Log (D-039, D-074, D-115).
 
+To see why loading is slow, it says how long a library update took, step by step, and how long Home took to show its first row; TV and phone also split each list into waiting for the provider, parsing and saving, and say when database calls had to wait for others (D-259).
+
 The log never shows the provider's server address, usernames, passwords, keys or tokens, e-mail or IP addresses; public services (TMDB, OpenSubtitles, GitHub) keep their address (D-039).
 
 On a phone paired with a TV, Log → **Get TV log** fetches the TV's log over the home network and opens the phone's share sheet with it, so it can be sent from the phone (D-039). The TV app must be running and signed in, on any page; the phone app is the one in use. The TV's Log page says how.
