@@ -190,6 +190,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 
 #### Latest
 
+- **The channel guide stays open right after a channel starts** (2026-12-24, issue #392): opened in the first moment, it could close by itself once the stream loaded.
 - **Buttons stay inside their box** (2026-12-23, D-274): in a box with little text the buttons beside it no longer hang below it, and a long label takes a second line.
 - **Long seasons open at once** (2026-12-23, D-273): a season with hundreds of episodes is drawn a part at a time, on the series page and in the player's episode list. The player's list starts at the episode playing.
 - **A series opens one version at a time** (2026-12-23, D-272): a series with many versions, such as One Piece, no longer freezes the app when opened. It loads the version and season you are watching; pick another version and it loads then, with its own episodes. Progress from the other versions still counts, and Next stays in the version playing.

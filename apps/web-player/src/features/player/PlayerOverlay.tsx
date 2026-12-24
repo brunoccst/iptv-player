@@ -112,9 +112,11 @@ export function PlayerOverlay({ target }: { target: PlayTarget }) {
     if (engine && !isLive) savePlaybackProgress(stores.progress, target, engine.position, engine.duration);
   }, [target, isLive]);
 
-  // Another title starts where its own target says.
+  // Another title starts where its own target says, with no panel open. Not in the load effect below: that one also
+  // runs when the connection check answers, and would close a guide opened meanwhile (issue #392).
   useEffect(() => {
     resumeAt.current = null;
+    setPanel(null);
   }, [target.kind, target.streamId]);
 
   // All the account's streams in use (issue #242, D-175): asks before opening another. 'checking' while the provider
@@ -162,7 +164,6 @@ export function PlayerOverlay({ target }: { target: PlayTarget }) {
     setRetryable(false);
     setUnsupportedFormat(false);
     setNextDismissed(false);
-    setPanel(null);
     // What the provider sent instead of a video (an error page such as "max connections"), in the log and, when
     // recognised, as the message (D-074; the TV app does the same).
     const explain = () => {
