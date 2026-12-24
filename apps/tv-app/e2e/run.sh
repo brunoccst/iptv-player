@@ -166,6 +166,53 @@ live_hold() {
   done
 }
 
+# The number of the focused made-up download (1 to 60); empty when the focus is not on one.
+focused_download() {
+  settle_focus | grep -oE 'resource-id="download-[a-z]+-test-[0-9]+"' | grep -oE '[0-9]+' | head -1 | sed 's/^0*//'
+}
+
+# Holding Down and Up in My Downloads, a FlatList on TV (issue #230, DECISIONS.md#d-275): 60 made-up downloads from
+# the test build's Log page. Held keys and quick bursts must keep the focus on a download, moving the right way, no more
+# downloads than presses, and the Log must not note a skipped download.
+downloads_hold() {
+  run_flow 14-downloads-hold || return 1
+  adb logcat -c
+  local at before step
+  at="$(focused_download)"
+  echo "Focused download at the start: ${at:-none}"
+  [ "$at" = 1 ] || { echo "My Downloads did not start on its first download:"; focused_view; return 1; }
+  hold_key 108 3000
+  at="$(focused_download)"
+  echo "After holding Down 3 s: download ${at:-none}"
+  # About 20 downloads in 3 s (D-267). Not moving, or leaving the list, fails.
+  { [ -n "$at" ] && [ "$at" -gt 5 ] && [ "$at" -lt 45 ]; } || { echo "Holding Down did not walk My Downloads."; return 1; }
+  for step in "20 24" "20 24" "19 15" "19 15" "19 15"; do
+    set -- $step
+    before="$at"
+    adb shell input keyevent $(printf "$1 %.0s" $(seq 1 "$2"))
+    at="$(focused_download)"
+    echo "After $2 quick presses of key $1: download ${at:-none}"
+    [ -n "$at" ] || { echo "The focus left My Downloads:"; focused_view; return 1; }
+    if [ "$1" = 20 ]; then
+      { { [ "$at" -gt "$before" ] || [ "$at" = 60 ]; } && [ $((at - before)) -le "$2" ]; } || { echo "Down did not walk the list."; return 1; }
+    else
+      { [ "$at" -lt "$before" ] && [ $((before - at)) -le "$2" ]; } || { echo "Up did not walk the list."; return 1; }
+    fi
+  done
+  before="$at"
+  hold_key 103 1500
+  at="$(focused_download)"
+  echo "After holding Up 1.5 s: download ${at:-none}"
+  { [ -n "$at" ] && [ "$at" -lt "$before" ]; } || { echo "Holding Up did not walk My Downloads."; return 1; }
+  local jumps
+  jumps="$(adb logcat -d -v brief -s ReactNativeJS:V | grep -E '\[appLog\] warn \[focus\] downloads' || true)"
+  if [ -n "$jumps" ]; then
+    printf '%s\n' "$jumps"
+    echo "The focus skipped downloads in My Downloads (see above)."
+    return 1
+  fi
+}
+
 # The number of the focused stress movie; empty when the focus is not on one.
 focused_movie() {
   settle_focus | grep -oE 'resource-id="card-Stress Movie [0-9]+"' | grep -oE '[0-9]+' | head -1 | sed 's/^0*//'
@@ -251,6 +298,7 @@ tv_2() {
 
   grid_hold || hold_failed=1
   live_hold || hold_failed=1
+  downloads_hold || hold_failed=1
 
   # Back to the normal panel.
   "$HERE/../../../scripts/stop-e2e-stack.sh"

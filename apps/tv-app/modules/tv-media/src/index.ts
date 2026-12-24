@@ -1,5 +1,6 @@
 import { requireNativeModule, requireNativeViewManager, type NativeModule } from 'expo-modules-core';
 import type { ComponentType, ReactNode, Ref } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
 import type {
   ExternalPlayerResult,
   ListPiece,
@@ -145,7 +146,10 @@ declare class TvMediaModule extends NativeModule<TvMediaEvents> {
 export const TvMedia = requireNativeModule<TvMediaModule>('TvMedia');
 
 /** Slows a held ↑ or ↓ for what is inside it (D-267). */
-export const HeldKeyView = requireNativeViewManager('TvMedia', 'HeldKeyView') as ComponentType<{ children?: ReactNode }>;
+export const HeldKeyView = requireNativeViewManager('TvMedia', 'HeldKeyView') as ComponentType<{
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}>;
 
 /** ExoPlayer surface without built-in controls. */
 export const TvPlayerView = requireNativeViewManager('TvMedia') as ComponentType<TvPlayerViewProps & { ref?: Ref<TvPlayerViewRef> }>;

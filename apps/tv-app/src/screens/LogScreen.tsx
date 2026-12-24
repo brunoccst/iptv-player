@@ -1,12 +1,23 @@
 import { useState } from 'react';
+import Constants from 'expo-constants';
 import { Alert, Platform, ScrollView, Share, StyleSheet, Text } from 'react-native';
 import { t, useAppStore } from '@iptv/shared';
 import { LogView } from '@iptv/screens';
 import '../screenHost';
+import { downloadsStore, navStore } from '../appContext';
 import { appConfig } from '../config';
 import { logReport } from '../diagnostics/logReport';
 import { getTvLog, pairedTv } from '../pairing/remote';
 import { colors, useSizes, useNavHeight } from '../theme';
+
+/** Emulator test builds (CI) only: never in a build people install. */
+const testBuild = Constants.expoConfig?.extra?.APP_TV_DEBUG_REMOTE === '1';
+
+/** Fills My Downloads with made-up entries and opens it, for the emulator test of a long list (issue #230). */
+const addTestDownloads = () => {
+  downloadsStore.getState().addTestDownloads(60);
+  navStore.getState().goSection('downloads');
+};
 
 /**
  * Diagnostics log page around the shared log view (DECISIONS.md#d-220): "Share log" (Android share sheet) so it can be
@@ -48,6 +59,8 @@ export function LogScreen() {
           ...(!Platform.isTV && tv
             ? [{ label: fetching ? t('Getting the TV log…') : t('Get TV log'), onPress: shareTvLog, testID: 'log-get-tv' }]
             : []),
+          // Not translated: only emulator test builds show it.
+          ...(testBuild ? [{ label: 'Add 60 test downloads', onPress: addTestDownloads, testID: 'log-test-downloads' }] : []),
         ]}
       />
     </ScrollView>
