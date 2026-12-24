@@ -1,4 +1,4 @@
-import type { ViewInstance } from 'react-native';
+import type { StyleProp, ViewInstance, ViewStyle } from 'react-native';
 import { createContext, useContext, type ReactNode, useState } from 'react';
 import type {
   AppContext,
@@ -261,7 +261,7 @@ export interface ScreenHost {
   /** TV: the native TvPlayerView component (react-native-tvos); null on other platforms. */
   tvPlayerView?: TvPlayerViewComponent;
   /** TV: a native view that slows a held ↑ or ↓ for what is inside it (DECISIONS.md#d-267). */
-  heldKeyView?: React.ComponentType<{ children?: ReactNode }>;
+  heldKeyView?: React.ComponentType<{ children?: ReactNode; style?: StyleProp<ViewStyle> }>;
 }
 
 const HostContext = createContext<ScreenHost | null>(null);

@@ -70,6 +70,25 @@ describe('downloads store', () => {
     downloadsStore.getState().refresh();
     expect(downloadsStore.getState().records).toEqual({});
   });
+
+  it('adds made-up downloads for emulator tests beside the real ones, never handing them to the native downloader', () => {
+    setupApp();
+    nativeState.downloads = [
+      { id: 'movie-1', state: 'completed', percent: 100, bytesDownloaded: 1, metadata: JSON.stringify(target), failureReason: 0 },
+    ];
+    downloadsStore.getState().addTestDownloads(12);
+    const records = downloadsStore.getState().records;
+    expect(Object.keys(records)).toHaveLength(13);
+    expect(records['test-012']).toMatchObject({ target: { title: 'Test Download 012' } });
+    expect(new Set(Object.values(records).map((record) => record.state))).toEqual(
+      new Set(['completed', 'downloading', 'paused', 'queued', 'failed']),
+    );
+
+    downloadsStore.getState().remove('test-001');
+    expect(downloadsStore.getState().records['test-001']).toBeUndefined();
+    expect(nativeState.calls).toEqual([]);
+    nativeState.downloads = [];
+  });
 });
 
 describe('sign-out (D-050)', () => {

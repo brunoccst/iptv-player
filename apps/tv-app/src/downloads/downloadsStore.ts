@@ -29,9 +29,37 @@ export interface DownloadsState {
   removeAll(): void;
   refresh(): void;
   dispose(): void;
+  /**
+   * Emulator test builds only (APP_TV_DEBUG_REMOTE): adds `count` made-up downloads, kept in memory and never handed to
+   * the native downloader, so My Downloads can be tested with a long list (issue #230).
+   */
+  addTestDownloads(count: number): void;
 }
 
 const POLL_MS = 1000;
+
+/** Made-up downloads for emulator tests, in every state My Downloads shows. */
+export function testDownloads(count: number): TvDownload[] {
+  const states = ['completed', 'completed', 'downloading', 'paused', 'queued', 'failed'] as const;
+  return Array.from({ length: count }, (_, index) => {
+    const number = String(index + 1).padStart(3, '0');
+    const state = states[index % states.length]!;
+    const progress = state === 'completed' ? 1 : (index % 10) / 10;
+    return {
+      id: `test-${number}`,
+      state,
+      progress,
+      bytesDownloaded: Math.round(progress * 1_500_000_000),
+      target: {
+        kind: 'movie',
+        streamId: `test-${number}`,
+        container: 'mp4',
+        title: `Test Download ${number}`,
+        subtitle: index % 2 ? 'Test' : null,
+      },
+    };
+  });
+}
 
 function toRecord(download: NativeDownload): TvDownload | null {
   try {
@@ -73,17 +101,15 @@ export function createDownloadsStore({
 }) {
   let subscription: { remove(): void } | null = null;
   let poll: ReturnType<typeof setInterval> | null = null;
+  let testRecords: TvDownload[] = [];
 
   return createStore<DownloadsState>()((set, get) => {
     const apply = (downloads: NativeDownload[]) => {
-      const records = Object.fromEntries(
-        downloads
-          .map(toRecord)
-          .filter((r): r is TvDownload => r !== null)
-          .map((r) => [r.id, r]),
-      );
+      const real = downloads.map(toRecord).filter((r): r is TvDownload => r !== null);
+      const records = Object.fromEntries(real.concat(testRecords).map((r) => [r.id, r]));
       set({ records });
-      const active = Object.values(records).some((r) => r.state === 'downloading' || r.state === 'queued');
+      // Made-up downloads never progress: no polling for them.
+      const active = real.some((r) => r.state === 'downloading' || r.state === 'queued');
       if (active && !poll) poll = setInterval(() => get().refresh(), POLL_MS);
       if (!active && poll) {
         clearInterval(poll);
@@ -121,12 +147,19 @@ export function createDownloadsStore({
         get().refresh();
       },
       remove: (id) => {
-        native.removeDownload(id);
+        const before = testRecords.length;
+        testRecords = testRecords.filter((record) => record.id !== id);
+        if (testRecords.length === before) native.removeDownload(id);
         get().refresh();
       },
       removeAll: () => {
         native.removeAllDownloads();
+        testRecords = [];
         set({ errors: {} });
+        get().refresh();
+      },
+      addTestDownloads(count) {
+        testRecords = testDownloads(count);
         get().refresh();
       },
       dispose() {

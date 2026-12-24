@@ -1,0 +1,33 @@
+# Holding Down and Up in My Downloads (issue #230, DECISIONS.md#d-275). The app is still signed in from 13: the test
+# build's Log page adds 60 made-up downloads and opens My Downloads with the focus on the first one. run.sh then holds
+# the keys and sends bursts of quick presses, and checks that the focus stays on a download and never skips one.
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 120000
+- tapOn:
+    id: "nav-account"
+- tapOn:
+    id: "menu-group-app"
+- tapOn:
+    id: "menu-log"
+- extendedWaitUntil:
+    visible:
+      id: "log-test-downloads"
+    timeout: 30000
+- tapOn:
+    id: "log-test-downloads"
+- extendedWaitUntil:
+    visible:
+      id: "downloads-list"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "download-[a-z]+-test-001"
+      focused: true
+    timeout: 30000
+- takeScreenshot: 42-downloads-hold-start

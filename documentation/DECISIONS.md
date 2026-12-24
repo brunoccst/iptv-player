@@ -180,6 +180,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-272](#d-272) | A series opens one version and one season |
 | [D-273](#d-273) | A long season is drawn in parts |
 | [D-274](#d-274) | A dialog's button column counts in the dialog's height |
+| [D-275](#d-275) | TV My Downloads is a FlatList |
 
 ## Merged and retired IDs
 
@@ -827,7 +828,7 @@ Hermes has no JIT and a Chromecast is about 9× slower than a PC, so code that r
 
 **TV pages: the focus in the middle, light grids** — 2026-09-28 (merges D-095, D-096, D-098, D-099 and D-069's Home centering)
 
-- Every TV page keeps the focused card or button in the middle of the screen. Home and details scroll to the focused row or part; `CenteringScrollView` (`components/CenterScroll.tsx`) does it for the grids, Search, My List and Downloads.
+- Every TV page keeps the focused card or button in the middle of the screen. Home and details scroll to the focused row or part; `CenteringScrollView` (`components/CenterScroll.tsx`) does it for the grids, Search and My List; My Downloads is a FlatList that centres with `scrollToIndex` (D-275).
 - Positions come from layout, not from measuring on screen (a scroll in progress made the target stale: two-step scrolls). `TvLines` puts each line at its block's start plus index × line height, and scrolls on the key press.
 - On grids, search and My List (`onlyCentering`), the scroll view's own D-pad scrolling is off (`scrollEnabled={false}`): Android scrolled first by itself, then the centering, again two steps.
 - The TV grid is a plain ScrollView, not a FlatList (the FlatList got a 2 px viewport on Android TV and froze), that loads 100 more titles when its end is within one and a half screens. Only lines within eight of the focused one are mounted; the rest are spacers of the same height, and every line has the same height (cards always keep the subtitle line). Lines are memoized; the mounted window moves in a `startTransition`. While there are lines above or below the focus, it stays in the grid (`trapFocusUp`, `trapFocusDown`), so a held key waits for lines instead of jumping to the category bar (D-266).
@@ -1871,3 +1872,12 @@ Limits: an episode only another version has is not listed until that version is 
 
 - The column beside the content (D-233) had `flex: 1`. Yoga then counts it as no height, so the box was only as tall as its text and the buttons hung out. `flexGrow: 1` keeps the column filling the box and counts the buttons.
 - Its Save button's label may take two lines.
+
+## D-275
+
+**TV My Downloads is a FlatList** — 2026-12-24 (issue #230: try FlatList on one TV screen; Bruno has no downloads, so the emulator tests it with made-up ones)
+
+- On TV, My Downloads is a FlatList (`TvDownloads` in `packages/screens/src/DownloadsScreen.tsx`): only the downloads near the focus are drawn. Phones and the desktop keep the page as it was.
+- The focused download is kept in the middle with `scrollToIndex` (`viewPosition: 0.5`); the list's own D-pad scrolling is off (D-094). A held Up or Down is slowed by `HeldKeyView` around the whole list (D-267).
+- While there are downloads above or below the focus, the focus stays in the list. The downloads within 8 of the focus are kept drawn (`additionalRenderRegions`), and the first and last of them stop the focus, so a held key never skips to the first downloads, which FlatList always keeps drawn (as in D-266). A skipped download is noted in the Log (`[focus] downloads: jumped …`).
+- Emulator test builds (`APP_TV_DEBUG_REMOTE`) show "Add 60 test downloads" on the Log page: made-up downloads in every state, kept in memory, never given to the native downloader and not polled. `e2e/14-downloads-hold.yaml` and `run.sh`'s `downloads_hold` hold and burst Up/Down over them.

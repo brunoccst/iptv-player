@@ -327,6 +327,8 @@ Download movies and episodes to watch without a connection; My Downloads lists t
 
 In the desktop app, closing the window while something downloads hides the window instead, and the downloads go on; a tray icon opens the app again or quits it, and the app closes by itself when they are done (issue #219, D-187). Accounts with more than one stream download up to three titles at once, keeping one stream free for watching.
 
+On the TV, My Downloads draws only the downloads near the focus, keeps the focused one in the middle of the screen and moves at most about 7 downloads a second while ↑ or ↓ is held, without skipping any (D-275).
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 ## Profiles
