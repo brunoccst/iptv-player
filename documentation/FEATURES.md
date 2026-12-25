@@ -1,10 +1,10 @@
 # Features
 
-What the apps do, one section per feature: the Android TV app (remote), the same app on phones (touch) and the desktop app for Windows, macOS and Linux (mouse and keyboard; the web player in Electron, D-071). What changed lately is in [RELEASE-NOTES.md](RELEASE-NOTES.md); where each feature lives in the code is in [FEATURES-TECHNICAL.md](FEATURES-TECHNICAL.md). The decisions (D-…) and the [known issues](https://github.com/brunoccst/iptv-player/issues?q=is%3Aissue+label%3A%22known+issue%22) hold the details.
+What the apps do, one section per feature: the Android TV app (remote), the same app on phones (touch) and the desktop app for Windows, macOS and Linux (mouse and keyboard; the web player in Electron, D-071). What changed lately is in [RELEASE-NOTES.md](RELEASE-NOTES.md). Each section ends with the files to read first (**Code:**, from the repository root): TV and phone are `apps/tv-app`, desktop is `apps/web-player` inside `apps/desktop`, shared logic is `packages/shared` and `packages/screens`. The decisions (D-…) and the [known issues](https://github.com/brunoccst/iptv-player/issues?q=is%3Aissue+label%3A%22known+issue%22) hold the details.
 
 Every app gets every feature unless it does not apply to the device (D-079). Each section ends with an **Apps:** line: ✅ has it · ➖ does not apply to this device · ⏳ missing, with the GitHub issue that adds it. All apps share one look: the focused or hovered card grows 8 % with a light ring and a soft glow, rows leave room so it is not cut, and dialogs sit in the middle (Escape or a click outside closes them on desktop).
 
-A change that adds or changes a feature updates its section here, its row in FEATURES-TECHNICAL.md and the release notes in the same pull request (D-143). `npm run lint:features` checks the **Apps:** lines and the code index.
+A change that adds or changes a feature updates its section here and the release notes in the same pull request (D-143). `npm run lint:features` checks the **Apps:** and **Code:** lines.
 
 - [Sign-in and accounts](#sign-in-and-accounts)
 - [Library](#library)
@@ -28,17 +28,23 @@ Sign in with the IPTV provider's address, username and password (Xtream Codes). 
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/stores/sessionStore.ts`, `packages/shared/src/direct/directApiClient.ts`, `packages/shared/src/direct/xtream.ts`, `packages/shared/src/stores/downloadsOwner.ts`, `apps/desktop/app.mjs`, `packages/screens/src/LoginScreen.tsx`, `apps/tv-app/src/screens/LoginScreen.tsx`, `apps/web-player/src/features/auth/LoginPage.tsx`
+
 ### IPTV account
 
 The account menu → IPTV account shows the provider's server, username and password, with the password hidden until Show. A new address, username or password is checked with the provider and saved without signing out, so profiles, My List, progress, downloads and the saved library stay (D-228). The change then reaches the account's other devices with the next sync, as [sync with another device](#sign-in-and-sync-by-qr-code) or the automatic sync with the TV. For a provider that moved to a new address, or a changed password.
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/screens/src/ProviderAccount.tsx`, `packages/screens/src/AccountMenu.tsx`, `packages/shared/src/stores/sessionStore.ts`, `packages/shared/src/direct/directApiClient.ts`, `packages/shared/src/pairing/pairing.ts`, `packages/shared/src/pairing/autoSync.ts`
+
 ### Backup and restore
 
 A file with the sign-in, profiles, parental PIN, watch progress, My List and playback settings. Made in the account menu → Library & devices; restored there or from the sign-in page, after a reinstall or on another device (D-056). No password: the file is not encrypted and contains the IPTV sign-in, so keep it private (D-263). A file made by an older version is encrypted and still restores; only for it does the box ask for its password. A TV without a file picker (Chromecast) cannot save or open files: there **Back up data** offers **Sync with another device**, so the backup is made on the phone, and the sign-in page offers no restore (D-270).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/shared/src/backup/userData.ts`, `packages/screens/src/BackupDialog.tsx`, `apps/tv-app/src/backupFiles.ts`, `apps/web-player/src/features/backup/backupFiles.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/TvMediaModule.kt`
 
 ## Library
 
@@ -48,11 +54,15 @@ The provider lists each language, quality and copy of a title separately. The ap
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/direct/normalizer/parser.ts`, `packages/shared/src/direct/normalizer/matching.ts`, `packages/shared/src/direct/normalizer/pipeline.ts`, `packages/shared/src/direct/sqlLibrary.ts`, `packages/shared/src/direct/reattach.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/LibraryDb.kt`, `apps/desktop/lib/libraryDb.mjs`
+
 ### Split or merge titles
 
 When the grouping gets a title wrong, a title's details have a Split or merge button beside My List (issue #243, D-185). **Split off this version** makes the version shown in the version picker a title of its own. **Merge with another title…** asks for the other title by its name (the list starts with this title's name) and puts it, with all its versions, into this one. A merged title offers **Separate the merged titles**, a split-off one **Put back with its title**. The change is applied to every library update, and reaches your other devices with the next sync and goes into backups (D-223); My List and progress follow the titles they were on. A merge stays when the provider later changes either title's year or TMDB id (issue #311).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. Not in the plain web player, which keeps its library in memory (D-185).
+
+**Code:** `packages/shared/src/direct/sqlLibrary.ts`, `packages/shared/src/direct/titleRules.ts`, `packages/shared/src/pairing/pairing.ts`, `packages/shared/src/direct/directApiClient.ts`, `packages/shared/src/hooks.ts`, `packages/screens/src/ui/RegroupButton.tsx`
 
 ### Version choice and "(best)"
 
@@ -61,6 +71,8 @@ A title with several versions marks the highest quality "(best)"; versions of eq
 An "EAR" version (English audio with Arabic subtitles in the picture, D-017) is labelled "ENG (EAR)" and the plain English one "ENG". When English is one of the profile's languages, a title with both starts with the plain English one, whatever their quality; of equally good versions, the plain one is "(best)" (D-087).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/shared/src/playback/playbackChoices.ts`, `packages/shared/src/stores/libraryStore.ts`, `packages/shared/src/direct/normalizer/pipeline.ts`, `packages/screens/src/DetailsScreen.tsx`
 
 ### Library updates
 
@@ -72,6 +84,8 @@ On the TV and phone, new title names are read in the system WebView, outside the
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/direct/directApiClient.ts`, `packages/shared/src/direct/sqlLibrary.ts`, `packages/shared/src/stores/libraryStore.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/ListReader.kt`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/SecondThread.kt`, `packages/shared/src/direct/nameRow.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/NameParser.kt`, `apps/tv-app/scripts/build-name-parser.mjs`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/LibraryDb.kt`
+
 ### Library banner
 
 While the library is being organized, a banner floats at the bottom over Home, Movies and Series, with the progress of movies and of series (D-121, D-119).
@@ -79,6 +93,8 @@ While the library is being organized, a banner floats at the bottom over Home, M
 Offline, a warning with an icon floats at the bottom of every page but the player, My Downloads included. When the provider answers with an error page instead of its data, it says the provider is unavailable instead of offline (D-227), quotes what the provider's page says, and points to the account menu → IPTV account in case the provider moved (D-230).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/shared/src/stores/libraryStore.ts`, `packages/shared/src/stores/sessionStore.ts`, `packages/shared/src/direct/xtream.ts`, `packages/screens/src/LibraryBanner.tsx`, `apps/tv-app/src/App.tsx`, `apps/web-player/src/features/shell/Shell.tsx`, `apps/tv-app/src/useLibraryWatcher.ts`, `apps/tv-app/src/components/LibraryBanner.tsx`, `apps/web-player/src/features/shell/LibraryBanner.tsx`
 
 ## Browsing
 
@@ -88,6 +104,8 @@ A featured title at the top, then rows: Continue Watching, My List, the [channel
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. Row arrows (‹ ›) are desktop only; TV and phone scroll rows with the remote or a swipe.
 
+**Code:** `packages/shared/src/hooks.ts`, `packages/shared/src/stores/libraryStore.ts`, `packages/screens/src/HomeScreen.tsx`, `packages/screens/src/ui/Row.tsx`, `apps/tv-app/src/screens/HomeScreen.tsx`, `apps/web-player/src/features/home/HomePage.tsx`
+
 ### Continue Watching
 
 Home's first row: movies and episodes started but not finished, with how far you got. A card plays from where you stopped, over the title's details page, so Back from the player shows the movie's or the series' details rather than Home (issue #166).
@@ -96,17 +114,23 @@ A series is shown by the episode watched last. Once that episode is finished, th
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅.
 
+**Code:** `packages/shared/src/playback/rules.ts`, `packages/shared/src/hooks.ts`, `packages/shared/src/playback/watched.ts`, `packages/screens/src/HomeScreen.tsx`, `packages/shared/src/stores/progressStore.ts`, `packages/shared/src/playback/targets.ts`, `apps/tv-app/src/navigation/navStore.ts`, `apps/web-player/src/ui/targets.ts`
+
 ### Continue watching on the TV home screen
 
 The Android TV home screen shows the active profile's Continue Watching in its "Play Next" row (Watch Next), up to 10 titles, newest first, with the provider's cover (else the app icon) and how far you got. Once a series' last watched episode is finished, the row offers the next one instead, like Home's "Next S1:E5" card; it needs the series' episode list to be on the device already, which Home and the series' page keep there. Choosing one opens the app and plays from where you stopped (a next episode from its start), over the title's details page, like the card on Home. The row follows a few seconds after playback stops; a finished movie, a series after its last episode, or a title removed from Continue Watching leaves it. The row is not per profile: switching profiles replaces the titles, the profile picker and signing out empty it. A title of another profile, or one no longer in Continue Watching, opens Home. A title removed in the home screen's own menu stays away until it is watched again. Live channels are not added. The Google TV home screen (Chromecast with Google TV, Google TV TVs) does not show the row: its "Continue watching" takes only apps Google onboards to its Engage SDK (issue #320). Google's "For you" and "Top picks" rows and the hero carousel are filled by Google from its catalog partners; apps cannot add to them (issue #165, D-147).
 
 **Apps:** TV ✅ · Phone ➖ · Desktop ➖ (Android TV home screen; not Google TV, issue #320; phones and computers have no such row).
 
+**Code:** `apps/tv-app/src/tv/watchNext.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/WatchNext.kt`, `apps/tv-app/src/App.tsx`, `packages/shared/src/playback/watched.ts`
+
 ### Back to Home (TV and phone)
 
 Back on a page from the top nav (Live TV, Movies, Series, Search, My List, My Downloads) goes to Home; only Back on Home closes the app. Menus, boxes, details and the player still close first, so Back from a playing channel shows Live TV, and the next Back Home (D-248).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ➖ (Back walks the window's history and never closes the app, D-025).
+
+**Code:** `apps/tv-app/src/navigation/navStore.ts`, `apps/tv-app/src/App.tsx`
 
 ### Movies and Series
 
@@ -116,11 +140,15 @@ On the TV, opening any page from the top bar (these two, Home, My List, My Downl
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/hooks.ts`, `packages/shared/src/stores/libraryStore.ts`, `packages/shared/src/direct/sqlLibrary.ts`, `packages/screens/src/BrowseScreen.tsx`, `packages/screens/src/TitleGrid.tsx`, `apps/tv-app/src/screens/BrowseScreen.tsx`, `apps/web-player/src/features/browse/BrowsePage.tsx`, `apps/web-player/src/features/browse/screenHost.tsx`
+
 ### Category chips
 
 Above the grid, the categories sit on one line with "Show all" / "Show less"; expanded, they fill a full-width box that scrolls on its own (D-047). On TV the bar shows "All", the categories that fit, ‹ › and "Show all"; pressing "Show all" or "Show less" keeps the focus on the button and the page where it is (D-047).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: ↓ to Show all · phone: tap · desktop: click; the wheel scrolls the line.
+
+**Code:** `packages/shared/src/stores/catalogStore.ts`, `packages/screens/src/ui/ChipBar.tsx`
 
 ### Focus in the middle (TV)
 
@@ -132,17 +160,23 @@ On TV, ← and → only move along the row you are in (a row of cards, the Home 
 
 **Apps:** TV ✅ · Phone ➖ · Desktop ➖ (no D-pad).
 
+**Code:** `apps/tv-app/src/components/CenterScroll.tsx`, `apps/tv-app/src/components/FocusRow.tsx`, `apps/tv-app/src/components/Row.tsx`, `apps/tv-app/src/components/rowReveal.ts`, `apps/tv-app/src/screens/titles.tsx`, `packages/screens/src/TitleGrid.tsx` (held ↑ / ↓ in the grid, D-266)
+
 ### Colour keys (TV)
 
 Remotes with red, green, yellow and blue keys: **Red** adds the focused title (a cover, the details page, the movie or series playing) to My List or takes it off; **Green** opens audio and subtitles in the player, elsewhere it plays the first title of Continue Watching; **Yellow** starts a search from anywhere; **Blue** opens the guide over a live channel, elsewhere Live TV. A small dot in the key's colour marks the button it also presses (My List in details, the player's Audio and Guide, the search box, Live TV in the nav). Remotes without colour keys reach all of this the usual way (D-154, issue #180).
 
 **Apps:** TV ✅ · Phone ➖ · Desktop ➖ (no colour keys).
 
+**Code:** `apps/tv-app/src/tv/colourKeys.tsx`, `apps/tv-app/src/tv/remote.ts`, `apps/tv-app/src/tv/remoteEvents.ts`, `apps/tv-app/src/player/PlayerScreen.tsx`
+
 ### Page address (desktop)
 
 The page you are on, its category, the search and the open details are part of the address (`#/movies?category=12&details=movies:…`), so a reload brings you back to them instead of Home, and Back from details opened that way shows the page under them. The player is not part of it: a reload during playback comes back to the details behind it (D-025, issue #221).
 
 **Apps:** TV ➖ · Phone ➖ (pages have no address; Watch Next opens titles there) · Desktop ✅
+
+**Code:** `apps/web-player/src/ui/uiStore.ts`
 
 ## Covers and cards
 
@@ -152,11 +186,15 @@ A title card's menu: Go to details, Mark as watched / not watched (movies and se
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: hold OK · phone: long touch · desktop: right-click, the menu key or Shift+F10.
 
+**Code:** `packages/shared/src/playback/watched.ts`, `packages/shared/src/hooks.ts`, `packages/screens/src/CardMenu.tsx`
+
 ### Watched tag
 
 An eye at the bottom right of the cover, and in details, for watched movies and episodes and fully watched series (D-081).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/shared/src/playback/watched.ts`, `packages/shared/src/playback/rules.ts`, `apps/tv-app/src/components/WatchedTag.tsx`
 
 ### Quality tag
 
@@ -165,6 +203,8 @@ At the top left of the cover: "4K" when a version is 4K, or "CAM", "TS", "TC" or
 Titles on My List (its Home row and its page) carry the same tag: it is read from the library when the list loads.
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/shared/src/hooks.ts`, `packages/shared/src/direct/normalizer/pipeline.ts`, `packages/shared/src/direct/normalizer/tags.ts`, `packages/shared/src/stores/watchlistStore.ts`, `packages/shared/src/profiles/contentLanguages.ts`, `packages/shared/src/direct/sqlLibrary.ts`
 
 ## Details
 
@@ -178,11 +218,15 @@ TV: while the details are open the focus stays in them; nothing on the page behi
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. Two columns on TV, phones on their side and desktop windows wider than tall and at least 700 px wide. The focus rules are TV only.
 
+**Code:** `packages/shared/src/hooks.ts`, `packages/shared/src/playback/watched.ts`, `packages/screens/src/DetailsScreen.tsx`, `apps/tv-app/src/components/pageFocus.ts`, `apps/tv-app/src/App.tsx`, `apps/web-player/src/features/details/DetailsModal.tsx`
+
 ### Seasons and episodes
 
 Only one version of the series is loaded and only one season is shown (DECISIONS.md#d-272): the version picked for this title since the app started, else the one you are watching, else the usual starting version; the season is the one Play starts. Another version loads when you pick it and keeps the season if it has it; it lists only its own episodes. Progress and watched marks made in another version count here, matched by season and episode number. A very long season draws only what is near: on TV the episodes around the focus, on phones and desktop 50 at a time as you scroll (DECISIONS.md#d-273). A season choice with a "Watched" button on its left that marks the whole season watched or not (D-081, issue #159). Each episode row shows Play, "…" and, for an episode listed twice, its version; an episode the provider lists twice in one version (same title, or the same "S01E03" in it) is one row, the copy a choice in its version picker labelled "ENG #2"; its length and description stop after two lines with "…", and a touch or click on them shows the whole description, another folds it again (phone and desktop); on TV, once the focus has stayed on one of the episode's buttons for 1.5 s, the description rolls up a line at a time inside its two lines, rests at the end, then starts over; the description keeps its full length while it rolls, so nothing is cut off (issue #160); "…" (TV: hold OK on Play; phone: long touch; desktop: right-click) offers Mark as watched / not watched, Download, Play on TV and Open in another player (D-081, D-078). On TV, ↑/↓ move to the same button of the episode above or below (Play to Play, "…" to "…", version to version; to "…" when that episode has no version choice), and ←/→ move between the buttons of one episode (D-069).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. ↑/↓ to the same button of the next episode is TV only.
+
+**Code:** `packages/shared/src/playback/seriesVersions.ts`, `packages/shared/src/playback/watched.ts`, `packages/screens/src/ui/focusGrid.ts`, `packages/screens/src/ui/moreRows.tsx`, `packages/screens/src/TitleGrid.tsx`, `packages/screens/src/DetailsScreen.tsx`
 
 ## Player
 
@@ -192,11 +236,15 @@ Play / pause, ±10 s, from the beginning, previous / next episode (D-077), and "
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. Sliding for brightness and volume is phone only (TV: the remote's volume keys; desktop: ↑/↓). Preview pictures on the timeline need a second stream from the account (all apps) and are not shown for downloads on TV and phone, nor for HLS streams there. Focusing the progress bar is TV only (phone: drag it; desktop: click or drag it). The play / pause in the middle is phone only (TV: OK or the remote's Play/Pause; desktop: a click on the video or space).
 
+**Code:** `packages/shared/src/playback/remoteSeek.ts`, `packages/shared/src/playback/rules.ts`, `apps/tv-app/src/player/PlayerScreen.tsx`, `apps/tv-app/src/player/TouchLevels.tsx`, `apps/tv-app/src/player/framePreview.ts`, `packages/screens/src/NextUp.tsx`, `packages/screens/src/SkipAhead.tsx`, `packages/screens/src/PlayerHeader.tsx`, `packages/screens/src/PlayerControls.tsx`, `packages/screens/src/TimelineRail.tsx`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/FramePreview.kt`, `apps/web-player/src/features/player/PlayerOverlay.tsx`, `apps/web-player/src/features/player/frameGrabber.ts`
+
 ### Audio, subtitles, versions and episodes
 
 Buttons on the player bar open the audio tracks, subtitles, the title's versions and the series' episodes (D-077). Tracks without a name, or named only by a language code ("cs", "tgl", "hbs-hrv"), show their language's name in the app language, "Unknown language" for a track whose file does not say ("und"), or "Default" for a lone unnamed track (D-090). The audio, subtitles and version last picked are every title's default, per profile (D-087). The episodes are the playing version's (D-272), one season at a time with a season choice on top, opened on the season playing and at the episode playing (phones and desktop: "Earlier episodes" shows the ones before, D-273); the episode playing is marked (▶ and highlighted) and cannot be picked again. Every app shows the same panel with Audio, Subtitles, Versions and Episodes tabs (D-210). Phone and desktop: the panel has a back arrow, and a tap or click beside it closes it too (D-046); desktop: Escape too; TV: the remote's Back.
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/shared/src/playback/playbackChoices.ts`, `packages/shared/src/playback/trackLanguages.ts`, `packages/screens/src/QuickDrawer.tsx`, `apps/tv-app/src/player/PlayerScreen.tsx`, `apps/web-player/src/features/player/tracks.ts`, `apps/desktop/lib/transcoder.mjs`
 
 ### Automatic subtitles
 
@@ -204,11 +252,15 @@ With your own OpenSubtitles.com API key, a movie or episode without subtitles in
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/subtitles/openSubtitles.ts`, `packages/screens/src/SubtitleSettings.tsx`, `apps/tv-app/src/player/PlayerScreen.tsx`, `apps/web-player/src/features/player/PlayerOverlay.tsx`
+
 ### Pause when the headphones go away
 
 Unplugging headphones or losing a Bluetooth headset pauses playback instead of carrying on through the speaker; on desktop, when the output device is removed (D-092).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: Bluetooth headphones · phone: wired or Bluetooth · desktop: an output device removed.
+
+**Code:** `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/TvPlayerView.kt`, `apps/web-player/src/features/player/audioOutput.ts`
 
 ### Stop on standby
 
@@ -216,11 +268,15 @@ When the TV goes to standby, the phone's screen is locked or you leave the app, 
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ➖. A computer that sleeps stops by itself; a minimised window keeps playing.
 
+**Code:** `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/TvPlayerView.kt`, `apps/tv-app/src/player/PlayerScreen.tsx`, `packages/screens/src/VideoPreview.tsx`
+
 ### Picture in picture
 
 The video carries on in a small window while you do something else. On a phone or tablet it starts by itself when you leave the app (Home or recent apps) while a video plays: only the video shows, with a play / pause button, and closing the window stops playback. It can be turned off under the account menu → Library & devices → Playback; the setting stays on this device. In the small window the next episode does not start by itself. On the desktop app the player has a Picture in picture button (D-256).
 
 **Apps:** TV ➖ (the remote has no easy way back to a small window) · Phone ✅ · Desktop ✅
+
+**Code:** `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/PictureInPicture.kt`, `apps/tv-app/plugins/withPictureInPicture.js`, `apps/tv-app/src/player/pictureInPicture.ts`, `apps/tv-app/src/playbackSettings.ts`, `apps/tv-app/src/components/PlaybackSettings.tsx`, `apps/tv-app/src/player/PlayerScreen.tsx`, `apps/web-player/src/features/player/PlayerOverlay.tsx`
 
 ### Playback errors
 
@@ -228,11 +284,15 @@ When a stream does not play, the error and the Log say why: the provider's answe
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/playback/sources.ts`, `packages/shared/src/playback/probe.ts`, `apps/web-player/src/features/player/playbackEngine.ts`, `apps/tv-app/src/player/PlayerScreen.tsx`, `apps/desktop/lib/transcoder.mjs`
+
 ### Connection limit
 
 Before a stream starts, the apps ask the provider how many of the account's streams are in use. When all are, they say so and offer Play anyway or Go back, instead of a stream the provider refuses. They do not ask while switching channels or going on to the next episode, since the provider still counts the app's own stream then (D-175).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/shared/src/playback/connectionLimit.ts`, `packages/shared/src/direct/xtream.ts`, `apps/tv-app/src/player/PlayerScreen.tsx`, `apps/web-player/src/features/player/PlayerOverlay.tsx`
 
 ### Audio decoder (TV and phone)
 
@@ -240,11 +300,15 @@ FFmpeg decoders for Dolby Digital / Plus and DTS are built in; the account menu 
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ➖ (Chromium decodes itself).
 
+**Code:** `apps/tv-app/modules/tv-media/android/build.gradle`, `apps/tv-app/src/playbackSettings.ts`, `apps/tv-app/src/components/PlaybackSettings.tsx`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/TvPlayerView.kt`
+
 ### Open in another player
 
 Hands a movie or episode to another player app with the provider's User-Agent: VLC, MX Player, Just Player and others on TV and phone, VLC in the desktop app (D-057, D-081). From movie details and the episode "…" menu. Not for Kids profiles. On TV and phone, MX Player and Just Player start where you left off, and where any of these players stops is saved as the title's progress when you come back (issue #234). On the computer, VLC starts where you left off, and where it is is saved every minute while it plays and when it closes (D-191, issue #265).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV and phone: any player app · desktop: VLC.
+
+**Code:** `apps/tv-app/src/player/externalPlayer.ts`, `apps/tv-app/src/player/useExternalPlayer.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/TvMediaModule.kt`, `apps/web-player/src/components/vlc.ts`, `apps/desktop/app.mjs`, `apps/desktop/lib/vlc.mjs`
 
 ## Live TV
 
@@ -254,11 +318,15 @@ The Live TV page: categories on the left, a guide grid of channels and programme
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. ↑/↓ through the categories, Channel +/− and moving the hours with ←/→ are TV only (phone and desktop: Earlier / Later).
 
+**Code:** `packages/shared/src/epg/guide.ts`, `packages/shared/src/direct/directApiClient.ts`, `packages/shared/src/stores/epgStore.ts`, `packages/shared/src/react.ts`, `packages/screens/src/LiveScreen.tsx`, `apps/web-player/src/features/live/LiveTvPage.tsx`
+
 ### Favorite channels
 
 Each profile can keep up to 100 channels in **Favorites**, the first category on Live TV, newest first. TV: hold OK on a channel, on the Live TV page or in the channel overlay, adds or removes it (the Red key too, on remotes that send it; D-268). Favorite channels carry ♥ in both. Phone and desktop: **♡ Favorite** under the preview of the chosen channel, or the ♡ button on its row in the overlay. In the overlay, Favorites is among the categories once there are some (TV: favorite channels carry ♥); a channel removed while that list is open stays in it until the category is chosen again, so it can be added back. Kids profiles see only the channels they are allowed. Favorites are part of sync and backups; on sync, the later add or removal of each channel wins (D-257, issue #337). They appear on Live TV only, not in My List or on Home.
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: hold OK or the Red key · phone and desktop: ♡ buttons.
+
+**Code:** `packages/shared/src/playback/favoriteChannels.ts`, `packages/shared/src/hooks.ts`, `packages/screens/src/LiveScreen.tsx`, `packages/screens/src/GuideOverlay.tsx`, `apps/tv-app/src/tv/colourKeys.tsx`, `packages/shared/src/profiles/listDates.ts`
 
 ### Catch-up
 
@@ -266,11 +334,15 @@ On channels whose provider keeps recordings, past programmes can be watched from
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/playback/catchup.ts`, `packages/shared/src/direct/xtream.ts`, `packages/shared/src/direct/directApiClient.ts`, `packages/screens/src/LiveScreen.tsx`, `apps/web-player/src/features/live/LiveTvPage.tsx`, `apps/web-player/src/features/player/playbackEngine.ts`, `packages/shared/src/direct/sqlLibrary.ts`
+
 ### Guide reminders
 
 A programme that has not started can get a reminder. When it starts, the app says so over whatever is on screen, the player included: "Starting now" with the programme and channel, **Watch** tunes to the channel, **Dismiss** closes it. Programmes with a reminder carry 🔔 in the guide. TV: hold OK on the programme. Phone and desktop: **Remind me** in the programme's details (again to cancel). The desktop app also shows a system notification when its window is in the background. Reminders belong to the profile and are carried over when pairing devices. On the phone and tablet a notification says so too, even with the app closed; tapping it opens the app with Watch. The desktop app shows them with its window closed too when **Start with the computer** is on (D-226). On the TV, a reminder opens the app when its programme starts, even from another app or the home screen, once "Display over other apps" is allowed: Live TV asks for it once while there are reminders, with **Open settings** (D-238, issue #309). Without it, the TV shows them only while the app is open. Every app still shows a reminder up to 10 minutes after the start (D-222, issue #263, D-184, issue #239).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: hold OK · phone and desktop: Remind me.
+
+**Code:** `packages/shared/src/playback/reminders.ts`, `packages/shared/src/hooks.ts`, `packages/screens/src/LiveScreen.tsx`, `packages/screens/src/ReminderDialog.tsx`, `apps/tv-app/src/components/ReminderDialog.tsx`, `apps/tv-app/src/tv/reminderAlarms.ts`, `apps/tv-app/src/components/OpenOnReminderPrompt.tsx`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/ReminderAlarms.kt`, `apps/web-player/src/features/live/LiveTvPage.tsx`, `apps/web-player/src/features/live/Reminder.tsx`
 
 ### Guide over the playing channel
 
@@ -283,11 +355,15 @@ A see-through overlay over the playing video, in two levels, to switch channel o
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: ↑ · phone and desktop: Guide button · desktop: also G.
 
+**Code:** `packages/screens/src/GuideOverlay.tsx`, `packages/shared/src/epg/overlay.ts`, `apps/tv-app/src/player/PlayerScreen.tsx`, `apps/web-player/src/features/player/PlayerOverlay.tsx`
+
 ### Channels watched last
 
 Each profile keeps its last 20 channels. Home's live row lists them; on TV, ↓ in a live channel shows the last 10 in a strip to switch to (D-129).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. The strip under a live channel is TV only.
+
+**Code:** `packages/shared/src/playback/recentChannels.ts`, `packages/shared/src/hooks.ts`, `apps/tv-app/src/player/RecentChannelsOverlay.tsx`
 
 ## Search
 
@@ -296,6 +372,8 @@ Each profile keeps its last 20 channels. Home's live row lists them; on TV, ↓ 
 Finds movies, series, live channels and programmes of the TV guide on now or in the next two days, also from guides that leave out when a programme ends (issue #241); a programme plays the channel that shows it (D-130). Hidden categories are still searched (D-110). Movies and series load in pages as you move down; channels and programmes show the first 30 each. Every app filters them by All, Movies, Series or Live TV (D-094, D-047).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/screens/src/TopNav.tsx`, `packages/shared/src/search/useSearchQuery.ts`, `packages/shared/src/search/searchDelay.ts`, `packages/shared/src/direct/directApiClient.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/XmltvFilter.kt`, `packages/screens/src/SearchScreen.tsx`, `apps/tv-app/src/screens/SearchScreen.tsx`, `apps/web-player/src/features/browse/SearchPage.tsx`
 
 ## My List
 
@@ -307,17 +385,23 @@ A title on My List carries a bookmark at the top right of its cover. The details
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/stores/watchlistStore.ts`, `packages/screens/src/MyListScreen.tsx`, `packages/screens/src/TitleCard.tsx`, `packages/screens/src/ui/pageFocus.ts`, `apps/tv-app/src/screenHost.tsx`, `apps/web-player/src/features/browse/MyListPage.tsx`
+
 ### Better quality on My List
 
 When a movie on My List was only available as a cinema copy (CAM, TS, TC or SCR, the tag on its cover) and a better copy arrives, Home shows a popup: "Better quality on My List" with the movie's cover and a line such as "Now 1080p, was TS". **Play** starts the best of the better copies, **More Info** opens its details, **OK** or Back closes it. Several movies that got better are listed in one popup. Each upgrade is shown once to the profile whose list has the movie; a movie that turns into a cinema copy again is announced again when it gets better. Any copy without a cinema tag counts as better, as for the cover's tag. With languages chosen for the profile, only copies in those languages count: a better French copy is not announced while the English and Portuguese ones are still TS, and a title with no copy in them is not announced at all (DECISIONS.md#d-235). The check runs when the app opens and after each library update (the app updates the library in the background once a day). The popup never shows during playback or over details (DECISIONS.md#d-176). A series is announced the same way when every version of it was a cinema copy and a better version arrives; it has **More Info** only, which opens it on the better version (issue #251). A single episode that gets better is not announced: the provider's lists tag versions, not episodes.
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/stores/watchlistStore.ts`, `packages/shared/src/profiles/contentLanguages.ts`, `packages/shared/src/hooks.ts`, `packages/shared/src/direct/directApiClient.ts`, `packages/screens/src/QualityUpgradeDialog.tsx`
+
 ### New seasons of watched series
 
 When a series the profile watched (any episode played, or the series marked watched) gets a new season, Home shows a popup: "New seasons" with the series' cover and a line such as "Season 3 is out" ("Seasons 3 to 4 are out" when more came). **More Info** opens the series, **OK** or Back closes it. Several series are listed in one popup. Each new season is shown once per profile, and a season already dismissed on a synced device is not shown again. Only versions in the profile's content languages count, so a new season that exists only in another language is not announced. A series is first noted without a popup, and a profile already watching the newest season is not told about it. The check runs when the app opens or the profile changes and after each library update; it starts once Home shows its first rows and reads one series at a time, so the popup can appear a little later; the provider's season lists are read again at most every 12 hours. The popup shows on Home only, after the "Better quality on My List" one, never during playback or over details (DECISIONS.md#d-234).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/shared/src/stores/newSeasonsStore.ts`, `packages/shared/src/stores/homeGate.ts`, `packages/shared/src/appContext.ts`, `packages/shared/src/hooks.ts`, `packages/shared/src/pairing/settings.ts`, `packages/screens/src/NewSeasonsDialog.tsx`
 
 ## Downloads
 
@@ -331,6 +415,8 @@ On the TV, My Downloads draws only the downloads near the focus, keeps the focus
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/screens/src/DownloadsScreen.tsx`, `apps/tv-app/src/downloads/downloadsStore.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/DownloadCenter.kt`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/OfflineKey.kt`, `apps/web-player/src/offline/downloadManager.ts`, `apps/web-player/src/offline/offlineResponder.ts`, `apps/web-player/src/offline/desktopReads.ts`, `apps/web-player/src/features/downloads/backgroundDownloads.ts`, `apps/desktop/app.mjs`, `packages/shared/src/playback/offlineAccess.ts`
+
 ## Profiles
 
 ### Profiles and Kids
@@ -343,11 +429,15 @@ Each profile shows a coloured square with its first letter, or a picture picked 
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/profiles/kidsFilter.ts`, `packages/shared/src/appContext.ts`, `packages/shared/src/stores/sessionStore.ts`, `packages/screens/src/ProfilesScreen.tsx`, `packages/screens/src/ui/ProfileAvatar.tsx`, `packages/shared/src/design/avatar.ts`, `packages/shared/src/design/avatarPictures.ts`, `packages/screens/src/KidsCategories.tsx`, `apps/tv-app/src/screens/ProfilesScreen.tsx`, `apps/web-player/src/features/profiles/ProfilePicker.tsx`
+
 ### Parental PIN
 
 An optional PIN locks leaving a Kids profile and managing profiles (D-054).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/shared/src/stores/pinStore.ts`, `packages/screens/src/PinPad.tsx`, `packages/screens/src/PinSettings.tsx`
 
 ### Content language filter
 
@@ -355,17 +445,23 @@ Per profile: only titles with audio or subtitles in the chosen languages, read f
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/profiles/contentLanguages.ts`, `packages/shared/src/stores/profilePrefsStore.ts`, `packages/shared/src/hooks.ts`, `packages/shared/src/appContext.ts`, `packages/shared/src/direct/sqlLibrary.ts`, `packages/shared/src/playback/playbackChoices.ts`, `packages/screens/src/LanguageSettings.tsx`
+
 ### Categories shown
 
 Per profile, hide categories from browsing (bars, lists, Home, Live TV, guide); search still finds them. "Select all" unchecks or checks a whole section (D-110).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/shared/src/profiles/hiddenCategories.ts`, `packages/shared/src/hooks.ts`, `packages/shared/src/direct/sqlLibrary.ts`, `packages/screens/src/HiddenCategories.tsx`
+
 ### App language
 
 English, Português (Brasil), Deutsch and Srpskohrvatski (BiH), per profile: account menu → App → App language, or on the sign-in page. A first start follows the device's language (D-084).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/shared/src/i18n/i18n.ts`, `packages/shared/src/i18n/uiLanguage.ts`, `packages/shared/src/i18n/catalogs`, `packages/screens/src/AppLanguageDialog.tsx`
 
 ## Devices
 
@@ -377,17 +473,23 @@ Each profile's settings go along and end up the same on both devices (D-060): co
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. Every app shows the code; phones, tablets and computers with a camera also scan one.
 
+**Code:** `packages/shared/src/pairing/pairing.ts`, `packages/shared/src/pairing/settings.ts`, `packages/shared/src/pairing/sealed.ts`, `packages/shared/src/pairing/usePairingServer.ts`, `apps/tv-app/src/pairing/pairing.ts`, `apps/tv-app/src/pairing/PairingDialogs.tsx`, `apps/tv-app/src/screens/LoginScreen.tsx`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/PairingServer.kt`, `apps/web-player/src/features/pairing/SyncWithPhone.tsx`, `apps/web-player/src/features/pairing/WebcamScanner.tsx`, `apps/web-player/src/features/pairing/pairing.ts`, `apps/desktop/app.mjs`, `apps/desktop/lib/remoteServer.mjs`
+
 ### Staying in sync with the TV
 
 After a phone, tablet or computer has scanned the TV's code once, it keeps its profiles, progress and My List in step with that TV on its own (issue #227, D-186): when the app opens, when it comes back to the front, and every 10 minutes while it is open, as long as the TV app is open on the same home network. The TV merges and answers with the merged lists, so two phones paired with the same TV also end up the same through it. Per title the newest progress wins. Removing a title from My List or Continue watching, or deleting a profile, carries over too; adding the title again later brings it back. A renamed profile keeps the name it was given last. Profile settings (languages, subtitles, hidden categories and the like) sync too, each keeping the choice made last (D-225), and so do watched series, guide reminders, recent channels and the parental PIN (D-229). When the router gives the TV a new address, the other devices find it again on the home network on their own (D-239). The computer works the same way (D-240): a phone or tablet that scans the desktop app's code keeps in step with that computer too, while the app is open or waits in the tray, so phone and computer stay the same with the TV off. A phone paired with both syncs with each, so the three end up the same. Two phones that share no TV or computer don't sync on their own (issue #268).
 
 **Apps:** TV ✅ (the other devices sync with it) · Phone ✅ · Desktop ✅ (syncs with the TV, and phones sync with it)
 
+**Code:** `packages/shared/src/pairing/autoSync.ts`, `packages/shared/src/pairing/remote.ts`, `packages/shared/src/pairing/pairing.ts`, `packages/shared/src/pairing/settings.ts`, `packages/shared/src/profiles/listDates.ts`, `packages/shared/src/stores/pinStore.ts`, `packages/shared/src/direct/removals.ts`, `apps/tv-app/src/pairing/remote.ts`, `apps/web-player/src/features/pairing/pairing.ts`, `apps/desktop/app.mjs`
+
 ### Play on TV
 
 After pairing, the phone app starts a title on the TV (D-061). When the TV got a new address from the router, the phone finds it again on the home network (D-239).
 
 **Apps:** TV ✅ receives · Phone ✅ sends · Desktop ➖
+
+**Code:** `packages/shared/src/pairing/remote.ts`, `apps/tv-app/src/pairing/remote.ts`, `apps/tv-app/src/pairing/usePlayOnTv.ts`, `apps/tv-app/src/App.tsx`
 
 ## App
 
@@ -397,11 +499,15 @@ The avatar at the top right opens it: other profiles, then the groups Profiles, 
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/screens/src/AccountMenu.tsx`, `packages/screens/src/TopNav.tsx`, `apps/tv-app/src/components/AccountMenu.tsx`, `apps/tv-app/src/navigation/navStore.ts`, `apps/web-player/src/features/shell/TopNav.tsx`
+
 ### Save and Cancel in dialogs
 
 Every box that changes a setting has the same two buttons: **Save** keeps the changes, **Cancel** closes without them, and so do Back and Escape. They stand in a column on the right of the box, Save on top, always in view beside a long list that scrolls on its own. On TV, Right from any row of the list goes to Save, and Left goes back to the row you came from (D-233). Right from the last tab of a box with tabs (Movies, Series, Live TV) goes to Save too, and Left from Save comes back to that tab, also after moving down to the filter under the tabs (D-247). On a narrow window (a phone held upright), and in the profile editor and the backup box, they sit at the bottom right instead. Some boxes add their own button (Delete Profile, Automatic). Boxes that apply a choice when it is picked (App language, Merge with another title) have only Cancel there (D-232).
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/screens/src/ui/DialogActions.tsx`, `packages/screens/src/ui/Dialog.tsx`, `packages/screens/src/ui/dialogFocus.ts` (TV: tabs and Save, D-247)
 
 ### Close button in dialogs
 
@@ -409,11 +515,15 @@ Every box and popup on the desktop and phone has an **X** at its top right that 
 
 **Apps:** TV ➖ · Phone ✅ · Desktop ✅
 
+**Code:** `packages/screens/src/ui/Dialog.tsx`, `packages/screens/src/ProfilesScreen.tsx`, `apps/web-player/src/components/Modal.tsx`
+
 ### About
 
 The installed version (MAJOR.MINOR.PATCH, D-070) and the commit and date it was built from; TV and phone also show whether Dolby / DTS audio is included and the Android version, the desktop app which system it is built for. Account menu → App → About.
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/screens/src/AboutDialog.tsx`, `apps/tv-app/src/about.ts`, `apps/tv-app/app.config.ts`, `apps/web-player/src/features/shell/about.ts`, `apps/web-player/src/buildInfo.ts`, `apps/web-player/vite.config.ts`
 
 ### Diagnostics log
 
@@ -427,11 +537,15 @@ On a phone paired with a TV, Log → **Get TV log** fetches the TV's log over th
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: share · phone: share, get the TV's log · desktop: save or copy.
 
+**Code:** `packages/shared/src/utils/logger.ts`, `packages/screens/src/LogView.tsx`, `packages/shared/src/pairing/remote.ts`, `apps/tv-app/src/diagnostics/logReport.ts`, `apps/tv-app/src/pairing/remote.ts`, `apps/tv-app/src/startupLog.ts`, `apps/tv-app/src/screens/LogScreen.tsx`, `apps/tv-app/src/diagnostics/stallWatch.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/CrashLog.kt`, `apps/web-player/src/features/shell/LogDialog.tsx`; load timings: `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/ListReader.kt`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/LibraryDb.kt`, `packages/shared/src/direct/sqlLibrary.ts`, `packages/screens/src/HomeScreen.tsx`
+
 ### App updates
 
 The apps look for new versions in this repository's releases (D-062, D-073): TV and phone download the APK, check it and open the Android installer; the desktop app installs updates itself on Windows and with the AppImage, and points to the download on macOS and with the .deb. While an accepted update downloads, the TV and phone show its percentage in the update dialog, and the desktop app at the top right of the window and on its taskbar icon, until it asks to restart (D-073). Account menu → App → Check for updates. Each release says what is new (D-143). If an installed app cannot start at all (a broken build), it shows "The app could not start" with the error and an Update now button (the desktop app also has Download from GitHub), so the fixed version installs without reinstalling by hand (D-251). The web player in a browser has no installed copy to update.
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `apps/tv-app/src/update/updates.ts`, `apps/tv-app/src/update/UpdateDialog.tsx`, `apps/tv-app/src/start/guardedRoot.tsx`, `apps/tv-app/src/start/StartFailedScreen.tsx`, `apps/tv-app/index.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/AppUpdater.kt`, `apps/desktop/main.mjs`, `apps/desktop/app.mjs`, `apps/desktop/rescue.mjs`, `apps/desktop/rescue-preload.cjs`, `apps/desktop/preload.cjs`, `apps/web-player/src/features/shell/UpdateProgress.tsx`, `scripts/release-notes.mjs`
 
 ### Full screen (phone and tablet)
 
@@ -439,14 +553,20 @@ The app hides Android's navigation bar, and the taskbar on tablets, on every pag
 
 **Apps:** TV ➖ (no navigation bar) · Phone ✅ · Desktop ➖ (a window; the player has its own full screen)
 
+**Code:** `apps/tv-app/src/App.tsx`, `apps/tv-app/app.config.ts`
+
 ### Close the app (TV and phone)
 
 Account menu → Close the app ends the app completely, like "Force stop" in the system settings.
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ➖ (closing the window does it).
 
+**Code:** `apps/tv-app/src/signOut.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/TvMediaModule.kt`
+
 ### Start with the computer (desktop)
 
 Account menu → App → **Start with the computer** turns it on or off with **Save** (D-232). When on, the app opens in the tray (the menu bar on macOS) when you sign in to the computer, without a window, and closing the window keeps it there instead of quitting. Guide reminders then still show, as a system notification and the dialog, and downloads go on; clicking the notification or the tray icon opens the window, and **Quit** in the tray icon's menu ends the app (issue #309, D-226).
 
 **Apps:** TV ➖ (the TV app runs while the TV is on; Android TV shows notifications poorly) · Phone ➖ (Android alarms show reminders with the app closed, D-222) · Desktop ✅
+
+**Code:** `packages/screens/src/StartupDialog.tsx`, `apps/desktop/app.mjs`, `apps/desktop/lib/helpers.mjs`, `apps/web-player/src/features/live/Reminder.tsx`
