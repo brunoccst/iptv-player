@@ -27,7 +27,9 @@ An IPTV player with three apps and **no server**: each app talks to the user's X
 | `packages/shared` | Shared TypeScript logic (provider client, stores, rules, translations). Source only, no build step. **MUST NOT** import DOM or React Native. |
 | `packages/screens` | React Native screens shared by every app (desktop through React Native Web; D-193). |
 | `tools/fake-xtream-server` | Fake Xtream panel with test media (Python, standard library only). |
-| `documentation/` | `FEATURES.md`, `FEATURES-TECHNICAL.md`, `RELEASE-NOTES.md`, `DECISIONS.md`, `LEGAL-NOTES.md`. |
+| `documentation/` | `FEATURES.md`, `FEATURES-TECHNICAL.md`, `RELEASE-NOTES.md`, `DECISIONS.md`. |
+
+Folders have no READMEs: the code map in `README.md` says what is where. Update it when you add or move a folder.
 
 Before writing new code, search for an existing helper in `packages/shared` and `packages/screens`; shared code is preferred over app-specific copies.
 

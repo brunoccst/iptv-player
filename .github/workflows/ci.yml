@@ -69,6 +69,8 @@ jobs:
       - run: npm ci
       - name: ESLint + Prettier
         run: npm run lint:js
+      # Every path in the README code map exists (DECISIONS.md#d-002).
+      - run: npm run lint:codemap
       # Every feature marks which apps have it and is in the code index (documentation/FEATURES.md, D-079, D-143).
       - name: Features
         run: npm run lint:features

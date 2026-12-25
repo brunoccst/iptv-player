@@ -7,7 +7,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | ID | Title |
 |----|-------|
 | [D-001](#d-001) | Monorepo: npm workspaces + Turborepo |
-| [D-002](#d-002) | A README in every folder |
+| [D-002](#d-002) | No folder READMEs: one code map |
 | [D-003](#d-003) | Central config in the root `.env` |
 | [D-004](#d-004) | Frontend toolchain versions |
 | [D-005](#d-005) | TV app: Expo + react-native-tvos |
@@ -240,9 +240,10 @@ Why: npm ships with Node; Expo detects npm workspaces and configures Metro itsel
 
 ## D-002
 
-**A README in every folder** — 2026-09-23
+**No folder READMEs: one code map** — 2026-12-25 (Bruno: as few documents as possible; 64 folder READMEs had gone stale)
 
-Every folder has a `README.md` with facts only, except generated or tool folders (`node_modules`, `dist`, `android`, …), `documentation/` (the root README describes it), Android `res/` folders (the resource merger rejects other files; the parent's README covers them) and `.github/` (GitHub would show `.github/README.md` instead of the root README).
+- Folders have no `README.md`. The code map in the root `README.md` says what each folder that matters holds.
+- `npm run lint:codemap` fails when a path in the code map is gone.
 
 ## D-003
 
