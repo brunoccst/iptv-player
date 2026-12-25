@@ -4,7 +4,15 @@ import { account, createFakeBackend } from '../testing/fakeBackend';
 import type { MasterDetails } from '../api/types';
 import { SESSION_STORAGE_KEY } from './sessionStore';
 import { createMemoryStorage } from './storage';
-import { describeLibraryProgress, describeLibraryRefresh, isLibraryProcessing, pageKey, selectVariant, topRated } from './libraryStore';
+import {
+  describeLibraryProgress,
+  describeLibraryRefresh,
+  detailsRating,
+  isLibraryProcessing,
+  pageKey,
+  selectVariant,
+  topRated,
+} from './libraryStore';
 
 const config = { appName: 'Test', appSlug: 'test' };
 
@@ -270,5 +278,17 @@ describe('topRated (issue #188)', () => {
   it('leaves out a perfect score (100 %), usually a niche title with one review (D-040)', () => {
     const top = topRated([card(1, 10), card(2, 9.96), card(3, 9.9), card(4, 8)]);
     expect(top.map((item) => item.id)).toEqual(['m3', 'm4']);
+  });
+});
+
+describe('detailsRating (D-049)', () => {
+  it("shows the open version's rating, else the title's; 0 means none, never 0 %", () => {
+    expect(detailsRating(7.2, 8.1)).toBe(7.2);
+    // A title in "Top rated" whose open version the provider sends as 0 (As Good As Dead 2).
+    expect(detailsRating(0, 8.1)).toBe(8.1);
+    expect(detailsRating(null, 8.1)).toBe(8.1);
+    expect(detailsRating(undefined, 6)).toBe(6);
+    expect(detailsRating(0, 0)).toBeNull();
+    expect(detailsRating(null, null)).toBeNull();
   });
 });
