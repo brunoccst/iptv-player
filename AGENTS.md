@@ -27,7 +27,7 @@ An IPTV player with three apps and **no server**: each app talks to the user's X
 | `packages/shared` | Shared TypeScript logic (provider client, stores, rules, translations). Source only, no build step. **MUST NOT** import DOM or React Native. |
 | `packages/screens` | React Native screens shared by every app (desktop through React Native Web; D-193). |
 | `tools/fake-xtream-server` | Fake Xtream panel with test media (Python, standard library only). |
-| `documentation/` | `FEATURES.md`, `FEATURES-TECHNICAL.md`, `RELEASE-NOTES.md`, `DECISIONS.md`. |
+| `documentation/` | `FEATURES.md`, `RELEASE-NOTES.md`, `DECISIONS.md`. |
 
 Folders have no READMEs: the code map in `README.md` says what is where. Update it when you add or move a folder.
 
@@ -72,7 +72,7 @@ The TV APK and the Android emulator tests run only in GitHub Actions. When a tes
    Raising MAJOR.MINOR in an app's `package.json` needs a new `### MAJOR.MINOR` section.
 2. **Features and parity.** Every app gets the feature unless it does not apply to that device. Describe it in `documentation/FEATURES.md`; its section ends with an Apps line, ✅ (has it), ➖ (does not apply) or ⏳ with the issue that adds it. Example:
    `**Apps:** TV ✅ · Phone ✅ · Desktop ⏳ (issue #123)`
-   Add its row, with the files to read first, to `documentation/FEATURES-TECHNICAL.md` in the same group and order.
+   Below it, `**Code:**` lists the files to read first, as paths from the repository root in backticks.
 3. **Translations.** User-facing text goes through `t('…')`, never a bare string. Run `npm run i18n:sync`, then translate every new entry in every file in `packages/shared/src/i18n/catalogs` (no English left in other languages).
 4. **Tests.** Unit tests for logic. A Playwright flow (`apps/web-player`) or TV emulator flow for UI behaviour you change.
 5. **Issues.** A limitation, risk, bug or tech debt that remains after the change becomes an open GitHub issue labelled `known issue`. Planned work and ideas are issues labelled `enhancement`. Cite them as `issue #N` (D-174). Never keep lists of known issues or next steps in files.
@@ -104,7 +104,7 @@ These are settled. Do not propose or implement changes against them.
 
 - [ ] `npm run lint && npm run typecheck && npm run test` pass locally.
 - [ ] `npm run test:e2e` passes if UI or navigation changed.
-- [ ] Release notes, FEATURES.md (with Apps line), FEATURES-TECHNICAL.md updated if people see the change.
+- [ ] Release notes, FEATURES.md (with Apps and Code lines) updated if people see the change.
 - [ ] New texts in `t('…')` and translated in every catalog.
 - [ ] Remaining problems filed as `known issue` issues; new decisions recorded.
 - [ ] PR opened from your own branch, issue linked, short plain explanation. Not merged.

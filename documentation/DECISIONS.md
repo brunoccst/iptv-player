@@ -967,7 +967,7 @@ A title whose versions all have a cinema source tag (`LOW_SOURCES`: SCR, TC, TS,
 
 - [RELEASE-NOTES.md](RELEASE-NOTES.md): a part per app and a `### MAJOR.MINOR` section per version line with **Latest** (one line per change people notice, newest first, with date and decision or issue). PATCH builds share their line's section. `tv-apk.yml` and `desktop.yml` add the section under "What's new in X.Y" after the generated first line (which the apps read their version from) and stop without one; `npm run lint:release-notes` checks each app has a section for its `package.json` MAJOR.MINOR.
 - [FEATURES.md](FEATURES.md) describes each feature and which apps have it (D-079).
-- [FEATURES-TECHNICAL.md](FEATURES-TECHNICAL.md) is a code index: a row per feature, in FEATURES.md's order, with the files to read first; `npm run lint:features` checks the rows and that the paths exist. It replaced a longer document with a Mermaid graph per feature, which cost every change more than it helped (2026-10-11).
+- Each FEATURES.md section ends with a **Code:** line, the files to read first; `npm run lint:features` checks that the paths exist. There is no separate code index.
 - A change people see or use updates all of them in the same pull request; tooling, tests and refactors need no note.
 
 ## D-147

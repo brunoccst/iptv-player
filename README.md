@@ -119,7 +119,7 @@ Each app talks to the provider itself, groups the titles into one library on the
 | `tools/fake-xtream-server` | Fake Xtream panel with test media (Python standard library). |
 | `scripts` | Dev start, e2e stack, lint checks, release notes, app versions, icons, signing key. |
 | `.github/workflows` | CI, listed below. |
-| `documentation` | [`FEATURES.md`](./documentation/FEATURES.md) (what the apps do), [`FEATURES-TECHNICAL.md`](./documentation/FEATURES-TECHNICAL.md) (code of each feature), [`DECISIONS.md`](./documentation/DECISIONS.md) (why), [`RELEASE-NOTES.md`](./documentation/RELEASE-NOTES.md). Known issues and plans are [GitHub issues](https://github.com/brunoccst/iptv-player/issues) (D-174). |
+| `documentation` | [`FEATURES.md`](./documentation/FEATURES.md) (what the apps do and where each feature lives in the code), [`DECISIONS.md`](./documentation/DECISIONS.md) (why), [`RELEASE-NOTES.md`](./documentation/RELEASE-NOTES.md). Known issues and plans are [GitHub issues](https://github.com/brunoccst/iptv-player/issues) (D-174). |
 
 ## Development
 
