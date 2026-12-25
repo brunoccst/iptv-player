@@ -500,7 +500,7 @@ No intro detection: providers send no markers and detection needs server-side pr
 **Library sort orders** — 2026-09-25, updated 2026-10-07 (merges D-153's sort)
 
 - Movies/Series sort by date added (default, newest first), name, release date (each either way) or highest rated. Missing values go last; ties go by title, then year. The apps only offer orders the library has data for; the choice is kept per section until sign-out. Home rows use the default; search stays A–Z.
-- Date added: newest provider time among the versions (movies `added`, series `last_modified`). Release: the provider's date, else the year in the name. Rating: the highest of the versions; 0 counts as missing.
+- Date added: newest provider time among the versions (movies `added`, series `last_modified`). Release: the provider's date, else the year in the name. Rating: the highest of the versions; 0 counts as missing. Movie details show the open version's rating, else the title's; 0 is not shown (2026-12-25).
 - In SQLite, newest first is the row order and every other order is a table of row numbers made the first time a list asks for it (D-135).
 
 ## D-050

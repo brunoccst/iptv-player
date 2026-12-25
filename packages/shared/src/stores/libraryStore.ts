@@ -142,6 +142,15 @@ export function topRated(newest: MasterCard[]): MasterCard[] {
     .slice(0, TOP_RATED_COUNT);
 }
 
+/**
+ * The rating a movie's details show (D-049: 0 means none): the open version's provider info, else the title's rating
+ * from the list (the highest of its versions, as "Top rated" ranks it). Null hides it, never "0% rating".
+ */
+export function detailsRating(versionRating: number | null | undefined, titleRating: number | null | undefined): number | null {
+  if (versionRating != null && versionRating > 0) return versionRating;
+  return titleRating != null && titleRating > 0 ? titleRating : null;
+}
+
 export const sortChoiceKey = (choice: LibrarySortChoice) => `${choice.sort}-${choice.order}`;
 
 export function pageKey(section: LibrarySection, query: LibraryListQuery = {}): string {

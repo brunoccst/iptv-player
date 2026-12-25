@@ -53,7 +53,7 @@ import {
 } from './playback/watched';
 import { useAppStore } from './react';
 import type { CatalogState } from './stores/catalogStore';
-import { pageKey, selectVariant, type LibrarySortChoice, type LibraryState } from './stores/libraryStore';
+import { detailsRating, pageKey, selectVariant, type LibrarySortChoice, type LibraryState } from './stores/libraryStore';
 import type { PinState } from './stores/pinStore';
 import type { ProfilePrefsState } from './stores/profilePrefsStore';
 import type { ProgressState } from './stores/progressStore';
@@ -297,7 +297,7 @@ export function createAppHooks({
         play: target ? { ...target, startAt: canResume ? resume!.positionSeconds : undefined } : null,
         backdrop: meta.data?.backdropUrls[0] ?? meta.data?.summary.posterUrl ?? master.posterUrl,
         duration: meta.data?.durationSeconds ?? null,
-        rating: meta.data?.summary.rating ?? master.rating,
+        rating: detailsRating(meta.data?.summary.rating, master.rating),
         choose: (streamId: string) => {
           const picked = master.variants.find((v) => v.streamId === streamId);
           if (picked) chooseVersion(stores, master.id, picked);
