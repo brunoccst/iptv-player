@@ -6,7 +6,7 @@ Read this whole file before you change anything. Words in **MUST** / **NEVER** a
 
 ## 1. Never do these
 
-1. **NEVER merge a pull request.** Only humans, such as Bruno (`brunoccst`) and Ale (`aletiro`) merge.
+1. **NEVER merge a pull request** on your own. Humans, such as Bruno (`brunoccst`) and Ale (`aletiro`), merge; an agent merges only when a maintainer says so for that pull request or task.
 2. **NEVER push to `main`** or to another person's branch.
 3. **NEVER add a server, backend, cloud API or proxy** of our own (D-088). If a task needs one, stop and say so in the issue.
 4. **NEVER rewrite** an app in another framework (no Tauri, issue #238; desktop stays Electron, TV and phone stay React Native).
@@ -52,6 +52,8 @@ The TV APK and the Android emulator tests run only in GitHub Actions. When a tes
 
 ## 4. How to do a task
 
+**Plan first** for a feature, a change in UI behaviour, or anything touching sync, data or many files: post the plan and wait for the maintainer's OK before changing anything. Small fixes (a typo, a one-line bug, a test tweak) go straight to a pull request. A question such as "can you…?" is a question, not a request to do it.
+
 1. Find or create the GitHub issue. Read it and any decision (`D-…`) it cites.
 2. Create a branch from the latest `main`. One task per branch.
 3. Make the smallest change that solves the task. Follow the style of the code around it.
@@ -75,7 +77,7 @@ The TV APK and the Android emulator tests run only in GitHub Actions. When a tes
    Below it, `**Code:**` lists the files to read first, as paths from the repository root in backticks.
 3. **Translations.** User-facing text goes through `t('…')`, never a bare string. Run `npm run i18n:sync`, then translate every new entry in every file in `packages/shared/src/i18n/catalogs` (no English left in other languages).
 4. **Tests.** Unit tests for logic. A Playwright flow (`apps/web-player`) or TV emulator flow for UI behaviour you change.
-5. **Issues.** A limitation, risk, bug or tech debt that remains after the change becomes an open GitHub issue labelled `known issue`. Planned work and ideas are issues labelled `enhancement`. Cite them as `issue #N` (D-174). Never keep lists of known issues or next steps in files.
+5. **Issues.** A limitation, risk, bug or tech debt that remains after the change becomes an open GitHub issue labelled `known issue`. Planned work and ideas are issues labelled `enhancement`. Cite them as `issue #N` (D-174). Open only issues that matter, never one just to show something. Never keep lists of known issues or next steps in files.
 6. **Decisions.** Decide where each new decision worth keeping goes:
    - A rule every change must follow: add it to this file, short.
    - Why the code is the way it is: add the next `## D-…` entry at the bottom of `documentation/DECISIONS.md` and a row in its index table, and cite it in the code as `DECISIONS.md#d-123`. Copy the shape of the last entry: a bold title with date and reason, then short bullets. Look up entries by ID; don't read the whole file.
@@ -97,6 +99,9 @@ These are settled. Do not propose or implement changes against them.
 
 ## 7. Gotchas
 
+- A provider rating of 0 means "no rating" (D-049).
+- On Android TV a `ScrollView` that scrolls by itself can take the focus: on TV pages use `CenteringScrollView` with `onlyCentering`, and keep the focus inside a list that mounts only part of its rows (D-266, D-269).
+- To try a TV build on a real TV before merging, run the *TV APK* workflow on the branch with publish on; the next merge to `main` that changes the app replaces it.
 - In a plain browser the web player only reaches the fake panel; real providers block web pages, so they work only in the desktop, TV and phone apps.
 - `react-native` is aliased to `react-native-tvos` in the root `package.json`. Import from `react-native` as usual.
 
