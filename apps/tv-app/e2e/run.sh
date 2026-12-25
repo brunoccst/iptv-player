@@ -186,7 +186,8 @@ downloads_hold() {
   echo "After holding Down 3 s: download ${at:-none}"
   # About 20 downloads in 3 s (D-267). Not moving, or leaving the list, fails.
   { [ -n "$at" ] && [ "$at" -gt 5 ] && [ "$at" -lt 45 ]; } || { echo "Holding Down did not walk My Downloads."; return 1; }
-  for step in "20 24" "20 24" "19 15" "19 15" "19 15"; do
+  # Three bursts Down: the Ups must end far enough from the first download that holding Up stays in the list.
+  for step in "20 24" "20 24" "20 24" "19 15" "19 15" "19 15"; do
     set -- $step
     before="$at"
     adb shell input keyevent $(printf "$1 %.0s" $(seq 1 "$2"))

@@ -13,7 +13,7 @@ on:
       - 'package-lock.json'
       - '.github/workflows/tv-app.yml'
       - '.github/actions/test-media/**'
-      # READMEs and unit tests do not need an APK build: unit tests run in ci.yml (DECISIONS.md#d-250).
+      # Markdown and unit tests do not need an APK build: unit tests run in ci.yml (DECISIONS.md#d-250).
       - '!**/*.md'
       - '!**/*.test.ts'
       - '!**/*.test.tsx'
