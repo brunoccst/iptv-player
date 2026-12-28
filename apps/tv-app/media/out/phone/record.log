@@ -1,9 +1,0 @@
-restarting adbd as root
-::group::full-screen-phone-and-tablet
-/sdcard/demo.mp4: 1 file pulled, 0 skipped. 270.9 MB/s (743347 bytes in 0.003s)
-::endgroup::
-::group::pause-when-the-headphones-go-away
-Broadcasting: Intent { act=android.media.AUDIO_BECOMING_NOISY flg=0x400000 }
-Broadcast completed: result=0
-/sdcard/demo.mp4: 1 file pulled, 0 skipped. 17.8 MB/s (810534 bytes in 0.043s)
-::endgroup::
