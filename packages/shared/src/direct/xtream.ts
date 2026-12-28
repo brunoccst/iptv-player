@@ -1,4 +1,5 @@
 import { ApiError } from '../api/errors';
+import { youtubeId } from './youtube';
 import type {
   Episode,
   EpgListing,
@@ -601,7 +602,7 @@ export function createXtreamClient(credentials: XtreamCredentials, options: Xtre
         releaseDate: str(info, 'releasedate') ?? str(info, 'release_date'),
         durationSeconds: int(info, 'duration_secs'),
         backdropUrls: strList(info, 'backdrop_path'),
-        trailerYoutubeId: str(info, 'youtube_trailer'),
+        trailerYoutubeId: youtubeId(str(info, 'youtube_trailer')),
         tmdbId: str(info, 'tmdb_id'),
       };
     },
@@ -662,7 +663,7 @@ export function createXtreamClient(credentials: XtreamCredentials, options: Xtre
         cast: str(info, 'cast'),
         director: str(info, 'director'),
         backdropUrls: strList(info, 'backdrop_path'),
-        trailerYoutubeId: str(info, 'youtube_trailer'),
+        trailerYoutubeId: youtubeId(str(info, 'youtube_trailer')),
         seasons,
       };
     },

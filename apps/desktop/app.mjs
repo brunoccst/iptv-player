@@ -20,6 +20,7 @@ import {
   fillText,
   HIDDEN_ARG,
   isNewer,
+  isYouTube,
   keyFile,
   lanAddress,
   pairingUrl,
@@ -167,11 +168,11 @@ async function serveConversion(url, response) {
 function prepareSession() {
   const external = { urls: ['http://*/*', 'https://*/*'] };
   session.defaultSession.webRequest.onBeforeSendHeaders(external, (details, callback) => {
-    if (isApp(details.url)) return callback({});
+    if (isApp(details.url) || isYouTube(details)) return callback({});
     callback({ requestHeaders: asPlayer(details.requestHeaders, config.userAgent) });
   });
   session.defaultSession.webRequest.onHeadersReceived(external, (details, callback) => {
-    if (isApp(details.url)) return callback({});
+    if (isApp(details.url) || isYouTube(details)) return callback({});
     const answer = { responseHeaders: withCors(details.responseHeaders) };
     // Providers do not answer CORS preflights; the page never sends anything that needs one, but just in case.
     if (details.method === 'OPTIONS') answer.statusLine = 'HTTP/1.1 204 No Content';

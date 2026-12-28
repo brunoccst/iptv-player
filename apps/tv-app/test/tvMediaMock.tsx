@@ -38,6 +38,8 @@ export const nativeState = {
   pairingReplies: new Map<string, (reply: { status: number; body: string }) => void>(),
   scanResult: null as string | null,
   hasCamera: true,
+  /** Phones: on mobile data (D-277). */
+  metered: false,
   canPickFiles: true,
   /** Remote play (D-061): the TV's remote server. */
   remoteRunning: false,
@@ -88,6 +90,7 @@ export const nativeState = {
   reset() {
     this.downloads = [];
     this.calls = [];
+    this.metered = false;
     this.externalPlayerResult = 'chooser';
     this.ffmpegAudio = false;
     this.lastCrash = null;
@@ -130,6 +133,7 @@ const watchNextRow = (entry: WatchNextEntry, rowId: number) => ({
 });
 
 export const TvMedia = {
+  isNetworkMetered: () => nativeState.metered,
   scheduleReminders: (list: string) => {
     nativeState.reminderAlarms = JSON.parse(list) as typeof nativeState.reminderAlarms;
   },
@@ -316,6 +320,15 @@ export const playerState = {
     this.subtitles = [];
   },
 };
+
+/** The mounted Home trailer: its page and how to report what it plays. */
+export const trailerView = {
+  props: null as null | { html: string; onTrailerState?(event: { nativeEvent: { state: string } }): void },
+};
+export function TrailerView(props: NonNullable<typeof trailerView.props>) {
+  trailerView.props = props;
+  return <View testID="trailer" />;
+}
 
 export function HeldKeyView({ children }: { children?: ReactNode }) {
   return <View testID="held-key">{children}</View>;

@@ -63,6 +63,22 @@ export function asPlayer(requestHeaders, userAgent) {
   return headers;
 }
 
+const YOUTUBE_HOSTS = /(^|\.)(youtube(-nocookie)?\.com|googlevideo\.com|ytimg\.com)$/;
+const isYouTubeUrl = (url) => {
+  try {
+    return YOUTUBE_HOSTS.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * A request of the trailer's YouTube player (to YouTube, or made by its frame): it stays as the browser sends it
+ * (DECISIONS.md#d-277). YouTube refuses a player without a Referer (error 153), and `withCors`'s `*` would break the
+ * player's own requests that carry cookies.
+ */
+export const isYouTube = (details) => [details.url, details.referrer, details.frame?.url].some((url) => isYouTubeUrl(url));
+
 /** A storage key as a safe file name (keys look like `iptv-player:library:movies`). */
 export const keyFile = (key) => encodeURIComponent(key).replace(/\*/g, '%2A').replace(/^\./, '%2E') + '.txt';
 
