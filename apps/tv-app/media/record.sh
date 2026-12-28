@@ -145,16 +145,17 @@ colour_keys_tv() {
   record_stop
 }
 continue_watching_on_the_tv_home_screen() {
-  play_first_movie 60 || return 1
-  # Back in the app first: the row is written a few seconds after playback stops, while the app is on screen.
-  key $BACK $BACK
-  sleep 20
-  adb shell input keyevent $HOME
-  sleep 10
-  key $UP $UP $UP $UP $UP
+  # A movie no earlier scene played, so its row entry can only come from this Home press (issue #423).
+  tap nav-movies && wait_for "card-The Paper Planet" && tap "card-The Paper Planet" && wait_for details-play &&
+    tap details-play && wait_for player-screen || return 1
+  sleep 45
   record_start
-  sleep 1
-  key $DOWN $DOWN $RIGHT
+  sleep 2
+  # Home while it plays: the row is written as the app leaves the screen.
+  adb shell input keyevent $HOME
+  sleep 6
+  key $UP $UP $UP $UP $UP
+  key $DOWN $DOWN
   sleep 2
   picture
   key $OK
