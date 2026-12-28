@@ -1,0 +1,34 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+Running on emulator-5554
+ > Flow step
+Launch app "com.iptvplayer.tv" with clear state... COMPLETED
+Tap on (Optional) "Wait"... WARNED
+
+
+ Warning: Element not found: Text matching regex: Wait
+Assert that id: login-server is visible... COMPLETED
+Tap on id: login-server... COMPLETED
+Input text http://10.0.2.2:8091... COMPLETED
+Press Enter key... COMPLETED
+Input text demo... COMPLETED
+Press Enter key... COMPLETED
+Input text demo... COMPLETED
+Press Enter key... COMPLETED
+Assert that id: home-screen is visible... COMPLETED
+Running on emulator-5554
+ > Flow step
+Launch app "com.iptvplayer.tv" without stopping app... COMPLETED
+Assert that id: home-screen is visible... COMPLETED
+Running on emulator-5554
+ > Flow step
+Tap on id: nav-series... COMPLETED
+Running on emulator-5554
+ > Flow step
+Assert that id: card-Signal North is visible... COMPLETED
+Running on emulator-5554
+ > Flow step
+Tap on id: card-Signal North... COMPLETED
+Running on emulator-5554
+ > Flow step
+Assert that id: details-more is visible... COMPLETED
