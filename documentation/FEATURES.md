@@ -4,7 +4,7 @@ What the apps do, one section per feature: the Android TV app (remote), the same
 
 Every app gets every feature unless it does not apply to the device (D-079). Each section ends with an **Apps:** line: ✅ has it · ➖ does not apply to this device · ⏳ missing, with the GitHub issue that adds it. All apps share one look: the focused or hovered card grows 8 % with a light ring and a soft glow, rows leave room so it is not cut, and dialogs sit in the middle (Escape or a click outside closes them on desktop).
 
-A change that adds or changes a feature updates its section here and the release notes in the same pull request (D-143). `npm run lint:features` checks the **Apps:** and **Code:** lines.
+A change that adds or changes a feature updates its section here and the release notes in the same pull request (D-143). Each section also shows the feature: a screenshot and a short animation of the running app, with invented titles (D-276). `npm run lint:features` checks the **Apps:** and **Code:** lines and the pictures.
 
 - [Sign-in and accounts](#sign-in-and-accounts)
 - [Library](#library)
@@ -382,6 +382,10 @@ Finds movies, series, live channels and programmes of the TV guide on now or in 
 A watchlist per profile: add from details or the card menu; it has a Home row and its own page (D-055).
 
 A title on My List carries a bookmark at the top right of its cover. The details button is the same bookmark: outlined when the title is not on My List, filled when it is (issue #157). On TV the focus stays on it after pressing it: while details are open, nothing on the page behind them can take the focus (D-069).
+
+![My List page with one saved movie, a bookmark on its cover](media/watchlist.webp)
+
+![Animation: a movie is opened, added with the bookmark button, and shown on the My List page](media/watchlist-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
