@@ -161,6 +161,14 @@ test('live TV guide shows what is on and plays a channel', async ({ page }) => {
   // Current programmes have the live badge ● and progress bar
   const currentProgrammes = epgSchedule.getByTestId(/^epg-programme-/).filter({ has: page.getByText('●') });
   await expect(currentProgrammes.first()).toBeVisible();
+  // The preview video stays inside its box, clear of the guide below it (issue #414).
+  await guide.getByTestId('live-channels').getByTestId('live-channel-0').click();
+  const video = guide.getByTestId('video-preview').locator('video');
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBeGreaterThan(0);
+  const box = (await guide.getByTestId('video-preview').boundingBox())!;
+  const shown = (await video.boundingBox())!;
+  expect(shown.width).toBeLessThanOrEqual(box.width + 1);
+  expect(shown.height).toBeLessThanOrEqual(box.height + 1);
   await page.screenshot({ path: 'test-results/guide.png' });
 
   const onNow = currentProgrammes.first();

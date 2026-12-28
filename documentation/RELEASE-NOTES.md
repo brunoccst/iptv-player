@@ -120,6 +120,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 
 #### Latest
 
+- **Live TV preview stays in its box** (2026-12-28, issue #414): the preview video no longer covers the Earlier, Favorite and Later buttons or the top of the programme list, and the channel name shows over it.
 - **Watch from the start is back** (2026-12-28, D-032, issue #413): on channels with recordings, **From the start** under the programme on now plays it from the beginning, on Live TV and in the channel list over the video. A channel's programme list over the video opens at what is on now again.
 - **Trailer button** (2026-12-28, D-278): a movie's or series' details show **Trailer** beside Play when there is one. It plays full screen with sound; Escape closes it.
 - **Guide reminders are back** (2026-12-28, D-184, issue #408): since the new TV guide nothing could set one. Choose a programme that has not started and press **Remind me** under it.
