@@ -34,7 +34,6 @@ open-in-another-player
 tv-guide
 favorite-channels
 catch-up
-guide-reminders
 guide-over-the-playing-channel
 channels-watched-last
 titles-channels-and-programmes
