@@ -26,6 +26,10 @@ A change that adds or changes a feature updates its section here and the release
 
 Sign in with the IPTV provider's address, username and password (Xtream Codes). There is no server: each app talks to the provider directly and keeps everything on the device (D-088). The password is encrypted by the system (Android Keystore; the operating system in the desktop app). The sign-in page also offers the app language, a QR code for [signing in from another device](#sign-in-and-sync-by-qr-code) and [restoring a backup](#backup-and-restore). Signing out deletes the downloads on the device.
 
+![The sign-in page with server, username and password](media/sign-in.webp)
+
+![Animation: the three fields are filled in and Home opens](media/sign-in-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/stores/sessionStore.ts`, `packages/shared/src/direct/directApiClient.ts`, `packages/shared/src/direct/xtream.ts`, `packages/shared/src/stores/downloadsOwner.ts`, `apps/desktop/app.mjs`, `packages/screens/src/LoginScreen.tsx`, `apps/tv-app/src/screens/LoginScreen.tsx`, `apps/web-player/src/features/auth/LoginPage.tsx`
@@ -34,6 +38,10 @@ Sign in with the IPTV provider's address, username and password (Xtream Codes). 
 
 The account menu → IPTV account shows the provider's server, username and password, with the password hidden until Show. A new address, username or password is checked with the provider and saved without signing out, so profiles, My List, progress, downloads and the saved library stay (D-228). The change then reaches the account's other devices with the next sync, as [sync with another device](#sign-in-and-sync-by-qr-code) or the automatic sync with the TV. For a provider that moved to a new address, or a changed password.
 
+![The IPTV account box with server, username and password](media/iptv-account.webp)
+
+![Animation: the account box opens from the menu and the password is shown](media/iptv-account-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/screens/src/ProviderAccount.tsx`, `packages/screens/src/AccountMenu.tsx`, `packages/shared/src/stores/sessionStore.ts`, `packages/shared/src/direct/directApiClient.ts`, `packages/shared/src/pairing/pairing.ts`, `packages/shared/src/pairing/autoSync.ts`
@@ -41,6 +49,10 @@ The account menu → IPTV account shows the provider's server, username and pass
 ### Backup and restore
 
 A file with the sign-in, profiles, parental PIN, watch progress, My List and playback settings. Made in the account menu → Library & devices; restored there or from the sign-in page, after a reinstall or on another device (D-056). No password: the file is not encrypted and contains the IPTV sign-in, so keep it private (D-263). A file made by an older version is encrypted and still restores; only for it does the box ask for its password. A TV without a file picker (Chromecast) cannot save or open files: there **Back up data** offers **Sync with another device**, so the backup is made on the phone, and the sign-in page offers no restore (D-270).
+
+![The Back up and restore box](media/backup-and-restore.webp)
+
+![Animation: a backup file is saved from the account menu](media/backup-and-restore-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -523,6 +535,10 @@ A title on My List carries a bookmark at the top right of its cover. The details
 
 When a movie on My List was only available as a cinema copy (CAM, TS, TC or SCR, the tag on its cover) and a better copy arrives, Home shows a popup: "Better quality on My List" with the movie's cover and a line such as "Now 1080p, was TS". **Play** starts the best of the better copies, **More Info** opens its details, **OK** or Back closes it. Several movies that got better are listed in one popup. Each upgrade is shown once to the profile whose list has the movie; a movie that turns into a cinema copy again is announced again when it gets better. Any copy without a cinema tag counts as better, as for the cover's tag. With languages chosen for the profile, only copies in those languages count: a better French copy is not announced while the English and Portuguese ones are still TS, and a title with no copy in them is not announced at all (DECISIONS.md#d-235). The check runs when the app opens and after each library update (the app updates the library in the background once a day). The popup never shows during playback or over details (DECISIONS.md#d-176). A series is announced the same way when every version of it was a cinema copy and a better version arrives; it has **More Info** only, which opens it on the better version (issue #251). A single episode that gets better is not announced: the provider's lists tag versions, not episodes.
 
+![The Better quality on My List popup](media/better-quality-on-my-list.webp)
+
+![Animation: the library is refreshed, the popup appears and the movie is opened](media/better-quality-on-my-list-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/stores/watchlistStore.ts`, `packages/shared/src/profiles/contentLanguages.ts`, `packages/shared/src/hooks.ts`, `packages/shared/src/direct/directApiClient.ts`, `packages/screens/src/QualityUpgradeDialog.tsx`
@@ -545,6 +561,10 @@ In the desktop app, closing the window while something downloads hides the windo
 
 On the TV, My Downloads draws only the downloads near the focus, keeps the focused one in the middle of the screen and moves at most about 7 downloads a second while ↑ or ↓ is held, without skipping any (D-275).
 
+![My Downloads with one movie](media/offline-downloads.webp)
+
+![Animation: a movie is downloaded and listed in My Downloads](media/offline-downloads-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/screens/src/DownloadsScreen.tsx`, `apps/tv-app/src/downloads/downloadsStore.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/DownloadCenter.kt`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/OfflineKey.kt`, `apps/web-player/src/offline/downloadManager.ts`, `apps/web-player/src/offline/offlineResponder.ts`, `apps/web-player/src/offline/desktopReads.ts`, `apps/web-player/src/features/downloads/backgroundDownloads.ts`, `apps/desktop/app.mjs`, `packages/shared/src/playback/offlineAccess.ts`
@@ -559,6 +579,10 @@ Every time the app opens it asks "Who's watching?"; an account with a single pro
 
 Each profile shows a coloured square with its first letter, or a picture picked in the profile editor under **Picture**: a fox, panda, cat, frog, lion, owl, robot or dinosaur, made for kids. **No picture** goes back to the letter, and picking a colour does too. The picture shows on "Who's watching?", in the top bar and in the account menu, and is saved with the profile, so it syncs and is kept in backups like its colour (D-254).
 
+![The profile editor with colors, pictures and the Kids box](media/profiles-and-kids.webp)
+
+![Animation: a picture is picked for a profile](media/profiles-and-kids-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/profiles/kidsFilter.ts`, `packages/shared/src/appContext.ts`, `packages/shared/src/stores/sessionStore.ts`, `packages/screens/src/ProfilesScreen.tsx`, `packages/screens/src/ui/ProfileAvatar.tsx`, `packages/shared/src/design/avatar.ts`, `packages/shared/src/design/avatarPictures.ts`, `packages/screens/src/KidsCategories.tsx`, `apps/tv-app/src/screens/ProfilesScreen.tsx`, `apps/web-player/src/features/profiles/ProfilePicker.tsx`
@@ -566,6 +590,10 @@ Each profile shows a coloured square with its first letter, or a picture picked 
 ### Parental PIN
 
 An optional PIN locks leaving a Kids profile and managing profiles (D-054).
+
+![The keypad to choose a parental PIN](media/parental-pin.webp)
+
+![Animation: a PIN is typed twice and saved](media/parental-pin-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -575,6 +603,10 @@ An optional PIN locks leaving a Kids profile and managing profiles (D-054).
 
 Per profile: only titles with audio or subtitles in the chosen languages, read from the titles' and categories' names (D-063). The choice applies on **Save**; **Cancel** leaves the filter as it was (D-232). The order the languages are ticked in is their priority, shown as a number next to each ("1. English", "2. German"); unticking one moves the later ones up. A title starts with its version in the first of them it has, and the order decides which of equally good versions is "(best)" (D-063, D-087).
 
+![The language filter with two languages numbered](media/content-language-filter.webp)
+
+![Animation: languages are ticked in order and saved](media/content-language-filter-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/profiles/contentLanguages.ts`, `packages/shared/src/stores/profilePrefsStore.ts`, `packages/shared/src/hooks.ts`, `packages/shared/src/appContext.ts`, `packages/shared/src/direct/sqlLibrary.ts`, `packages/shared/src/playback/playbackChoices.ts`, `packages/screens/src/LanguageSettings.tsx`
@@ -583,6 +615,10 @@ Per profile: only titles with audio or subtitles in the chosen languages, read f
 
 Per profile, hide categories from browsing (bars, lists, Home, Live TV, guide); search still finds them. "Select all" unchecks or checks a whole section (D-110).
 
+![The list of categories with one unticked](media/categories-shown.webp)
+
+![Animation: a category is hidden and leaves the Movies page](media/categories-shown-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/profiles/hiddenCategories.ts`, `packages/shared/src/hooks.ts`, `packages/shared/src/direct/sqlLibrary.ts`, `packages/screens/src/HiddenCategories.tsx`
@@ -590,6 +626,10 @@ Per profile, hide categories from browsing (bars, lists, Home, Live TV, guide); 
 ### App language
 
 English, Português (Brasil), Deutsch and Srpskohrvatski (BiH), per profile: account menu → App → App language, or on the sign-in page. A first start follows the device's language (D-084).
+
+![The app language box](media/app-language.webp)
+
+![Animation: Deutsch is picked and the app switches to German](media/app-language-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -629,6 +669,10 @@ After pairing, the phone app starts a title on the TV (D-061). When the TV got a
 
 The avatar at the top right opens it: other profiles, then the groups Profiles, Library & devices and App, each opening in place with a back arrow, and Sign out (D-079). On desktop it stays open while the mouse moves off it; a click elsewhere, the avatar again or Escape closes it (issue #155).
 
+![The account menu with a group open](media/account-menu.webp)
+
+![Animation: the menu is opened and its groups are visited](media/account-menu-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/screens/src/AccountMenu.tsx`, `packages/screens/src/TopNav.tsx`, `apps/tv-app/src/components/AccountMenu.tsx`, `apps/tv-app/src/navigation/navStore.ts`, `apps/web-player/src/features/shell/TopNav.tsx`
@@ -636,6 +680,10 @@ The avatar at the top right opens it: other profiles, then the groups Profiles, 
 ### Save and Cancel in dialogs
 
 Every box that changes a setting has the same two buttons: **Save** keeps the changes, **Cancel** closes without them, and so do Back and Escape. They stand in a column on the right of the box, Save on top, always in view beside a long list that scrolls on its own. On TV, Right from any row of the list goes to Save, and Left goes back to the row you came from (D-233). Right from the last tab of a box with tabs (Movies, Series, Live TV) goes to Save too, and Left from Save comes back to that tab, also after moving down to the filter under the tabs (D-247). On a narrow window (a phone held upright), and in the profile editor and the backup box, they sit at the bottom right instead. Some boxes add their own button (Delete Profile, Automatic). Boxes that apply a choice when it is picked (App language, Merge with another title) have only Cancel there (D-232).
+
+![A settings box with Save and Cancel in a column on the right](media/save-and-cancel-in-dialogs.webp)
+
+![Animation: a change is made and dropped with Cancel](media/save-and-cancel-in-dialogs-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -645,6 +693,10 @@ Every box that changes a setting has the same two buttons: **Save** keeps the ch
 
 Every box and popup on the desktop and phone has an **X** at its top right that closes it, the same as Cancel, Close, Back or Escape: the log, About, settings boxes, the profile editor, the Home popups and the long-press menu included (D-237). The TV shows no X: its remote's Back closes every box, and focus stays on the box's own buttons.
 
+![A box with an X at its top right](media/close-button-in-dialogs.webp)
+
+![Animation: the box is closed with the X](media/close-button-in-dialogs-demo.webp)
+
 **Apps:** TV ➖ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/screens/src/ui/Dialog.tsx`, `packages/screens/src/ProfilesScreen.tsx`, `apps/web-player/src/components/Modal.tsx`
@@ -652,6 +704,10 @@ Every box and popup on the desktop and phone has an **X** at its top right that 
 ### About
 
 The installed version (MAJOR.MINOR.PATCH, D-070) and the commit and date it was built from; TV and phone also show whether Dolby / DTS audio is included and the Android version, the desktop app which system it is built for. Account menu → App → About.
+
+![The About box](media/about.webp)
+
+![Animation: About is opened from the account menu](media/about-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -666,6 +722,10 @@ To see why loading is slow, it says how long a library update took, step by step
 The log never shows the provider's server address, usernames, passwords, keys or tokens, e-mail or IP addresses; public services (TMDB, OpenSubtitles, GitHub) keep their address (D-039).
 
 On a phone paired with a TV, Log → **Get TV log** fetches the TV's log over the home network and opens the phone's share sheet with it, so it can be sent from the phone (D-039). The TV app must be running and signed in, on any page; the phone app is the one in use. The TV's Log page says how.
+
+![The diagnostics log](media/diagnostics-log.webp)
+
+![Animation: the log is opened and scrolled](media/diagnostics-log-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: share · phone: share, get the TV's log · desktop: save or copy.
 

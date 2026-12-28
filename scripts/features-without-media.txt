@@ -1,8 +1,5 @@
 # Features in documentation/FEATURES.md that have no picture and animation yet (DECISIONS.md#d-276).
 # The list only shrinks: never add a line. The last backfill PR deletes this file.
-sign-in
-iptv-account
-backup-and-restore
 split-or-merge-titles
 continue-watching-on-the-tv-home-screen
 back-to-home-tv-and-phone
@@ -13,22 +10,10 @@ stop-on-standby
 audio-decoder-tv-and-phone
 open-in-another-player
 guide-reminders
-better-quality-on-my-list
 new-seasons-of-watched-series
-offline-downloads
-profiles-and-kids
-parental-pin
-content-language-filter
-categories-shown
-app-language
 sign-in-and-sync-by-qr-code
 staying-in-sync-with-the-tv
 play-on-tv
-account-menu
-save-and-cancel-in-dialogs
-close-button-in-dialogs
-about
-diagnostics-log
 app-updates
 full-screen-phone-and-tablet
 close-the-app-tv-and-phone
