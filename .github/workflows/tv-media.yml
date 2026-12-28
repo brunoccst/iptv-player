@@ -1,0 +1,121 @@
+name: TV and phone demos
+
+# Films the features only Android has (DECISIONS.md#d-276) and commits the pictures and animations to the branch it
+# runs on. Start it by hand. The logs and recordings go to apps/tv-app/media/out, to be removed again.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tv-media-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_ID: com.iptvplayer.tv
+  E2E_RUN_DIR: /tmp/iptv-e2e
+  FAKE_PANEL_DEMO: '1'
+  FAKE_PANEL_PNG: '1'
+
+jobs:
+  build:
+    name: Build the x86 release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      IPTV_FFMPEG_AUDIO: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Prebuild Android project
+        working-directory: apps/tv-app
+        run: CI=1 npx expo prebuild --platform android --no-install
+      - name: Build release APK
+        working-directory: apps/tv-app/android
+        run: ./gradlew assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=x86
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-media-apk
+          path: apps/tv-app/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 3
+
+  record:
+    name: Film on ${{ matrix.kind }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: tv
+            api-level: 33
+            target: android-tv
+            profile: tv_1080p
+          - kind: phone
+            api-level: 30
+            target: google_apis
+            profile: pixel_4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tv-media-apk
+          path: ${{ runner.temp }}/apk
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg librsvg2-bin fonts-dejavu > /dev/null
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Test media and the demo panel
+        run: |
+          python tools/fake-xtream-server/generate_media.py --codec h264
+          python tools/fake-xtream-server/generate_media.py --demo
+          scripts/start-e2e-stack.sh
+      - name: Film
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86
+          profile: ${{ matrix.profile }}
+          cores: 4
+          # No outside names resolve, so the home screen shows nobody else's films or ads; the panel is an address.
+          emulator-options: -dns-server 127.0.0.1 -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: |
+            apps/tv-app/e2e/install.sh ${{ runner.temp }}/apk/app-release.apk
+            apps/tv-app/media/record.sh ${{ matrix.kind }} apps/tv-app/media/out/${{ matrix.kind }} 2>&1 | tee /tmp/record.log
+      - name: Commit what was filmed
+        if: always()
+        run: |
+          mkdir -p apps/tv-app/media/out/${{ matrix.kind }}
+          cp /tmp/record.log apps/tv-app/media/out/${{ matrix.kind }}/record.log || true
+          tail -n 100 $E2E_RUN_DIR/panel.log > apps/tv-app/media/out/${{ matrix.kind }}/panel.log || true
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add documentation/media apps/tv-app/media/out
+          git commit -m "Demos filmed on ${{ matrix.kind }}" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep 10; done
+          exit 1

@@ -174,6 +174,10 @@ A series is shown by the episode watched last. Once that episode is finished, th
 
 The Android TV home screen shows the active profile's Continue Watching in its "Play Next" row (Watch Next), up to 10 titles, newest first, with the provider's cover (else the app icon) and how far you got. Once a series' last watched episode is finished, the row offers the next one instead, like Home's "Next S1:E5" card; it needs the series' episode list to be on the device already, which Home and the series' page keep there. Choosing one opens the app and plays from where you stopped (a next episode from its start), over the title's details page, like the card on Home. The row follows a few seconds after playback stops; a finished movie, a series after its last episode, or a title removed from Continue Watching leaves it. The row is not per profile: switching profiles replaces the titles, the profile picker and signing out empty it. A title of another profile, or one no longer in Continue Watching, opens Home. A title removed in the home screen's own menu stays away until it is watched again. Live channels are not added. The Google TV home screen (Chromecast with Google TV, Google TV TVs) does not show the row: its "Continue watching" takes only apps Google onboards to its Engage SDK (issue #320). Google's "For you" and "Top picks" rows and the hero carousel are filled by Google from its catalog partners; apps cannot add to them (issue #165, D-147).
 
+![The Play Next row of the Android TV home screen with a movie to resume](media/continue-watching-on-the-tv-home-screen.webp)
+
+![The Play Next row on the Android TV home screen with the movie that was stopped](media/continue-watching-on-the-tv-home-screen-demo.webp)
+
 **Apps:** TV ✅ · Phone ➖ · Desktop ➖ (Android TV home screen; not Google TV, issue #320; phones and computers have no such row).
 
 **Code:** `apps/tv-app/src/tv/watchNext.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/WatchNext.kt`, `apps/tv-app/src/App.tsx`, `packages/shared/src/playback/watched.ts`
@@ -181,6 +185,10 @@ The Android TV home screen shows the active profile's Continue Watching in its "
 ### Back to Home (TV and phone)
 
 Back on a page from the top nav (Live TV, Movies, Series, Search, My List, My Downloads) goes to Home; only Back on Home closes the app. Menus, boxes, details and the player still close first, so Back from a playing channel shows Live TV, and the next Back Home (D-248).
+
+![The Movies page before Back is pressed](media/back-to-home-tv-and-phone.webp)
+
+![Back going from Movies to Home, and Back on Home closing the app](media/back-to-home-tv-and-phone-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ➖ (Back walks the window's history and never closes the app, D-025).
 
@@ -220,6 +228,10 @@ In a row of covers, the focused cover always stays a little away from the screen
 
 On TV, ← and → only move along the row you are in (a row of cards, the Home banner's Play and More Info, a row of buttons or chips) and stop at its ends; ↑ and ↓ change rows (D-069). On Live TV, ← from a channel still goes to the category list beside the guide.
 
+![A grid of movies with the focused cover in the middle of the screen](media/focus-in-the-middle-tv.webp)
+
+![The arrows moving through the grid while the focused cover stays in the middle](media/focus-in-the-middle-tv-demo.webp)
+
 **Apps:** TV ✅ · Phone ➖ · Desktop ➖ (no D-pad).
 
 **Code:** `apps/tv-app/src/components/CenterScroll.tsx`, `apps/tv-app/src/components/FocusRow.tsx`, `apps/tv-app/src/components/Row.tsx`, `apps/tv-app/src/components/rowReveal.ts`, `apps/tv-app/src/screens/titles.tsx`, `packages/screens/src/TitleGrid.tsx` (held ↑ / ↓ in the grid, D-266)
@@ -227,6 +239,10 @@ On TV, ← and → only move along the row you are in (a row of cards, the Home 
 ### Colour keys (TV)
 
 Remotes with red, green, yellow and blue keys: **Red** adds the focused title (a cover, the details page, the movie or series playing) to My List or takes it off; **Green** opens audio and subtitles in the player, elsewhere it plays the first title of Continue Watching; **Yellow** starts a search from anywhere; **Blue** opens the guide over a live channel, elsewhere Live TV. A small dot in the key's colour marks the button it also presses (My List in details, the player's Audio and Guide, the search box, Live TV in the nav). Remotes without colour keys reach all of this the usual way (D-154, issue #180).
+
+![A movie added to My List with the Red key](media/colour-keys-tv.webp)
+
+![The Red, Yellow and Blue keys adding to My List, searching and opening Live TV](media/colour-keys-tv-demo.webp)
 
 **Apps:** TV ✅ · Phone ➖ · Desktop ➖ (no colour keys).
 
@@ -376,6 +392,10 @@ With your own OpenSubtitles.com API key, a movie or episode without subtitles in
 
 Unplugging headphones or losing a Bluetooth headset pauses playback instead of carrying on through the speaker; on desktop, when the output device is removed (D-092).
 
+![The player on a phone, paused after the headphones went away](media/pause-when-the-headphones-go-away.webp)
+
+![A movie playing on a phone and pausing when the headphones go away](media/pause-when-the-headphones-go-away-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: Bluetooth headphones · phone: wired or Bluetooth · desktop: an output device removed.
 
 **Code:** `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/TvPlayerView.kt`, `apps/web-player/src/features/player/audioOutput.ts`
@@ -383,6 +403,10 @@ Unplugging headphones or losing a Bluetooth headset pauses playback instead of c
 ### Stop on standby
 
 When the TV goes to standby, the phone's screen is locked or you leave the app, playback stops and the connection to the provider is closed. Back in the app, a movie or episode is paused where you were and Play carries on; Live TV reconnects on Play; the Live TV preview asks for OK again. Nothing resumes by itself. Downloads carry on (D-255).
+
+![The player paused after the TV woke from standby](media/stop-on-standby.webp)
+
+![A movie playing, the TV going to standby and coming back paused](media/stop-on-standby-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ➖. A computer that sleeps stops by itself; a minimised window keeps playing.
 
@@ -429,6 +453,10 @@ Before a stream starts, the apps ask the provider how many of the account's stre
 ### Audio decoder (TV and phone)
 
 FFmpeg decoders for Dolby Digital / Plus and DTS are built in; the account menu → Library & devices → Playback chooses them or the device's decoders first. When the device's decoder fails on a title, the player switches to FFmpeg on its own, from the same point, and keeps that choice for the next titles (D-059).
+
+![The Audio decoder dialog with the device or FFmpeg first](media/audio-decoder-tv-and-phone.webp)
+
+![Opening the Audio decoder dialog from the account menu](media/audio-decoder-tv-and-phone-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ➖ (Chromium decodes itself).
 
@@ -787,6 +815,10 @@ The apps look for new versions in this repository's releases (D-062, D-073): TV 
 
 The app hides Android's navigation bar, and the taskbar on tablets, on every page (D-177). Swipe up from the bottom edge to show it for a moment. The status bar stays outside the player.
 
+![Home on a phone without the navigation bar](media/full-screen-phone-and-tablet.webp)
+
+![Scrolling on a phone and swiping up to show the navigation bar for a moment](media/full-screen-phone-and-tablet-demo.webp)
+
 **Apps:** TV ➖ (no navigation bar) · Phone ✅ · Desktop ➖ (a window; the player has its own full screen)
 
 **Code:** `apps/tv-app/src/App.tsx`, `apps/tv-app/app.config.ts`
@@ -794,6 +826,10 @@ The app hides Android's navigation bar, and the taskbar on tablets, on every pag
 ### Close the app (TV and phone)
 
 Account menu → Close the app ends the app completely, like "Force stop" in the system settings.
+
+![The Close the app question on the TV](media/close-the-app-tv-and-phone.webp)
+
+![Choosing Close the app in the account menu and confirming](media/close-the-app-tv-and-phone-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ➖ (closing the window does it).
 

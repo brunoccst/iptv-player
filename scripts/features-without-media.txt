@@ -1,12 +1,3 @@
 # Features in documentation/FEATURES.md that have no picture and animation yet (DECISIONS.md#d-276).
 # The list only shrinks: never add a line. The last backfill PR deletes this file.
-continue-watching-on-the-tv-home-screen
-back-to-home-tv-and-phone
-focus-in-the-middle-tv
-colour-keys-tv
-pause-when-the-headphones-go-away
-stop-on-standby
-audio-decoder-tv-and-phone
 play-on-tv
-full-screen-phone-and-tablet
-close-the-app-tv-and-phone
