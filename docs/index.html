@@ -44,7 +44,10 @@
     </main>
     <script>
       // One page for every video: ?v=<name> plays video/<name>.mp4. Add each new video to this list.
-      const videos = { 'playback-controls': 'Watching a movie' };
+      const videos = {
+        'playback-controls': 'Watching a movie',
+        'audio-subtitles-versions-and-episodes': 'Audio, subtitles, versions and episodes',
+      };
       const chosen = new URLSearchParams(location.search).get('v');
       if (Object.hasOwn(videos, chosen)) {
         const video = document.getElementById('video');

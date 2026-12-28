@@ -264,6 +264,10 @@ On a landscape screen (TV, a phone on its side, a desktop window wider than tall
 
 TV: while the details are open the focus stays in them; nothing on the page behind can take it, even when that page changes (D-069). Closing them puts the focus back on the cover or button that opened them, or, when it is gone, on the first cover or button on screen.
 
+![The details of a movie](media/movie-and-series-details.webp)
+
+![Animation: a movie is opened and marked as watched](media/movie-and-series-details-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. Two columns on TV, phones on their side and desktop windows wider than tall and at least 700 px wide. The focus rules are TV only.
 
 **Code:** `packages/shared/src/hooks.ts`, `packages/shared/src/playback/watched.ts`, `packages/screens/src/DetailsScreen.tsx`, `apps/tv-app/src/components/pageFocus.ts`, `apps/tv-app/src/App.tsx`, `apps/web-player/src/features/details/DetailsModal.tsx`
@@ -271,6 +275,10 @@ TV: while the details are open the focus stays in them; nothing on the page behi
 ### Seasons and episodes
 
 Only one version of the series is loaded and only one season is shown (DECISIONS.md#d-272): the version picked for this title since the app started, else the one you are watching, else the usual starting version; the season is the one Play starts. Another version loads when you pick it and keeps the season if it has it; it lists only its own episodes. Progress and watched marks made in another version count here, matched by season and episode number. A very long season draws only what is near: on TV the episodes around the focus, on phones and desktop 50 at a time as you scroll (DECISIONS.md#d-273). A season choice with a "Watched" button on its left that marks the whole season watched or not (D-081, issue #159). Each episode row shows Play, "…" and, for an episode listed twice, its version; an episode the provider lists twice in one version (same title, or the same "S01E03" in it) is one row, the copy a choice in its version picker labelled "ENG #2"; its length and description stop after two lines with "…", and a touch or click on them shows the whole description, another folds it again (phone and desktop); on TV, once the focus has stayed on one of the episode's buttons for 1.5 s, the description rolls up a line at a time inside its two lines, rests at the end, then starts over; the description keeps its full length while it rolls, so nothing is cut off (issue #160); "…" (TV: hold OK on Play; phone: long touch; desktop: right-click) offers Mark as watched / not watched, Download, Play on TV and Open in another player (D-081, D-078). On TV, ↑/↓ move to the same button of the episode above or below (Play to Play, "…" to "…", version to version; to "…" when that episode has no version choice), and ←/→ move between the buttons of one episode (D-069).
+
+![A series with its season choice and episodes](media/seasons-and-episodes.webp)
+
+![Animation: the season is changed and an episode menu is opened](media/seasons-and-episodes-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. ↑/↓ to the same button of the next episode is TV only.
 
@@ -296,6 +304,12 @@ Play / pause, ±10 s, from the beginning, previous / next episode (D-077), and "
 
 Buttons on the player bar open the audio tracks, subtitles, the title's versions and the series' episodes (D-077). Tracks without a name, or named only by a language code ("cs", "tgl", "hbs-hrv"), show their language's name in the app language, "Unknown language" for a track whose file does not say ("und"), or "Default" for a lone unnamed track (D-090). The audio, subtitles and version last picked are every title's default, per profile (D-087). The episodes are the playing version's (D-272), one season at a time with a season choice on top, opened on the season playing and at the episode playing (phones and desktop: "Earlier episodes" shows the ones before, D-273); the episode playing is marked (▶ and highlighted) and cannot be picked again. Every app shows the same panel with Audio, Subtitles, Versions and Episodes tabs (D-210). Phone and desktop: the panel has a back arrow, and a tap or click beside it closes it too (D-046); desktop: Escape too; TV: the remote's Back.
 
+![The player panel listing the episodes](media/audio-subtitles-versions-and-episodes.webp)
+
+![Animation: the panel is opened during an episode](media/audio-subtitles-versions-and-episodes-demo.webp)
+
+[▶ Watch with sound](https://brunoccst.github.io/iptv-player/?v=audio-subtitles-versions-and-episodes)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/playback/playbackChoices.ts`, `packages/shared/src/playback/trackLanguages.ts`, `packages/screens/src/QuickDrawer.tsx`, `apps/tv-app/src/player/PlayerScreen.tsx`, `apps/web-player/src/features/player/tracks.ts`, `apps/desktop/lib/transcoder.mjs`
@@ -303,6 +317,10 @@ Buttons on the player bar open the audio tracks, subtitles, the title's versions
 ### Automatic subtitles
 
 With your own OpenSubtitles.com API key, a movie or episode without subtitles in one of the languages chosen there gets one downloaded and turned on. Set up under the account menu → App → Automatic subtitles (D-111).
+
+![The Automatic subtitles box with its API key and languages](media/automatic-subtitles.webp)
+
+![Animation: the box is opened, switched on, given a key and saved](media/automatic-subtitles-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -328,6 +346,12 @@ When the TV goes to standby, the phone's screen is locked or you leave the app, 
 
 The video carries on in a small window while you do something else. On a phone or tablet it starts by itself when you leave the app (Home or recent apps) while a video plays: only the video shows, with a play / pause button, and closing the window stops playback. It can be turned off under the account menu → Library & devices → Playback; the setting stays on this device. In the small window the next episode does not start by itself. On the desktop app the player has a Picture in picture button (D-256).
 
+![The player with its picture in picture button](media/picture-in-picture.webp)
+
+![Animation: the pointer moves to the picture in picture button](media/picture-in-picture-demo.webp)
+
+[▶ Watch with sound](https://brunoccst.github.io/iptv-player/?v=picture-in-picture)
+
 **Apps:** TV ➖ (the remote has no easy way back to a small window) · Phone ✅ · Desktop ✅
 
 **Code:** `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/PictureInPicture.kt`, `apps/tv-app/plugins/withPictureInPicture.js`, `apps/tv-app/src/player/pictureInPicture.ts`, `apps/tv-app/src/playbackSettings.ts`, `apps/tv-app/src/components/PlaybackSettings.tsx`, `apps/tv-app/src/player/PlayerScreen.tsx`, `apps/web-player/src/features/player/PlayerOverlay.tsx`
@@ -336,6 +360,10 @@ The video carries on in a small window while you do something else. On a phone o
 
 When a stream does not play, the error and the Log say why: the provider's answer (max connections, not found, expired, …), or a video the device cannot decode (D-074). The apps try the provider's stream server when the portal fails (D-088). When the provider's server stops answering in the middle of a video, the TV and phone app say so on screen ("The provider stopped sending the video. Reconnecting…") and carry on from the same point on the stream server, then the HLS copy; when nothing answers, the message says it is a problem on the provider's side and offers Try again, which starts again from where the video stopped. The desktop app gives the same message and Try again (D-074). What Chromium cannot decode (HEVC without a decoder, Xvid, MPEG-2, AVI; Dolby Digital, DTS or TrueHD sound) the desktop app converts while it plays, with the FFmpeg it brings along: a video that does not load, or plays without sound, starts again converted from the same point, and seeking past the converted part converts from there (D-189). With an NVIDIA, Intel, AMD or Apple graphics chip the conversion runs on it and keeps 4K; otherwise it runs on the processor at up to 1080p (D-224). Every audio track is converted, so the audio menu still offers them all, and the profile's language plays first; hovering over the timeline shows pictures the app takes with FFmpeg; downloads the computer cannot decode are converted the same way (D-192, issue #270). Text subtitles are kept too, so the Subtitles menu lists them all, and an MKV is read before it plays: sound to convert, several audio tracks or subtitles start converted, with the picture copied when the computer decodes it (D-236). Only when that fails too does the error offer Open in VLC.
 
+![A message saying the provider does not have the video file](media/playback-errors.webp)
+
+![Animation: Play is clicked and the player says why it cannot play](media/playback-errors-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/playback/sources.ts`, `packages/shared/src/playback/probe.ts`, `apps/web-player/src/features/player/playbackEngine.ts`, `apps/tv-app/src/player/PlayerScreen.tsx`, `apps/desktop/lib/transcoder.mjs`
@@ -343,6 +371,10 @@ When a stream does not play, the error and the Log say why: the provider's answe
 ### Connection limit
 
 Before a stream starts, the apps ask the provider how many of the account's streams are in use. When all are, they say so and offer Play anyway or Go back, instead of a stream the provider refuses. They do not ask while switching channels or going on to the next episode, since the provider still counts the app's own stream then (D-175).
+
+![A message saying all streams of the account are in use](media/connection-limit.webp)
+
+![Animation: Play is clicked and the app offers Play anyway or Go back](media/connection-limit-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
