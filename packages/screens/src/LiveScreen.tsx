@@ -579,9 +579,11 @@ interface EpgProgrammeCardProps {
   isSelected: boolean;
   onPress(): void;
   onFocus(): void;
+  /** Plays the programme on now from its start, from the provider's recordings. */
+  onRestart(): void;
 }
 
-function EpgProgrammeCard({ programme, channel, now, isCurrent, isSelected, onPress, onFocus }: EpgProgrammeCardProps) {
+function EpgProgrammeCard({ programme, channel, now, isCurrent, isSelected, onPress, onFocus, onRestart }: EpgProgrammeCardProps) {
   const host = useScreenHost();
   const catchup = useMemo(() => catchupMode(channel, programme, now), [channel, programme, now]);
   const progress = useMemo(() => programmeProgress(programme, now), [programme, now]);
@@ -590,6 +592,7 @@ function EpgProgrammeCard({ programme, channel, now, isCurrent, isSelected, onPr
   const reminded = useMemo(() => reminders.has(channel.id, programme.start), [reminders, channel.id, programme.start]);
 
   const remindable = canRemind(programme, now);
+  const restartable = catchup === 'restart';
   const toggleReminder = () => {
     if (!remindable) return;
     if (!reminded) host.allowReminders?.();
@@ -602,8 +605,9 @@ function EpgProgrammeCard({ programme, channel, now, isCurrent, isSelected, onPr
       accessibilityRole={isCurrent ? 'button' : undefined}
       accessibilityLabel={`${programme.title}, ${formatProgrammeTime(programme)}`}
       onPress={onPress}
-      // TV: OK held on a programme that has not started sets or clears its reminder (issue #239, DECISIONS.md#d-184).
-      onLongPress={Platform.isTV && remindable ? toggleReminder : undefined}
+      // TV: OK held on a programme that has not started sets or clears its reminder (issue #239, DECISIONS.md#d-184);
+      // on the one on now it plays it from the start (issue #413).
+      onLongPress={Platform.isTV ? (remindable ? toggleReminder : restartable ? onRestart : undefined) : undefined}
       onFocus={onFocus}
       style={[styles.epgCard, isCurrent && styles.epgCardCurrent, isSelected && styles.epgCardSelected, past && styles.epgCardPast]}
     >
@@ -646,21 +650,33 @@ function EpgProgrammeCard({ programme, channel, now, isCurrent, isSelected, onPr
       {Platform.isTV && isSelected && remindable && (
         <Text style={styles.epgCardHint}>{reminded ? t('Hold OK to cancel the reminder') : t('Hold OK for a reminder')}</Text>
       )}
+      {Platform.isTV && isSelected && restartable && <Text style={styles.epgCardHint}>{t('Hold OK to watch from the start')}</Text>}
     </Pressable>
   );
 
-  // Phone and desktop: the chosen programme's button sits under its card, not inside it (no button in a button).
-  if (Platform.isTV || !isSelected || !remindable) return card;
+  // Phone and desktop: the card's button sits under it, not inside it (no button in a button). The programme on now
+  // always has it: on phones a tap on its card plays it live straight away, so it is never "chosen".
+  if (Platform.isTV || !(restartable || (isSelected && remindable))) return card;
   return (
     <View>
       {card}
-      <FocusButton
-        testID="guide-remind"
-        label={reminded ? t('Cancel reminder') : t('Remind me')}
-        variant="secondary"
-        style={styles.remindButton}
-        onPress={toggleReminder}
-      />
+      {restartable ? (
+        <FocusButton
+          testID="guide-restart"
+          label={t('From the start')}
+          variant="secondary"
+          style={styles.remindButton}
+          onPress={onRestart}
+        />
+      ) : (
+        <FocusButton
+          testID="guide-remind"
+          label={reminded ? t('Cancel reminder') : t('Remind me')}
+          variant="secondary"
+          style={styles.remindButton}
+          onPress={toggleReminder}
+        />
+      )}
     </View>
   );
 }
@@ -742,6 +758,7 @@ function VideoAndEpg({
             else onSelectProgramme(programme);
           }}
           onFocus={() => onSelectProgramme(programme)}
+          onRestart={() => onPlayChannel(catchupTarget(selectedChannel!, programme))}
         />
       );
     },

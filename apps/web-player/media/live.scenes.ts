@@ -37,24 +37,13 @@ test('catch-up', async ({ page }) => {
   const guide = page.getByTestId('live-main');
   await guide.getByTestId('live-categories').getByRole('tab', { name: 'Sports' }).click();
   await guide.getByTestId('live-channels').getByTestId('live-channel-0').hover();
-  await page.getByTestId('guide-earlier').click();
-  await pause(page, 1200);
-  await page.getByTestId('guide-earlier').click();
+  await page.getByTestId('guide-restart').waitFor();
   await pause(page, 1500);
   await picture(page, 'catch-up');
   await animation(page, 'catch-up', async () => {
-    await click(
-      page,
-      guide
-        .getByTestId('epg-schedule')
-        .getByTestId(/^epg-programme-/)
-        .filter({ hasText: '↺' })
-        .first(),
-    );
-    await pause(page, 1200);
-    await click(page, page.getByTestId('preview-catchup-button'));
+    await click(page, page.getByTestId('guide-restart'));
     await expectPlaying(page, 1);
-    await pause(page, 1500);
+    await pause(page, 2500);
   });
 });
 
