@@ -75,3 +75,10 @@ test('a video link needs its file, within the size limit', () => {
   assert.match(check({})[0], /does not exist/);
   assert.match(check({ 'playback-controls.mp4': { kb: 4000 } })[0], /over 3072 KB/);
 });
+
+test('the player page lists every video', () => {
+  const videos = { 'catch-up.mp4': { kb: 1 } };
+  const check = (player) => checkMedia(features(PICTURES), files(), [], videos, player);
+  assert.deepEqual(check("'catch-up': 'Catch-up'"), []);
+  assert.match(check('')[0], /does not list the video catch-up/);
+});

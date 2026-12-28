@@ -416,6 +416,10 @@ Hands a movie or episode to another player app with the provider's User-Agent: V
 
 The Live TV page: categories on the left, a guide grid of channels and programmes (now and the next hours) on the right, with Earlier / Now / Later. The hours start on the local :00 or :30, also in zones such as UTC+5:45 (issue #225). Each channel's own short guide (its next 12 programmes) is filled in from the provider's full TV guide for the next two days, so hours further ahead are not empty (issue #229, issue #248); their descriptions come from the provider's guide for that channel when the programme is opened (issue #248). The categories and the guide each scroll on their own; the time header and channel column stay put (D-088, D-032). Selecting a channel plays it; the desktop app plays providers' HLS or, when they have none, MPEG-TS live streams (issue #220). TV: ↑/↓ in the categories move one category at a time and keep the focused one in the middle of the list; Channel +/− move a page up or down (issue #179). TV: → on a row's last programme shows the next hour; once the guide is ahead of now, ← on the first programme goes back an hour (issue #240). Live TV opens on Favorites, or on the first category when there are none; there is no list of every channel, which providers make tens of thousands long. Each category shows how many channels it holds, and only the selected channel's guide is downloaded.
 
+![The Live TV page with categories, channels and programmes](media/tv-guide.webp)
+
+![Animation: a category is chosen and the guide moves to later hours](media/tv-guide-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. ↑/↓ through the categories, Channel +/− and moving the hours with ←/→ are TV only (phone and desktop: Earlier / Later).
 
 **Code:** `packages/shared/src/epg/guide.ts`, `packages/shared/src/direct/directApiClient.ts`, `packages/shared/src/stores/epgStore.ts`, `packages/shared/src/react.ts`, `packages/screens/src/LiveScreen.tsx`, `apps/web-player/src/features/live/LiveTvPage.tsx`
@@ -424,6 +428,10 @@ The Live TV page: categories on the left, a guide grid of channels and programme
 
 Each profile can keep up to 100 channels in **Favorites**, the first category on Live TV, newest first. TV: hold OK on a channel, on the Live TV page or in the channel overlay, adds or removes it (the Red key too, on remotes that send it; D-268). Favorite channels carry ♥ in both. Phone and desktop: **♡ Favorite** under the preview of the chosen channel, or the ♡ button on its row in the overlay. In the overlay, Favorites is among the categories once there are some (TV: favorite channels carry ♥); a channel removed while that list is open stays in it until the category is chosen again, so it can be added back. Kids profiles see only the channels they are allowed. Favorites are part of sync and backups; on sync, the later add or removal of each channel wins (D-257, issue #337). They appear on Live TV only, not in My List or on Home.
 
+![A favorite channel in the Favorites category](media/favorite-channels.webp)
+
+![Animation: a channel is added to favorites and found there](media/favorite-channels-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: hold OK or the Red key · phone and desktop: ♡ buttons.
 
 **Code:** `packages/shared/src/playback/favoriteChannels.ts`, `packages/shared/src/hooks.ts`, `packages/screens/src/LiveScreen.tsx`, `packages/screens/src/GuideOverlay.tsx`, `apps/tv-app/src/tv/colourKeys.tsx`, `packages/shared/src/profiles/listDates.ts`
@@ -431,6 +439,12 @@ Each profile can keep up to 100 channels in **Favorites**, the first category on
 ### Catch-up
 
 On channels whose provider keeps recordings, past programmes can be watched from the recording, and the programme on now from its start. Recorded programmes carry ↺ in the guide, which goes back up to a day; programmes older than the provider says it keeps them (`tv_archive_duration`) are not offered (issue #247). TV: OK on an ended programme plays it, holding OK on the programme on now starts it from the beginning. Phone and desktop: a programme's details offer Watch (ended) or From the start (on now) next to Watch live. In Live TV, choosing an ended recorded programme shows Watch recording on the preview, also before the channel's preview is loaded (issue #358). A recording plays like a video: pause, seek and skip work, there is no LIVE tag, and no progress is kept (D-032, issue #226).
+
+![A past programme chosen in the guide](media/catch-up.webp)
+
+![Animation: a past programme is played from the recording](media/catch-up-demo.webp)
+
+[▶ Watch with sound](https://brunoccst.github.io/iptv-player/?v=catch-up)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -457,6 +471,12 @@ A see-through overlay over the playing video, in two levels, to switch channel o
 - **Categories:** ← on a channel (phones and desktop: the category name above the list) lists the live categories to the left of the list. Choosing one shows its channels, so you can switch to a channel of another category without leaving the video (D-253).
 - **Back:** ← from a programme, → from the categories, or Back (desktop: Escape) goes back to the channel list, then closes. TV and phones close it by themselves after a few seconds without input.
 
+![The guide over a playing channel](media/guide-over-the-playing-channel.webp)
+
+![Animation: the guide is opened and then a channel's programme](media/guide-over-the-playing-channel-demo.webp)
+
+[▶ Watch with sound](https://brunoccst.github.io/iptv-player/?v=guide-over-the-playing-channel)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: ↑ · phone and desktop: Guide button · desktop: also G.
 
 **Code:** `packages/screens/src/GuideOverlay.tsx`, `packages/shared/src/epg/overlay.ts`, `apps/tv-app/src/player/PlayerScreen.tsx`, `apps/web-player/src/features/player/PlayerOverlay.tsx`
@@ -464,6 +484,10 @@ A see-through overlay over the playing video, in two levels, to switch channel o
 ### Channels watched last
 
 Each profile keeps its last 20 channels. Home's live row lists them; on TV, ↓ in a live channel shows the last 10 in a strip to switch to (D-129).
+
+![Home with the recently watched channels](media/channels-watched-last.webp)
+
+![Animation: two channels were watched and Home lists them](media/channels-watched-last-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. The strip under a live channel is TV only.
 
