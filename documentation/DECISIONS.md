@@ -1681,6 +1681,8 @@ The column uses `flexGrow: 1` (`flex: 1` counts as no height in Yoga, so buttons
 - Animated WebP, not GIF: about a quarter of the size (7 s: 90 KB against 373 KB), and the files stay in the repository.
 - Files in `documentation/media/`, named after the feature heading; `scripts/check-features.mjs` checks them.
 - `scripts/features-without-media.txt` lists the features still to do while they are filled in. It only shrinks, and goes away with the last one.
+- Sound: a link to an MP4 in the repository does not play on a phone, so `docs/index.html` on GitHub Pages plays `docs/video`.
+- Desktop demos are Playwright scenes (`apps/web-player/media`) against the demo library (`FAKE_PANEL_DEMO=1`: invented titles, drawn covers, music written by `demo_music.py`), not part of CI. A video films a virtual screen; its sound is recorded from the video element, so no sound card is needed.
 
 ## D-277
 

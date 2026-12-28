@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IPTV Player demos</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        background: #141414;
+        color: #fff;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      video {
+        width: 100%;
+        height: auto;
+        background: #000;
+        border-radius: 6px;
+      }
+      a {
+        color: #6cb4ff;
+      }
+      li {
+        margin: 8px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">IPTV Player demos</h1>
+      <video id="video" controls playsinline preload="metadata" hidden></video>
+      <ul id="list"></ul>
+      <p>Invented titles and our own music. <a href="https://github.com/brunoccst/iptv-player">Project on GitHub</a></p>
+    </main>
+    <script>
+      // One page for every video: ?v=<name> plays video/<name>.mp4. Add each new video to this list.
+      const videos = { 'playback-controls': 'Watching a movie' };
+      const chosen = new URLSearchParams(location.search).get('v');
+      if (Object.hasOwn(videos, chosen)) {
+        const video = document.getElementById('video');
+        video.src = `video/${chosen}.mp4`;
+        video.hidden = false;
+        document.getElementById('title').textContent = videos[chosen];
+      }
+      for (const [name, label] of Object.entries(videos)) {
+        const link = document.createElement('a');
+        link.href = `?v=${name}`;
+        link.textContent = label;
+        document.getElementById('list').appendChild(document.createElement('li')).append(link);
+      }
+    </script>
+  </body>
+</html>

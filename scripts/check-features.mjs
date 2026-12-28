@@ -15,7 +15,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const featuresFile = process.argv[2] ?? 'documentation/FEATURES.md';
 const APPS = ['TV', 'Phone', 'Desktop'];
 const MARKS = ['✅', '➖', '⏳'];
-const MAX_KB = { picture: 150, demo: 500 };
+const MAX_KB = { picture: 150, demo: 500, video: 3072 };
+const PLAYER = /\]\(https:\/\/brunoccst\.github\.io\/iptv-player\/\?v=([\w-]+)\)/g;
 
 /** The file name stem of a feature's pictures: its heading as GitHub writes anchors. */
 export function featureSlug(title) {
@@ -30,8 +31,13 @@ export function featureSlug(title) {
  * The pictures of every feature. `files` maps each name in documentation/media to `{ kb, animated }`,
  * `missing` lists the features still without pictures.
  */
-export function checkMedia(features, files, missing) {
+export function checkMedia(features, files, missing, videos = {}) {
   const errors = [];
+  for (const [, name] of features.matchAll(PLAYER)) {
+    const video = videos[`${name}.mp4`];
+    if (!video) errors.push(`${featuresFile}: docs/video/${name}.mp4 does not exist`);
+    else if (video.kb > MAX_KB.video) errors.push(`docs/video/${name}.mp4 is ${Math.ceil(video.kb)} KB, over ${MAX_KB.video} KB`);
+  }
   const used = new Set();
   const slugs = new Set();
   for (const section of featureHeadings(features)) {
@@ -121,7 +127,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const markdown = readFileSync(featuresFile, 'utf8');
   const media = mediaFiles(resolve(root, 'documentation/media'));
   const missing = missingList(resolve(root, 'scripts/features-without-media.txt'));
-  const errors = [...checkFeatures(markdown), ...checkMedia(markdown, media, missing)];
+  const videos = mediaFiles(resolve(root, 'docs/video'));
+  const errors = [...checkFeatures(markdown), ...checkMedia(markdown, media, missing, videos)];
   if (errors.length) {
     console.error(`Features (${featuresFile}):\n${errors.map((error) => `  - ${error}`).join('\n')}`);
     process.exit(1);
