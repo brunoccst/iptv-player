@@ -13,11 +13,11 @@ test('home-trailer', async ({ page }) => {
   await picture(page, 'home-trailer');
 });
 
-test('trailer', async ({ page }) => {
+test('trailer-button', async ({ page }) => {
   await withTrailers(page);
   await start(page);
   await nav(page, 'Movies');
-  await animation(page, 'trailer', async () => {
+  await animation(page, 'trailer-button', async () => {
     await click(page, title(page, 'Tidewalker'));
     await pause(page);
     await click(page, details(page).getByRole('button', { name: 'Trailer' }));
@@ -25,5 +25,5 @@ test('trailer', async ({ page }) => {
     await click(page, page.getByRole('button', { name: 'Close trailer' }));
     await pause(page);
   });
-  await picture(page, 'trailer');
+  await picture(page, 'trailer-button');
 });

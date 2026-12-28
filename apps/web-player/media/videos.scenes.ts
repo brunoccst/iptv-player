@@ -87,9 +87,53 @@ test('picture-in-picture', async ({ page }) => {
   });
 });
 
-test('trailer', async ({ page }) => {
+test('catch-up', async ({ page }) => {
+  await video(page, 'catch-up', async () => {
+    await click(page, page.getByRole('button', { name: 'Live TV' }));
+    const guide = page.getByTestId('live-main');
+    await click(page, guide.getByTestId('live-categories').getByRole('tab', { name: 'Sports' }));
+    await guide.getByTestId('live-channels').getByTestId('live-channel-0').hover();
+    await click(page, page.getByTestId('guide-earlier'));
+    await pause(page, 1200);
+    await click(page, page.getByTestId('guide-earlier'));
+    await pause(page, 1200);
+    await click(
+      page,
+      guide
+        .getByTestId('epg-schedule')
+        .getByTestId(/^epg-programme-/)
+        .filter({ hasText: '↺' })
+        .first(),
+    );
+    await click(page, page.getByTestId('preview-catchup-button'));
+    await expectPlaying(page, 1);
+    await pause(page, 4000);
+  });
+});
+
+test('guide-over-the-playing-channel', async ({ page }) => {
+  await video(page, 'guide-over-the-playing-channel', async () => {
+    await click(page, page.getByRole('button', { name: 'Live TV' }));
+    const channel = page.getByTestId('live-channels').getByTestId('live-channel-0');
+    await click(page, channel);
+    await click(page, channel);
+    await expectPlaying(page, 1);
+    await pause(page, 2000);
+    await page.mouse.move(640, 400, { steps: 5 });
+    await click(page, page.getByRole('button', { name: 'Guide', exact: true }));
+    await pause(page, 1500);
+    const panel = page.getByRole('complementary', { name: 'Guide' });
+    await click(page, panel.getByTestId(/^guide-open-/).first());
+    await pause(page, 2000);
+    await page.keyboard.press('Escape');
+    await click(page, panel.getByTestId(/^guide-channel-/).nth(1));
+    await pause(page, 3000);
+  });
+});
+
+test('trailer-button', async ({ page }) => {
   await withTrailers(page);
-  await video(page, 'trailer', async () => {
+  await video(page, 'trailer-button', async () => {
     await click(page, page.getByRole('button', { name: 'Movies', exact: true }));
     await click(page, title(page, 'Tidewalker'));
     await pause(page);

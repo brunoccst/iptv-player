@@ -12,12 +12,7 @@ pause-when-the-headphones-go-away
 stop-on-standby
 audio-decoder-tv-and-phone
 open-in-another-player
-tv-guide
-favorite-channels
-catch-up
 guide-reminders
-guide-over-the-playing-channel
-channels-watched-last
 better-quality-on-my-list
 new-seasons-of-watched-series
 offline-downloads
