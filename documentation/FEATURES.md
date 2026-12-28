@@ -727,6 +727,12 @@ After a phone, tablet or computer has scanned the TV's code once, it keeps its p
 
 After pairing, the phone app starts a title on the TV (D-061). When the TV got a new address from the router, the phone finds it again on the home network (D-239).
 
+![Mock-up, filmed as by hand: a phone beside a TV says "Playing on Living room TV" while the TV plays the film](media/play-on-tv.webp)
+
+![Animation, a mock-up: a phone scans the TV's QR code, its TV button is tapped and the film starts on the TV](media/play-on-tv-demo.webp)
+
+[▶ Watch with sound](https://brunoccst.github.io/iptv-player/?v=play-on-tv) (a mock-up around the app's screens, not a recording of a real TV).
+
 **Apps:** TV ✅ receives · Phone ✅ sends · Desktop ➖
 
 **Code:** `packages/shared/src/pairing/remote.ts`, `apps/tv-app/src/pairing/remote.ts`, `apps/tv-app/src/pairing/usePlayOnTv.ts`, `apps/tv-app/src/App.tsx`
