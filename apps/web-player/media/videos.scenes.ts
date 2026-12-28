@@ -93,6 +93,12 @@ test('catch-up', async ({ page }) => {
     const guide = page.getByTestId('live-main');
     await click(page, guide.getByTestId('live-categories').getByRole('tab', { name: 'Sports' }));
     await guide.getByTestId('live-channels').getByTestId('live-channel-0').hover();
+    // The programme on now, from its start; then back to an ended one.
+    await click(page, page.getByTestId('guide-restart'));
+    await expectPlaying(page, 1);
+    await pause(page, 3000);
+    await page.keyboard.press('Escape');
+    await guide.getByTestId('live-channels').getByTestId('live-channel-0').hover();
     await click(page, page.getByTestId('guide-earlier'));
     await pause(page, 1200);
     await click(page, page.getByTestId('guide-earlier'));

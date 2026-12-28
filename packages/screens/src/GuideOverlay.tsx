@@ -40,6 +40,7 @@ import {
 } from '@iptv/shared';
 import { useScreenHost, type ScreenHost } from './host';
 import { colors, fonts, radius, spacing } from './ui/theme';
+import { FocusButton } from './ui/FocusButton';
 
 /** The overlay closes after this long without a key press, focus change or scroll (D-058). */
 export const GUIDE_HIDE_MS = 6000;
@@ -385,6 +386,7 @@ export function GuideOverlay({ channelId, categoryId, onSelect, onPlay, onClose,
               if (live) onSelect(opened, programme);
               else if (catchupMode(opened, programme, now) === 'past') onPlay(catchupTarget(opened, programme));
             }}
+            onRestart={(programme) => onPlay(catchupTarget(opened, programme))}
           />
         ) : null}
       </Trap>
@@ -646,6 +648,7 @@ function ProgrammePanel({
   onBack,
   onFocus,
   onWatch,
+  onRestart,
 }: {
   channel: LiveChannel;
   now: number;
@@ -656,6 +659,7 @@ function ProgrammePanel({
   onBack(): void;
   onFocus(): void;
   onWatch(programme: EpgListing): void;
+  onRestart(programme: EpgListing): void;
 }) {
   const { stores } = useScreenHost();
   const [openedAt] = useState(() => Date.now());
@@ -693,7 +697,8 @@ function ProgrammePanel({
   const [viewHeight, setViewHeight] = useState(0);
   const scrolled = useRef(false);
   useEffect(() => {
-    if (scrolled.current || !current || !viewHeight || !scrollViewRef.current) return;
+    // Once every day is in: an earlier one arriving later would push what is on now out of view.
+    if (scrolled.current || guide.loading || !current || !viewHeight || !scrollViewRef.current) return;
     let y = 0;
     for (const item of items) {
       if (item.kind === 'programme' && item.programme.start === current.start) break;
@@ -701,7 +706,7 @@ function ProgrammePanel({
     }
     scrolled.current = true;
     scrollViewRef.current.scrollTo({ y: Math.max(0, y - (viewHeight - PROGRAMME_HEIGHT) / 2), animated: false });
-  }, [items, current, viewHeight]);
+  }, [items, current, viewHeight, guide.loading]);
 
   const replayDays = channel.catchupDays ?? 0;
   return (
@@ -763,6 +768,7 @@ function ProgrammePanel({
                   onFocus();
                 }}
                 onPress={() => onWatch(item.programme)}
+                onRestart={() => onRestart(item.programme)}
               />
             ),
           )}
@@ -780,6 +786,7 @@ function ProgrammeRow({
   preferred,
   onFocus,
   onPress,
+  onRestart,
 }: {
   channel: LiveChannel;
   programme: EpgListing;
@@ -787,6 +794,8 @@ function ProgrammeRow({
   preferred: boolean;
   onFocus(): void;
   onPress(): void;
+  /** Plays the programme on now from its start (issue #413): hold OK on the TV, the button under it elsewhere. */
+  onRestart(): void;
 }) {
   const [focused, setFocused] = useState(false);
   const start = Date.parse(programme.start);
@@ -795,7 +804,8 @@ function ProgrammeRow({
   const replay = catchupMode(channel, programme, now) === 'past';
   const past = end <= now;
   const watchable = live || replay;
-  return (
+  const restartable = catchupMode(channel, programme, now) === 'restart';
+  const row = (
     <Pressable
       testID={`guide-programme-${programme.start}`}
       accessibilityRole={watchable ? 'button' : 'text'}
@@ -814,6 +824,7 @@ function ProgrammeRow({
       }}
       onHoverOut={() => setFocused(false)}
       onPress={watchable ? onPress : undefined}
+      onLongPress={Platform.isTV && restartable ? onRestart : undefined}
       style={[styles.programme, Platform.OS === 'web' && webNoOutline, live && styles.programmeLive, focused && styles.rowFocused]}
     >
       <Text style={[styles.time, !live && !replay && styles.dim]}>{formatGuideTime(start)}</Text>
@@ -823,6 +834,13 @@ function ProgrammeRow({
       {live ? <Text style={[styles.tag, styles.tagLive]}>{t('LIVE')}</Text> : null}
       {replay ? <Text style={[styles.tag, styles.tagReplay]}>↺ {t('Replay')}</Text> : null}
     </Pressable>
+  );
+  if (Platform.isTV || !restartable) return row;
+  return (
+    <View>
+      {row}
+      <FocusButton testID="guide-restart" label={t('From the start')} variant="secondary" style={styles.restart} onPress={onRestart} />
+    </View>
   );
 }
 
@@ -845,6 +863,9 @@ function ProgrammeDetail({ channel, programme, now }: { channel: LiveChannel; pr
         </Text>
       ) : null}
       {live || replay ? <Text style={styles.action}>▶ {live ? t('Watch live') : t('Watch again')}</Text> : null}
+      {Platform.isTV && catchupMode(channel, programme, now) === 'restart' ? (
+        <Text style={styles.next}>{t('Hold OK to watch from the start')}</Text>
+      ) : null}
     </View>
   );
 }
@@ -930,6 +951,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: radius,
   },
+  restart: { alignSelf: 'flex-start', marginTop: 4, marginBottom: 8 },
   programmeLive: { backgroundColor: 'rgba(229,9,20,0.18)' },
   time: { color: colors.muted, fontSize: fonts.tiny, width: 36, fontVariant: ['tabular-nums'] },
   title: { flex: 1, color: colors.text, fontSize: fonts.small },

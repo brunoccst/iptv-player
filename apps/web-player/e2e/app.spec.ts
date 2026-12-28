@@ -336,6 +336,18 @@ test("catch-up: a past programme plays from the channel's recording, with seekin
   await expect.poll(() => videoTime(page)).toBeGreaterThan(19);
 });
 
+test('catch-up: the programme on now can be watched from its start (issue #413)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Live TV' }).click();
+  const guide = page.getByTestId('live-main');
+  await guide.getByTestId('live-categories').getByRole('tab', { name: 'Sports', exact: true }).click();
+  await guide.getByTestId('live-channels').getByTestId('live-channel-0').hover();
+  await page.getByTestId('guide-restart').click();
+  await expectPlaying(page, 1);
+  await expect(page.getByTestId('player-live')).toHaveCount(0);
+  await seek(page, 20);
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(19);
+});
+
 test('downloads are encrypted in-app and play offline, even after reload', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Another Film' }).click();
   await page
