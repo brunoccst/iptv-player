@@ -67,3 +67,11 @@ test('missing, unused, big, still or unlabelled pictures fail', () => {
   assert.match(mediaErrors(PICTURES, { ...files(), [demo]: { kb: 9, animated: false } })[0], /not animated/);
   assert.match(mediaErrors(PICTURES.replace('Picture', ''))[0], /no alt text/);
 });
+
+test('a video link needs its file, within the size limit', () => {
+  const body = `${PICTURES}\n[Watch](https://brunoccst.github.io/iptv-player/?v=playback-controls)`;
+  const check = (videos) => checkMedia(features(body), files(), [], videos);
+  assert.deepEqual(check({ 'playback-controls.mp4': { kb: 400 } }), []);
+  assert.match(check({})[0], /does not exist/);
+  assert.match(check({ 'playback-controls.mp4': { kb: 4000 } })[0], /over 3072 KB/);
+});

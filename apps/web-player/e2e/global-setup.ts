@@ -50,6 +50,9 @@ export default async function globalSetup() {
   const panelDir = path.join(repoRoot, 'tools/fake-xtream-server');
   if (!existsSync(path.join(panelDir, 'media/movie-hls/index.m3u8')))
     run(process.platform === 'win32' ? 'python' : 'python3', ['generate_media.py'], panelDir);
+  // The documentation's pictures use the demo library and its own video (DECISIONS.md#d-276).
+  if (process.env.FAKE_PANEL_DEMO && !existsSync(path.join(panelDir, 'media/demo-movie/index.m3u8')))
+    run(process.platform === 'win32' ? 'python' : 'python3', ['generate_media.py', '--demo'], panelDir);
 
   for (const url of [E2E.panelUrl, E2E.webUrl]) {
     if (

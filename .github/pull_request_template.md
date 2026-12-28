@@ -8,7 +8,8 @@
 
 ## Pictures
 
-<!-- Screenshots and an animation of the running app (AGENTS.md section 5, item 7), or "Nothing visible changes". -->
+<!-- Screenshots, an animation and, if there is sound, a link to the video (AGENTS.md section 5, item 7), with file sizes
+and what you could not test. Or "Nothing visible or audible changes". Wait for the maintainer's OK before merging. -->
 
 ## Tests
 

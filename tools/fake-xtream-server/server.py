@@ -16,9 +16,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import demo
+
 HERE = Path(__file__).resolve().parent
 MEDIA = HERE / "media"
-CATALOG = json.loads((HERE / "catalog.json").read_text())
+# FAKE_PANEL_DEMO=1 serves invented titles and drawn covers, for the documentation's pictures (D-276).
+DEMO = os.environ.get("FAKE_PANEL_DEMO") == "1"
+CATALOG = demo.catalog() if DEMO else json.loads((HERE / "catalog.json").read_text())
 
 
 def add_stress_titles(catalog: dict, count: int) -> None:
@@ -54,6 +58,7 @@ USER = CATALOG["credentials"]["username"]
 PASSWORD = CATALOG["credentials"]["password"]
 LIVE_SEGMENT_SECONDS = 2
 LIVE_WINDOW = 5
+LIVE_MEDIA = "demo-movie" if DEMO else "live"
 CONTENT_TYPES = {
     ".m3u8": "application/vnd.apple.mpegurl",
     ".m4s": "video/iso.segment",
@@ -70,6 +75,8 @@ EPG_SHOWS = {
     "304": ["Arena Live", "Warm-up"],
     "305": ["Cartoon Club", "Story Time", "Science Kids"],
 }
+if DEMO:
+    EPG_SHOWS = demo.epg_shows()
 COLORS = ["#b20710", "#1f6feb", "#8250df", "#1a7f37", "#bf8700", "#cf222e"]
 
 
@@ -210,8 +217,8 @@ class Handler(BaseHTTPRequestHandler):
                         "releasedate": "2020-01-01",
                         "duration_secs": movie["duration"],
                         "youtube_trailer": "",
-                        "cast": "Test Pattern, Sine Wave",
-                        "director": "ffmpeg",
+                        "cast": "Ada Norberg, Milo Reyes" if DEMO else "Test Pattern, Sine Wave",
+                        "director": "Ines Larsen" if DEMO else "ffmpeg",
                     },
                     "movie_data": {
                         "stream_id": int(movie["id"]),
@@ -359,10 +366,10 @@ class Handler(BaseHTTPRequestHandler):
         channel = next((c for c in CATALOG["live"] if c["id"] == item_id), None)
         if not channel or not channel.get("catchup") or extension != "m3u8":
             return self.send_error(HTTPStatus.NOT_FOUND)
-        return self.redirect("/media/movie-hls/index.m3u8")
+        return self.redirect(f"/media/{'demo-movie' if DEMO else 'movie-hls'}/index.m3u8")
 
     def live_playlist(self, channel_id: str) -> None:
-        segments = sorted((MEDIA / "live").glob("seg_*.m4s"))
+        segments = sorted((MEDIA / LIVE_MEDIA).glob("seg_*.m4s"))
         if not segments:
             return self.send_error(HTTPStatus.NOT_FOUND)
         sequence = int(time.time() // LIVE_SEGMENT_SECONDS)
@@ -371,20 +378,25 @@ class Handler(BaseHTTPRequestHandler):
             "#EXT-X-VERSION:7",
             f"#EXT-X-TARGETDURATION:{LIVE_SEGMENT_SECONDS}",
             f"#EXT-X-MEDIA-SEQUENCE:{sequence}",
-            '#EXT-X-MAP:URI="/media/live/init.mp4"',
+            f'#EXT-X-MAP:URI="/media/{LIVE_MEDIA}/init.mp4"',
         ]
         for number in range(sequence, sequence + LIVE_WINDOW):
             lines += [f"#EXTINF:{LIVE_SEGMENT_SECONDS}.0,", f"seg_{number}.m4s"]
         self.body(("\n".join(lines) + "\n").encode(), CONTENT_TYPES[".m3u8"], cache=False)
 
     def live_segment(self, number: int) -> None:
-        segments = sorted((MEDIA / "live").glob("seg_*.m4s"))
+        segments = sorted((MEDIA / LIVE_MEDIA).glob("seg_*.m4s"))
         self.static(segments[number % len(segments)]) if segments else self.send_error(HTTPStatus.NOT_FOUND)
 
     def svg(self, kind: str, item_id: str) -> None:
         width, height = {"poster": (300, 450), "backdrop": (1280, 720), "still": (320, 180), "logo": (200, 200)}.get(kind, (300, 450))
         color = COLORS[sum(map(ord, item_id)) % len(COLORS)]
         title = next((x["name"] for x in CATALOG["movies"] + CATALOG["series"] + CATALOG["live"] if x["id"] == item_id), item_id)
+        if DEMO:
+            episode = episode_by_id(item_id)
+            title = episode["series"]["name"] if episode else title
+            title = re.sub(r"^[A-Z]{2} - | \(\d{4}\).*", "", title)
+            return self.body(demo.art(kind, width, height, item_id, title).encode(), CONTENT_TYPES[".svg"])
         svg = (
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
             f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{color}"/>'
