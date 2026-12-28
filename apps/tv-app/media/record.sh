@@ -220,10 +220,10 @@ pause_when_the_headphones_go_away() {
 buttons_in_the_details() {
   SIZE=1080x2280
   tap nav-movies && wait_for "card-Night Freight" || return 1
-  record_start
-  tap "card-Night Freight" && wait_for details-more || { record_stop; return 1; }
-  sleep 2
+  tap "card-Night Freight" && wait_for details-more || return 1
+  sleep 3
   picture
+  record_start
   tap details-more && wait_for details-menu || { record_stop; return 1; }
   sleep 2
   adb exec-out screencap -p > "$LOG/menu.png"

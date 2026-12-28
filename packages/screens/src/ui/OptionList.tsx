@@ -43,7 +43,8 @@ export function OptionList({
           <Text style={styles.title} numberOfLines={2}>
             {title}
           </Text>
-          <ScrollView>
+          {/* Only as high as its lines: Android would stretch it to the panel's 80%. */}
+          <ScrollView style={styles.list}>
             {options.map((option) => (
               <Option
                 key={option.id}
@@ -98,6 +99,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: colors.surface,
   },
+  list: { flexGrow: 0 },
   title: { color: colors.muted, fontSize: fonts.small, paddingHorizontal: 16, paddingVertical: 8 },
   option: {
     flexDirection: 'row',
