@@ -31,8 +31,12 @@ export function featureSlug(title) {
  * The pictures of every feature. `files` maps each name in documentation/media to `{ kb, animated }`,
  * `missing` lists the features still without pictures.
  */
-export function checkMedia(features, files, missing, videos = {}) {
+export function checkMedia(features, files, missing, videos = {}, player = null) {
   const errors = [];
+  for (const file of player === null ? [] : Object.keys(videos)) {
+    const name = file.replace(/\.mp4$/, '');
+    if (!player.includes(`'${name}':`)) errors.push(`docs/index.html: does not list the video ${name}`);
+  }
   for (const [, name] of features.matchAll(PLAYER)) {
     const video = videos[`${name}.mp4`];
     if (!video) errors.push(`${featuresFile}: docs/video/${name}.mp4 does not exist`);
@@ -128,7 +132,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const media = mediaFiles(resolve(root, 'documentation/media'));
   const missing = missingList(resolve(root, 'scripts/features-without-media.txt'));
   const videos = mediaFiles(resolve(root, 'docs/video'));
-  const errors = [...checkFeatures(markdown), ...checkMedia(markdown, media, missing, videos)];
+  const errors = [
+    ...checkFeatures(markdown),
+    ...checkMedia(markdown, media, missing, videos, readFileSync(resolve(root, 'docs/index.html'), 'utf8')),
+  ];
   if (errors.length) {
     console.error(`Features (${featuresFile}):\n${errors.map((error) => `  - ${error}`).join('\n')}`);
     process.exit(1);
