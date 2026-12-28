@@ -432,3 +432,40 @@ export async function setSeriesWatched(
     await Promise.all(pending.slice(start, start + 5).map((episode) => setEpisodeWatched(deps.progress, episode, context, watched)));
   await noteSeriesWatched(deps.profilePrefs, deps.progress.getState().profileId, masterId, watched);
 }
+
+export type TitleActionId = 'trailer' | 'mylist' | 'regroup' | EpisodeMenuItemId;
+
+export interface TitleActionItem {
+  id: TitleActionId;
+  label: string;
+  icon: IconName;
+  disabled?: boolean;
+}
+
+/**
+ * The details' "…" menu, where the round buttons do not fit beside Play (DECISIONS.md#d-279): only what applies to this
+ * title, app and profile. `trailer`: its button did not fit either, so it is the first line.
+ */
+export function titleMenuItems(title: {
+  trailer: boolean;
+  myList: { saved: boolean; label: string };
+  watched: { watched: boolean; label: string };
+  download?: DownloadMenuState | null;
+  tvName?: string | null;
+  externalPlayer?: 'app' | 'vlc' | null;
+  regroup: boolean;
+}): TitleActionItem[] {
+  const [watched, ...rest] = episodeMenuItems({
+    watched: title.watched.watched,
+    download: title.download,
+    tvName: title.tvName,
+    externalPlayer: title.externalPlayer,
+  });
+  return [
+    ...(title.trailer ? [{ id: 'trailer' as const, label: t('Trailer'), icon: 'film' as const }] : []),
+    { id: 'mylist', label: title.myList.label, icon: title.myList.saved ? 'bookmark' : 'bookmarkOutline' },
+    { ...watched!, label: title.watched.label },
+    ...rest,
+    ...(title.regroup ? [{ id: 'regroup' as const, label: t('Split or merge'), icon: 'merge' as const }] : []),
+  ];
+}

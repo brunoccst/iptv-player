@@ -4,6 +4,7 @@ import type { ProgressDto } from '../api/types';
 import { account, createFakeBackend, profile } from '../testing/fakeBackend';
 import { createMemoryStorage } from '../stores/storage';
 import {
+  titleMenuItems,
   allEpisodesWatched,
   cardMenuItems,
   continueWatchlistEntry,
@@ -338,5 +339,26 @@ describe('what a series Play button starts (issue #133)', () => {
     expect(start).toMatchObject({ kind: 'first', episode: { id: 'e1' } });
     expect(seriesStartLabel(start)).toBe('Play');
     expect(seriesStart(items(), null, null)).toBeNull();
+  });
+});
+
+describe('the details "…" menu (D-279)', () => {
+  const base = { myList: { saved: false, label: 'Add to My List' }, watched: { watched: false, label: 'Mark as watched' } };
+
+  it('lists only what applies, My List first', () => {
+    expect(titleMenuItems({ ...base, trailer: false, regroup: false }).map((item) => item.id)).toEqual(['mylist', 'watched']);
+  });
+
+  it('puts a Trailer that did not fit on top, and split or merge last', () => {
+    const items = titleMenuItems({
+      ...base,
+      trailer: true,
+      regroup: true,
+      tvName: 'TV',
+      externalPlayer: 'app',
+      download: { status: 'completed' },
+    });
+    expect(items.map((item) => item.id)).toEqual(['trailer', 'mylist', 'watched', 'download', 'play-on-tv', 'external', 'regroup']);
+    expect(items[3]).toMatchObject({ label: 'Downloaded', disabled: true });
   });
 });

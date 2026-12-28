@@ -11,17 +11,15 @@ import { FocusButton } from './FocusButton';
 import { IconButton } from './IconButton';
 
 /**
- * Split or merge titles by hand (issue #243, DECISIONS.md#d-185): a round button beside My List opens the options for
- * this title; "Merge with another title" asks which one by its name. Only where the library is in a database.
+ * Split or merge titles by hand (issue #243, DECISIONS.md#d-185): the round button beside My List, or a line of the "…"
+ * menu (D-279), calls `open()` for this title's options; "Merge with another title" asks which one by its name. Only
+ * where the library is in a database. `dialogs` stays mounted whichever of the two opened it.
  */
-export function RegroupButton({ section, master, variant }: { section: LibrarySection; master: MasterDetails; variant: VariantInfo }) {
+export function useRegroupMenu(section: LibrarySection, master: MasterDetails, variant: VariantInfo) {
   const host = useScreenHost();
   const regroup = host.hooks.useRegroup(section, master, (masterId) => host.details.replace(section, masterId));
   const [menu, setMenu] = useState(false);
   const [merging, setMerging] = useState(false);
-  if (!regroup.available) return null;
-  if (regroup.busy) return <ActivityIndicator color={colors.accent} style={styles.busy} accessibilityLabel={t('Loading')} />;
-
   const items: MenuItem[] = [
     ...(master.variants.length > 1
       ? [
@@ -37,14 +35,8 @@ export function RegroupButton({ section, master, variant }: { section: LibrarySe
     ...(regroup.merged ? [{ id: 'undo', label: t('Separate the merged titles'), icon: 'split' as const, run: regroup.undo }] : []),
     ...(regroup.splitOff ? [{ id: 'undo', label: t('Put back with its title'), icon: 'merge' as const, run: regroup.undo }] : []),
   ];
-  return (
+  const dialogs = (
     <>
-      <IconButton icon="merge" label={t('Split or merge')} testID="details-regroup" onPress={() => setMenu(true)} />
-      {regroup.error ? (
-        <Text style={styles.error} role="alert">
-          {regroup.error}
-        </Text>
-      ) : null}
       {menu ? <CardMenu title={master.title} items={items} onClose={() => setMenu(false)} /> : null}
       {merging ? (
         <MergePicker
@@ -57,6 +49,25 @@ export function RegroupButton({ section, master, variant }: { section: LibrarySe
           onClose={() => setMerging(false)}
         />
       ) : null}
+    </>
+  );
+  return { available: regroup.available, busy: regroup.busy, error: regroup.error, open: () => setMenu(true), dialogs };
+}
+
+/** The round button beside Play; a spinner while the library is regrouped. */
+export function RegroupButton(props: { section: LibrarySection; master: MasterDetails; variant: VariantInfo }) {
+  const regroup = useRegroupMenu(props.section, props.master, props.variant);
+  if (!regroup.available) return null;
+  if (regroup.busy) return <ActivityIndicator color={colors.accent} style={styles.busy} accessibilityLabel={t('Loading')} />;
+  return (
+    <>
+      <IconButton icon="merge" label={t('Split or merge')} testID="details-regroup" onPress={regroup.open} />
+      {regroup.error ? (
+        <Text style={styles.error} role="alert">
+          {regroup.error}
+        </Text>
+      ) : null}
+      {regroup.dialogs}
     </>
   );
 }

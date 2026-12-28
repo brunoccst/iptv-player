@@ -599,21 +599,41 @@ describe('landscape: two columns (issue #186, D-158)', () => {
   });
 });
 
-describe('details buttons: the icons wrap among themselves (D-183)', () => {
-  it('Play/Resume stands alone; an icon that does not fit goes under the other icons, not under Play', async () => {
+describe('details buttons on one line, or a "…" menu (D-279)', () => {
+  const before = Dimensions.get('window');
+  const open = async (width: number, height: number) => {
+    const window = { width, height, scale: 1, fontScale: 1 };
+    Dimensions.set({ window, screen: window });
     const backend = setupApp();
     backend.on('GET', '/api/library/movies/m', {
       body: { id: 'm', title: 'Movie', year: 2020, posterUrl: null, rating: null, bestQuality: null, variants: [variant('en', 'ENG')] },
     });
     await render(<DetailsScreen section="movies" masterId="m" />);
     await flush();
+  };
+  afterEach(() => Dimensions.set({ window: before, screen: before }));
+
+  it('a wide screen shows the round buttons, which do not wrap', async () => {
+    await open(1280, 720);
     const icons = screen.getByTestId('details-icon-actions');
-    expect(within(icons).queryByTestId('details-play')).toBeNull();
     expect(within(icons).getByTestId('download-button')).toBeTruthy();
     expect(within(icons).getByTestId('details-mylist')).toBeTruthy();
-    expect(StyleSheet.flatten(icons.props.style)).toMatchObject({ flex: 1, flexWrap: 'wrap' });
-    // The row holding Play and the icons does not wrap itself.
-    expect(StyleSheet.flatten(icons.parent?.props.style).flexWrap).toBeUndefined();
+    expect(StyleSheet.flatten(icons.props.style).flexWrap).toBeUndefined();
+    expect(screen.queryByTestId('details-more')).toBeNull();
+  });
+
+  it('a phone held upright has "…" with the same options in a list', async () => {
+    await open(400, 850);
+    expect(screen.queryByTestId('details-icon-actions')).toBeNull();
+    expect(screen.queryByTestId('download-button')).toBeNull();
+    await fireEvent.press(screen.getByTestId('details-more'));
+    expect(screen.getByTestId('details-menu-download')).toBeTruthy();
+    expect(screen.getByTestId('details-menu-watched')).toBeTruthy();
+    // No trailer: none in the list either.
+    expect(screen.queryByTestId('details-menu-trailer')).toBeNull();
+    await fireEvent.press(screen.getByTestId('details-menu-mylist'));
+    await flush();
+    expect(screen.queryByTestId('details-menu-mylist')).toBeNull();
   });
 });
 

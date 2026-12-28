@@ -46,24 +46,20 @@ import {
   setSeasonWatched,
 } from '@iptv/shared';
 import { CardMenu } from './CardMenu';
+import { TitleActions, type TitleActionsProps } from './TitleActions';
 import { useScreenHost } from './host';
 import { TvLines } from './TitleGrid';
 import { CenteringScrollView } from './ui/CenterScroll';
-import { DownloadButton } from './ui/DownloadButton';
 import { ErrorText, errorText } from './ui/Feedback';
-import { FocusButton } from './ui/FocusButton';
 import { alignedColumn, useFocusGrid } from './ui/focusGrid';
 import { FocusRow, useRowFocus } from './ui/FocusRow';
 import { MoreRows, onScrollNearEnd, useMoreRows } from './ui/moreRows';
 import { Gradient } from './ui/Gradient';
 import { IconButton } from './ui/IconButton';
-import { RegroupButton } from './ui/RegroupButton';
-import { TrailerButton } from './ui/TrailerButton';
 import { Select } from './ui/Select';
 import { colors, fonts, radius, useCompact } from './ui/theme';
 import { WatchedButton } from './ui/WatchedButton';
 import { WatchedTag } from './ui/WatchedTag';
-import { WatchlistButton } from './ui/WatchlistButton';
 
 /** Space above the panel in the scroll view. */
 const PANEL_TOP = 32;
@@ -138,7 +134,7 @@ export function DetailsScreen({ section, masterId }: { section: LibrarySection; 
       <FocusTrap style={styles.overlay} testID="details-screen">
         <View style={styles.splitScreen} testID="details-split">
           <SplitLayout.Provider value>{content}</SplitLayout.Provider>
-          <View style={styles.close}>
+          <View style={[styles.close, styles.closeOnPicture]}>
             <IconButton icon="close" label={t('Close')} iconSize={24} onPress={close} testID="details-close" />
           </View>
         </View>
@@ -159,7 +155,7 @@ export function DetailsScreen({ section, masterId }: { section: LibrarySection; 
           <CenterFocus.Provider value={Platform.isTV ? center : null}>
             <MoreRows.Provider value={moreRows}>{content}</MoreRows.Provider>
           </CenterFocus.Provider>
-          <View style={styles.close}>
+          <View style={[styles.close, styles.closeOnPicture]}>
             <IconButton icon="close" label={t('Close')} iconSize={24} onPress={close} testID="details-close" />
           </View>
         </View>
@@ -178,28 +174,21 @@ function MovieDetails({ master }: { master: MasterDetails }) {
       backdrop={backdrop}
       title={master.title}
       watched={watched}
-      play={
-        <>
-          <FocusButton
-            label={canResume ? t('Resume') : t('Play')}
-            icon="play"
-            variant="primary"
-            hasTVPreferredFocus
-            testID="details-play"
-            onPress={() => host.play(play)}
-          />
-          <TrailerButton youtubeId={meta.data?.trailerYoutubeId} title={master.title} />
-        </>
-      }
       actions={
-        <>
-          <DownloadButton target={target} durationSeconds={duration} />
-          <PlayOnTvButton target={play} />
-          <ExternalPlayerButton target={target} />
-          <WatchedButton kind="movie" watched={watched} onChange={setWatched} />
-          <WatchlistButton section="movies" title={master} />
-          <RegroupButton section="movies" master={master} variant={variant} />
-        </>
+        <MovieActions
+          section="movies"
+          master={master}
+          variant={variant}
+          playLabel={canResume ? t('Resume') : t('Play')}
+          onPlay={() => host.play(play)}
+          trailerId={meta.data?.trailerYoutubeId}
+          tvTarget={play}
+          watchedKind="movie"
+          watched={watched}
+          onWatched={setWatched}
+          target={target}
+          durationSeconds={duration}
+        />
       }
       main={
         <>
@@ -237,31 +226,21 @@ function SeriesDetailsView({ master }: { master: MasterDetails }) {
       backdrop={backdrop}
       title={master.title}
       watched={allWatched}
-      play={
-        <>
-          <FocusButton
-            label={playLabel}
-            icon="play"
-            variant="primary"
-            hasTVPreferredFocus
-            disabled={!series.data}
-            onPress={play}
-            testID="details-play"
-          />
-          <TrailerButton youtubeId={series.data?.trailerYoutubeId} title={master.title} />
-        </>
-      }
       actions={
-        <>
-          <PlayOnTvButton target={series.data ? playTarget : null} />
-          <WatchedButton
-            kind="series"
-            watched={allWatched}
-            onChange={(next) => setSeriesWatched({ api: host.api, ...host.stores }, master.id, next)}
-          />
-          <WatchlistButton section="series" title={master} />
-          <RegroupButton section="series" master={master} variant={variant} />
-        </>
+        <Actions
+          section="series"
+          master={master}
+          variant={variant}
+          playLabel={playLabel}
+          playDisabled={!series.data}
+          onPlay={play}
+          trailerId={series.data?.trailerYoutubeId}
+          tvTarget={series.data ? playTarget : null}
+          watchedKind="series"
+          watched={allWatched}
+          onWatched={(next) => setSeriesWatched({ api: host.api, ...host.stores }, master.id, next)}
+          episodes
+        />
       }
       main={
         <>
@@ -724,6 +703,8 @@ function EpisodePlot({ text, testID, rolling = false }: { text: string; testID: 
   );
 }
 
+const noTv = () => null;
+
 /** An episode's options (D-078): Mark as (not) watched, Download, Play on the paired TV, Open in another player. */
 function EpisodeMenu({
   episode,
@@ -765,20 +746,26 @@ function EpisodeMenu({
   );
 }
 
-/** Phones with a paired TV: a round button that starts the title there instead (D-061). */
-function PlayOnTvButton({ target }: { target: PlayTarget | null }) {
-  const playOnTv = (useScreenHost().details.usePlayOnTv ?? noTv)(target);
-  if (!playOnTv) return null;
-  return <IconButton icon="tv" label={playOnTv.label} testID="details-play-on-tv" onPress={playOnTv.play} />;
+/** The buttons under the title, told how wide the left column is in two columns (D-158). */
+function Actions({ episodes, ...props }: Omit<TitleActionsProps, 'split'> & { episodes?: boolean }) {
+  const split = useContext(SplitLayout);
+  const { width } = useWindowDimensions();
+  return <TitleActions {...props} split={split ? { width: splitLeftWidth(width, !!episodes), episodes: !!episodes } : null} />;
 }
-const noTv = () => null;
 
-/** Round button next to Play: the title in another player app, or VLC on the desktop (D-057). */
-function ExternalPlayerButton({ target }: { target: PlayTarget }) {
-  const external = useScreenHost().details.useExternalPlayer(target);
-  if (!external) return null;
-  return <IconButton icon="external" label={external.label} testID="details-external" onPress={external.open} />;
+/** A movie can also be downloaded and opened in another player. */
+function MovieActions({
+  target,
+  durationSeconds,
+  ...props
+}: Omit<TitleActionsProps, 'split' | 'movie'> & { target: PlayTarget; durationSeconds: number | null | undefined }) {
+  const host = useScreenHost();
+  const download = host.details.useDownload(target, durationSeconds);
+  const external = host.details.useExternalPlayer(target);
+  return <Actions {...props} movie={{ target, durationSeconds, download, external }} />;
 }
+
+const splitLeftWidth = (width: number, episodes: boolean) => Math.round(width * (episodes ? 0.42 : 2 / 3));
 
 /** Web `VariantSelect`: "Version / Stream Quality" dropdown, best first; "(best)" only when one is (D-087). */
 function VariantSelect({ master, value }: { master: MasterDetails; value: VariantInfo }) {
@@ -810,7 +797,6 @@ function DetailsLayout({
   backdrop,
   title,
   watched,
-  play,
   actions,
   main,
   side,
@@ -819,9 +805,7 @@ function DetailsLayout({
   backdrop: string | null | undefined;
   title: string;
   watched?: boolean;
-  /** The Play/Resume button, and Trailer where there is one. */
-  play: ReactNode;
-  /** The icon buttons beside it. */
+  /** Play/Resume and the buttons beside it. */
   actions: ReactNode;
   main: ReactNode;
   side: ReactNode;
@@ -830,13 +814,11 @@ function DetailsLayout({
 }) {
   const split = useContext(SplitLayout);
   if (split)
-    return (
-      <SplitDetails backdrop={backdrop} title={title} watched={watched} play={play} actions={actions} main={main} side={side} list={list} />
-    );
+    return <SplitDetails backdrop={backdrop} title={title} watched={watched} actions={actions} main={main} side={side} list={list} />;
   return (
     <>
       <DetailsHero backdrop={backdrop} title={title} watched={watched}>
-        <Actions play={play} actions={actions} />
+        {actions}
       </DetailsHero>
       <Body main={main} side={side} />
       {list}
@@ -854,7 +836,6 @@ function SplitDetails({
   backdrop,
   title,
   watched,
-  play,
   actions,
   main,
   side,
@@ -863,9 +844,6 @@ function SplitDetails({
   backdrop: string | null | undefined;
   title: string;
   watched?: boolean;
-  /** The Play/Resume button, and Trailer where there is one. */
-  play: ReactNode;
-  /** The icon buttons beside it. */
   actions: ReactNode;
   main: ReactNode;
   side: ReactNode;
@@ -884,7 +862,7 @@ function SplitDetails({
         ]}
       />
       <ScrollView
-        style={[styles.splitLeft, { width: Math.round(width * (list ? 0.42 : 2 / 3)) }]}
+        style={[styles.splitLeft, { width: splitLeftWidth(width, !!list) }]}
         contentContainerStyle={styles.splitLeftContent}
         testID="details-left"
       >
@@ -892,9 +870,7 @@ function SplitDetails({
           {title}
         </Text>
         {watched ? <WatchedTag style={styles.titleTag} testID="details-watched" /> : null}
-        <FocusRow style={[styles.actions, styles.splitActions]} rightOpen={!!list}>
-          <Actions play={play} actions={actions} />
-        </FocusRow>
+        <View style={styles.splitActions}>{actions}</View>
         {main}
         <View style={[styles.side, styles.splitSide]}>{side}</View>
       </ScrollView>
@@ -905,21 +881,6 @@ function SplitDetails({
         </View>
       ) : null}
     </View>
-  );
-}
-
-/**
- * Play/Resume, then the icon buttons in a group of their own that wraps: an icon that does not fit goes under the
- * other icons, not under Play (DECISIONS.md#d-183).
- */
-function Actions({ play, actions }: { play: ReactNode; actions: ReactNode }) {
-  return (
-    <>
-      {play}
-      <View style={styles.iconActions} testID="details-icon-actions">
-        {actions}
-      </View>
-    </>
   );
 }
 
@@ -939,20 +900,22 @@ function DetailsHero({
   const panel = Math.min(850, width - 32);
   const compact = useCompact();
   return (
-    <View style={[styles.hero, { height: Math.min(480, (panel * 9) / 16) }]} testID="details-hero">
+    // At least the picture's shape; a long title makes it higher rather than being cut.
+    <View style={[styles.hero, { minHeight: Math.min(480, (panel * 9) / 16) }]} testID="details-hero">
       {backdrop ? <Image source={{ uri: backdrop }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
       <Gradient
         stops={[
-          { offset: 0.5, color: colors.surface, opacity: 0 },
+          { offset: 0.2, color: colors.surface, opacity: 0 },
+          { offset: 0.6, color: colors.surface, opacity: 0.75 },
           { offset: 1, color: colors.surface },
         ]}
       />
       <View style={[styles.heading, compact && styles.headingCompact]}>
-        <Text style={[styles.title, { fontSize: fluid(width, 26, 4, 45) }]} accessibilityRole="header">
+        <Text style={[styles.title, styles.titleOnPicture, { fontSize: fluid(width, 26, 4, 45) }]} accessibilityRole="header">
           {title}
         </Text>
         {watched ? <WatchedTag style={styles.titleTag} testID="details-watched" /> : null}
-        <FocusRow style={styles.actions}>{children}</FocusRow>
+        {children}
       </View>
     </View>
   );
@@ -1023,13 +986,14 @@ const styles = StyleSheet.create({
   close: { position: 'absolute', top: 16, right: 16, zIndex: 3 },
   loading: { padding: 64 },
   padded: { padding: 32 },
-  hero: { width: '100%', backgroundColor: '#000' },
-  heading: { position: 'absolute', left: 32, right: 32, bottom: 24 },
+  closeOnPicture: { borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.55)' },
+  hero: { width: '100%', backgroundColor: '#000', justifyContent: 'flex-end' },
+  // Room above for the close button, however long the title is.
+  heading: { paddingHorizontal: 32, paddingTop: 72, paddingBottom: 24 },
+  titleOnPicture: { textShadowColor: 'rgba(0,0,0,0.9)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
   // Phones: 16 px sides, the same as the episode list.
-  headingCompact: { left: 16, right: 16 },
+  headingCompact: { paddingHorizontal: 16 },
   title: { color: colors.strong, fontWeight: '700', marginBottom: 16 },
-  actions: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  iconActions: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' },
   body: { paddingTop: 16, paddingHorizontal: 32, paddingBottom: 32, gap: 24 },
   bodyColumns: { flexDirection: 'row' },
   bodyCompact: { paddingHorizontal: 16 },

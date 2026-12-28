@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useCenterOnFocus } from './CenterScroll';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import type { ViewInstance } from 'react-native';
 import { colors, fonts, radius } from './theme';
+import { OptionList } from './OptionList';
 import { Icon } from './Icon';
 import { focus, nextFocus, type FocusDestination } from './focus';
 
@@ -41,6 +42,7 @@ export function Select({
   nextFocusDown?: FocusDestination;
 }) {
   const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
   const [focused, setFocused] = useState(false);
   const current = options.find((option) => option.value === value);
   const centering = useCenterOnFocus();
@@ -78,46 +80,14 @@ export function Select({
         </Text>
         <Icon name="chevronRight" size={18} color={colors.text} />
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.scrim} onPress={() => setOpen(false)} focusable={false}>
-          <View style={styles.panel} accessibilityLabel={label}>
-            <Text style={styles.title}>{label}</Text>
-            <ScrollView>
-              {options.map((option) => (
-                <Option
-                  key={option.value}
-                  label={option.label}
-                  selected={option.value === value}
-                  onPress={() => {
-                    onChange(option.value);
-                    setOpen(false);
-                  }}
-                />
-              ))}
-            </ScrollView>
-          </View>
-        </Pressable>
-      </Modal>
+      <OptionList
+        visible={open}
+        title={label}
+        options={options.map((option) => ({ id: option.value, label: option.label, selected: option.value === value }))}
+        onPick={onChange}
+        onClose={close}
+      />
     </>
-  );
-}
-
-function Option({ label, selected, onPress }: { label: string; selected: boolean; onPress(): void }) {
-  const [focused, setFocused] = useState(false);
-  return (
-    <Pressable
-      accessibilityRole="menuitem"
-      aria-selected={selected}
-      accessibilityLabel={label}
-      hasTVPreferredFocus={selected}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={[styles.option, focused && styles.optionFocused]}
-    >
-      <View style={styles.check}>{selected ? <Icon name="check" size={18} /> : null}</View>
-      <Text style={[styles.optionText, selected && styles.optionSelected]}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -143,29 +113,4 @@ const styles = StyleSheet.create({
   // Only a shrink, never `flex`: `flex: 1` gives the text a zero basis, and Android did not take
   // a `flexBasis: 'auto'` that undid it, so the season and episode version boxes showed no text.
   valueCompact: { flexShrink: 1 },
-  scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center', padding: 16 },
-  panel: {
-    minWidth: 320,
-    maxWidth: 520,
-    maxHeight: '80%',
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    backgroundColor: colors.surface,
-  },
-  title: { color: colors.muted, fontSize: fonts.small, paddingHorizontal: 16, paddingVertical: 8 },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginHorizontal: 4,
-    borderRadius: 8,
-  },
-  optionFocused: { backgroundColor: focus.fill },
-  check: { width: 18 },
-  optionText: { color: colors.text, fontSize: fonts.body },
-  optionSelected: { color: colors.strong, fontWeight: '700' },
 });

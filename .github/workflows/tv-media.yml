@@ -4,6 +4,11 @@ name: TV and phone demos
 # runs on. Start it by hand. The logs and recordings go to apps/tv-app/media/out, to be removed again.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: Film only these features (names from record.sh, space separated); empty films all
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -17,6 +22,8 @@ env:
   E2E_RUN_DIR: /tmp/iptv-e2e
   FAKE_PANEL_DEMO: '1'
   FAKE_PANEL_PNG: '1'
+  FAKE_PANEL_TRAILERS: '1'
+  ONLY: ${{ inputs.only }}
 
 jobs:
   build:
