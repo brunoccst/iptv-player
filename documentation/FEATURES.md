@@ -52,6 +52,10 @@ A file with the sign-in, profiles, parental PIN, watch progress, My List and pla
 
 The provider lists each language, quality and copy of a title separately. The apps group them into one title with several versions: by the cleaned name and year, or by the TMDB id and year (D-133). The cleaned name leaves out a leading article in English, French, Spanish, Italian, German and Dutch ("The", "Le", "La", "El", "Il", "Der", "Das", "Het"…), and a trailing one moves to the front ("Casa de Papel, La" shows as "La Casa de Papel"); "Die", "O" and "As" stay, since English titles start with them (issue #217). Two films of one name and year with different TMDB ids ("The Odyssey" 2026 by Christopher Nolan and by Marcel Walz) stay two titles; a copy without a TMDB id then stays apart from both, since the provider's lists do not say who directed it (issue #187, D-133). Language prefixes such as "EN - ", "|DE| ", "PL = " or "GR - " are read as the version's language, also ones not registered yet (D-090, D-017, D-047). A series opens one of its versions at a time (D-272). The grouping runs in a database on the device (SQLite on TV, phone and desktop, D-121). When the provider renames a title so that it gets a new id, its place on My List and its progress follow it (issue #216).
 
+![A movie with a choice of its versions](media/title-grouping.webp)
+
+![Animation: one title is opened and its versions are listed](media/title-grouping-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/direct/normalizer/parser.ts`, `packages/shared/src/direct/normalizer/matching.ts`, `packages/shared/src/direct/normalizer/pipeline.ts`, `packages/shared/src/direct/sqlLibrary.ts`, `packages/shared/src/direct/reattach.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/LibraryDb.kt`, `apps/desktop/lib/libraryDb.mjs`
@@ -70,6 +74,10 @@ A title with several versions marks the highest quality "(best)"; versions of eq
 
 An "EAR" version (English audio with Arabic subtitles in the picture, D-017) is labelled "ENG (EAR)" and the plain English one "ENG". When English is one of the profile's languages, a title with both starts with the plain English one, whatever their quality; of equally good versions, the plain one is "(best)" (D-087).
 
+![The version picker with the best version marked](media/version-choice-and-best.webp)
+
+![Animation: another version is chosen and then the best one again](media/version-choice-and-best-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/playback/playbackChoices.ts`, `packages/shared/src/stores/libraryStore.ts`, `packages/shared/src/direct/normalizer/pipeline.ts`, `packages/screens/src/DetailsScreen.tsx`
@@ -82,6 +90,10 @@ The library updates itself in the background once a day. When the app opens with
 
 On the TV and phone, new title names are read in the system WebView, outside the app's JavaScript thread, so the app stays responsive while a large library is built; if the WebView is missing or fails, the app reads them itself as before (D-188).
 
+![Home with the message saying what the update changed](media/library-updates.webp)
+
+![Animation: the library is refreshed and a message says how many titles are new](media/library-updates-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/direct/directApiClient.ts`, `packages/shared/src/direct/sqlLibrary.ts`, `packages/shared/src/stores/libraryStore.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/ListReader.kt`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/SecondThread.kt`, `packages/shared/src/direct/nameRow.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/NameParser.kt`, `apps/tv-app/scripts/build-name-parser.mjs`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/LibraryDb.kt`
@@ -91,6 +103,10 @@ On the TV and phone, new title names are read in the system WebView, outside the
 While the library is being organized, a banner floats at the bottom over Home, Movies and Series, with the progress of movies and of series (D-121, D-119).
 
 Offline, a warning with an icon floats at the bottom of every page but the player, My Downloads included. When the provider answers with an error page instead of its data, it says the provider is unavailable instead of offline (D-227), quotes what the provider's page says, and points to the account menu → IPTV account in case the provider moved (D-230).
+
+![A banner saying the provider is unavailable](media/library-banner.webp)
+
+![Animation: the provider stops answering and the banner stays on every page](media/library-banner-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -102,6 +118,10 @@ Offline, a warning with an icon floats at the bottom of every page but the playe
 
 A featured title at the top, then rows: Continue Watching, My List, the [channels watched last](#channels-watched-last), "Top rated of the 100 newest movies" and "Top rated of the 100 newest series" (the 25 best rated, by the provider's ratings, among the 100 titles added last, leaving out a perfect 100 % score, usually a niche title with one review; the app's own rows, so no "See all"; D-040, issue #188) and the provider's categories. On TV and phone a row shows 10 titles and a "See all" card that opens the category's page (D-040); on desktop a row loads 30 titles at a time, more as you scroll it, and its title opens the category's page. On TV the rows are built as the focus moves down, and the focused row is kept in the middle (D-069, D-094, D-040). On desktop, hovering over a row shows ‹ and › arrows that scroll it; the ‹ arrow is hidden while the row is at its beginning and the › arrow at its end, so a row that fits has neither (D-040).
 
+![Home with a featured title and rows of covers](media/home.webp)
+
+![Animation: Home is scrolled down through its rows](media/home-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. Row arrows (‹ ›) are desktop only; TV and phone scroll rows with the remote or a swipe.
 
 **Code:** `packages/shared/src/hooks.ts`, `packages/shared/src/stores/libraryStore.ts`, `packages/screens/src/HomeScreen.tsx`, `packages/screens/src/ui/Row.tsx`, `apps/tv-app/src/screens/HomeScreen.tsx`, `apps/web-player/src/features/home/HomePage.tsx`
@@ -111,6 +131,10 @@ A featured title at the top, then rows: Continue Watching, My List, the [channel
 Home's first row: movies and episodes started but not finished, with how far you got. A card plays from where you stopped, over the title's details page, so Back from the player shows the movie's or the series' details rather than Home (issue #166).
 
 A series is shown by the episode watched last. Once that episode is finished, the card says "Next S1:E5" and plays the next episode not watched yet; after the last episode the series leaves the row, like a finished movie. An episode opened for under 30 seconds (the next-episode countdown starting it, say) does not count, so the series keeps its card. Removing a next-episode card keeps it off the row until another episode of the series is watched; "Mark episode as watched" on it marks the next episode (D-245). A title watched in several versions (languages, qualities) has one card, from the version watched last; an episode finished in any version counts as watched (D-246).
+
+![The Continue Watching row with a started movie and its progress](media/continue-watching.webp)
+
+![Animation: the card is clicked and the movie plays from where it stopped](media/continue-watching-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅.
 
@@ -138,6 +162,10 @@ A grid of titles, loaded as you scroll (D-040), sorted by date added (newest fir
 
 On the TV, opening any page from the top bar (these two, Home, My List, My Downloads, Live TV) leaves the focus there; ↓ goes into the page. Choosing a category or an order moves it to the first title (D-271).
 
+![The Movies grid with its sort order](media/movies-and-series.webp)
+
+![Animation: the movies are sorted by rating and then Series is opened](media/movies-and-series-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/hooks.ts`, `packages/shared/src/stores/libraryStore.ts`, `packages/shared/src/direct/sqlLibrary.ts`, `packages/screens/src/BrowseScreen.tsx`, `packages/screens/src/TitleGrid.tsx`, `apps/tv-app/src/screens/BrowseScreen.tsx`, `apps/web-player/src/features/browse/BrowsePage.tsx`, `apps/web-player/src/features/browse/screenHost.tsx`
@@ -145,6 +173,10 @@ On the TV, opening any page from the top bar (these two, Home, My List, My Downl
 ### Category chips
 
 Above the grid, the categories sit on one line with "Show all" / "Show less"; expanded, they fill a full-width box that scrolls on its own (D-047). On TV the bar shows "All", the categories that fit, ‹ › and "Show all"; pressing "Show all" or "Show less" keeps the focus on the button and the page where it is (D-047).
+
+![Category chips on one line above the grid](media/category-chips.webp)
+
+![Animation: all categories are shown and one is picked](media/category-chips-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: ↓ to Show all · phone: tap · desktop: click; the wheel scrolls the line.
 
@@ -174,6 +206,10 @@ Remotes with red, green, yellow and blue keys: **Red** adds the focused title (a
 
 The page you are on, its category, the search and the open details are part of the address (`#/movies?category=12&details=movies:…`), so a reload brings you back to them instead of Home, and Back from details opened that way shows the page under them. The player is not part of it: a reload during playback comes back to the details behind it (D-025, issue #221).
 
+![A movie details page that survived a reload](media/page-address-desktop.webp)
+
+![Animation: a movie is opened, the page is reloaded and the details are still there](media/page-address-desktop-demo.webp)
+
 **Apps:** TV ➖ · Phone ➖ (pages have no address; Watch Next opens titles there) · Desktop ✅
 
 **Code:** `apps/web-player/src/ui/uiStore.ts`
@@ -184,6 +220,10 @@ The page you are on, its category, the search and the open details are part of t
 
 A title card's menu: Go to details, Mark as watched / not watched (movies and series), Add to / Remove from My List; on Continue Watching also Remove (D-078, D-081). Each option, Cancel included, shows its icon after the text, the same on every app (D-182). TV: hold OK; phone: long touch; desktop: right-click, the menu key or Shift+F10. It opens as a panel in the middle of the screen on every app; Back or Escape closes it (D-221).
 
+![The menu of a title card](media/card-menu.webp)
+
+![Animation: a card is right-clicked and added to My List](media/card-menu-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV: hold OK · phone: long touch · desktop: right-click, the menu key or Shift+F10.
 
 **Code:** `packages/shared/src/playback/watched.ts`, `packages/shared/src/hooks.ts`, `packages/screens/src/CardMenu.tsx`
@@ -191,6 +231,10 @@ A title card's menu: Go to details, Mark as watched / not watched (movies and se
 ### Watched tag
 
 An eye at the bottom right of the cover, and in details, for watched movies and episodes and fully watched series (D-081).
+
+![A cover with the watched eye](media/watched-tag.webp)
+
+![Animation: a movie is marked as watched from its card menu](media/watched-tag-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -201,6 +245,10 @@ An eye at the bottom right of the cover, and in details, for watched movies and 
 At the top left of the cover: "4K" when a version is 4K, or "CAM", "TS", "TC" or "SCR" when every version is a cinema copy, so you know before opening it (D-141). With languages chosen for the profile (Account menu → Language), the tag looks only at the versions in those languages: a title whose English and Portuguese versions are TS still says TS when a French 4K arrives. A title with no version in them is tagged from all its versions (DECISIONS.md#d-235).
 
 Titles on My List (its Home row and its page) carry the same tag: it is read from the library when the list loads.
+
+![Covers tagged 4K and CAM](media/quality-tag.webp)
+
+![Animation: a movie tagged CAM is opened and closed](media/quality-tag-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
@@ -376,6 +424,10 @@ Each profile keeps its last 20 channels. Home's live row lists them; on TV, ↓ 
 ### Titles, channels and programmes
 
 Finds movies, series, live channels and programmes of the TV guide on now or in the next two days, also from guides that leave out when a programme ends (issue #241); a programme plays the channel that shows it (D-130). Hidden categories are still searched (D-110). Movies and series load in pages as you move down; channels and programmes show the first 30 each. Every app filters them by All, Movies, Series or Live TV (D-094, D-047).
+
+![Search results with live channels](media/titles-channels-and-programmes.webp)
+
+![Animation: a word is typed and the results are filtered to Live TV](media/titles-channels-and-programmes-demo.webp)
 
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
