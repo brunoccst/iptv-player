@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **Home during playback updates the TV home screen** (2026-12-28, D-147, issue #423): pressing Home while something played left the Android TV "Play Next" row as it was until the app was opened again. It now updates at once.
 - **Watch from the start is back** (2026-12-28, D-032, issue #413): on channels with recordings, the programme on now can be started from the beginning again. TV: hold OK on it, on Live TV or in the channel list over the video. Phone: **From the start** under it. A channel's programme list over the video opens at what is on now again.
 - **Trailer button** (2026-12-28, D-278): a movie's or series' details show **Trailer** beside Play when there is one. It plays full screen with sound; Back closes it. On the TV, OK pauses and plays.
 - **Guide reminders are back** (2026-12-28, D-184, issue #408): since the new TV guide nothing could set one. TV: hold OK on a programme that has not started; phone: choose it and press **Remind me** under it.

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import {
   appLog,
   continueSlots,
@@ -163,27 +164,37 @@ export function useWatchNextSync(enabled: boolean) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let last = '';
     let latest = 0;
+    const sync = () => {
+      timer = undefined;
+      const run = latest;
+      void currentEntries().then((entries) => {
+        if (!entries || run !== latest) return;
+        const key = JSON.stringify(entries);
+        if (key === last) return;
+        last = key;
+        void syncWatchNext(entries);
+      });
+    };
     const schedule = () => {
       if (timer) clearTimeout(timer);
       // A change also makes entries still being read out of date.
       latest += 1;
-      const run = latest;
-      timer = setTimeout(() => {
-        timer = undefined;
-        void currentEntries().then((entries) => {
-          if (!entries || run !== latest) return;
-          const key = JSON.stringify(entries);
-          if (key === last) return;
-          last = key;
-          void syncWatchNext(entries);
-        });
-      }, WATCH_NEXT_DELAY_MS);
+      // JavaScript timers wait while the app is in the background, so there the row is written at once (issue #423).
+      if (AppState.currentState === 'background') sync();
+      else timer = setTimeout(sync, WATCH_NEXT_DELAY_MS);
     };
+    // Home pressed: what was still waiting is written now.
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state !== 'background' || !timer) return;
+      clearTimeout(timer);
+      sync();
+    });
     schedule();
     const unsubscribe = [stores.session.subscribe(schedule), stores.progress.subscribe(schedule), stores.profilePrefs.subscribe(schedule)];
     return () => {
       if (timer) clearTimeout(timer);
       latest += 1;
+      appState.remove();
       unsubscribe.forEach((stop) => stop());
     };
   }, [enabled]);
