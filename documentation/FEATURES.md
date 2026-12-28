@@ -76,6 +76,10 @@ The provider lists each language, quality and copy of a title separately. The ap
 
 When the grouping gets a title wrong, a title's details have a Split or merge button beside My List (issue #243, D-185). **Split off this version** makes the version shown in the version picker a title of its own. **Merge with another title…** asks for the other title by its name (the list starts with this title's name) and puts it, with all its versions, into this one. A merged title offers **Separate the merged titles**, a split-off one **Put back with its title**. The change is applied to every library update, and reaches your other devices with the next sync and goes into backups (D-223); My List and progress follow the titles they were on. A merge stays when the provider later changes either title's year or TMDB id (issue #311).
 
+![The Split or merge choices over the details of a movie](media/split-or-merge-titles.webp)
+
+![Splitting one version off a movie, which then has its own card](media/split-or-merge-titles-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. Not in the plain web player, which keeps its library in memory (D-185).
 
 **Code:** `packages/shared/src/direct/sqlLibrary.ts`, `packages/shared/src/direct/titleRules.ts`, `packages/shared/src/pairing/pairing.ts`, `packages/shared/src/direct/directApiClient.ts`, `packages/shared/src/hooks.ts`, `packages/screens/src/ui/RegroupButton.tsx`
@@ -418,6 +422,10 @@ FFmpeg decoders for Dolby Digital / Plus and DTS are built in; the account menu 
 
 Hands a movie or episode to another player app with the provider's User-Agent: VLC, MX Player, Just Player and others on TV and phone, VLC in the desktop app (D-057, D-081). From movie details and the episode "…" menu. Not for Kids profiles. On TV and phone, MX Player and Just Player start where you left off, and where any of these players stops is saved as the title's progress when you come back (issue #234). On the computer, VLC starts where you left off, and where it is is saved every minute while it plays and when it closes (D-191, issue #265).
 
+![Movie details with the Open in VLC button](media/open-in-another-player.webp)
+
+![Opening a movie in VLC from its details](media/open-in-another-player-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. TV and phone: any player app · desktop: VLC.
 
 **Code:** `apps/tv-app/src/player/externalPlayer.ts`, `apps/tv-app/src/player/useExternalPlayer.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/TvMediaModule.kt`, `apps/web-player/src/components/vlc.ts`, `apps/desktop/app.mjs`, `apps/desktop/lib/vlc.mjs`
@@ -551,6 +559,10 @@ When a movie on My List was only available as a cinema copy (CAM, TS, TC or SCR,
 
 When a series the profile watched (any episode played, or the series marked watched) gets a new season, Home shows a popup: "New seasons" with the series' cover and a line such as "Season 3 is out" ("Seasons 3 to 4 are out" when more came). **More Info** opens the series, **OK** or Back closes it. Several series are listed in one popup. Each new season is shown once per profile, and a season already dismissed on a synced device is not shown again. Only versions in the profile's content languages count, so a new season that exists only in another language is not announced. A series is first noted without a popup, and a profile already watching the newest season is not told about it. The check runs when the app opens or the profile changes and after each library update; it starts once Home shows its first rows and reads one series at a time, so the popup can appear a little later; the provider's season lists are read again at most every 12 hours. The popup shows on Home only, after the "Better quality on My List" one, never during playback or over details (DECISIONS.md#d-234).
 
+![The New seasons popup on Home with a series and More Info](media/new-seasons-of-watched-series.webp)
+
+![The popup opening on Home and More Info going to the series](media/new-seasons-of-watched-series-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `packages/shared/src/stores/newSeasonsStore.ts`, `packages/shared/src/stores/homeGate.ts`, `packages/shared/src/appContext.ts`, `packages/shared/src/hooks.ts`, `packages/shared/src/pairing/settings.ts`, `packages/screens/src/NewSeasonsDialog.tsx`
@@ -647,6 +659,10 @@ Every app shows a QR code: on the sign-in page, and under account menu → Libra
 
 Each profile's settings go along and end up the same on both devices (D-060): content languages, app language, the subtitles, audio and version last picked, hidden categories, a kids profile's categories, watched series and recently watched channels, plus the automatic-subtitles settings. Where both devices had a different choice, the one made last wins (the scanning device's for choices from before dates were kept). Watched series, guide reminders and recent channels go entry by entry: marking a series not watched or cancelling a reminder stays that way, and recent channels list the last watched first, whichever device watched them (D-229). The parental PIN goes along the same way: setting, changing or removing it reaches the other device (D-229). What belongs to the device stays on it: the TV's audio decoder, the language the device shows before a profile is picked, downloads, and update choices.
 
+![The sign-in page with a QR code and the Scan a code button](media/sign-in-and-sync-by-qr-code.webp)
+
+![A computer scanning the code of a signed-in device and signing itself in](media/sign-in-and-sync-by-qr-code-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. Every app shows the code; phones, tablets and computers with a camera also scan one.
 
 **Code:** `packages/shared/src/pairing/pairing.ts`, `packages/shared/src/pairing/settings.ts`, `packages/shared/src/pairing/sealed.ts`, `packages/shared/src/pairing/usePairingServer.ts`, `apps/tv-app/src/pairing/pairing.ts`, `apps/tv-app/src/pairing/PairingDialogs.tsx`, `apps/tv-app/src/screens/LoginScreen.tsx`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/PairingServer.kt`, `apps/web-player/src/features/pairing/SyncWithPhone.tsx`, `apps/web-player/src/features/pairing/WebcamScanner.tsx`, `apps/web-player/src/features/pairing/pairing.ts`, `apps/desktop/app.mjs`, `apps/desktop/lib/remoteServer.mjs`
@@ -654,6 +670,10 @@ Each profile's settings go along and end up the same on both devices (D-060): co
 ### Staying in sync with the TV
 
 After a phone, tablet or computer has scanned the TV's code once, it keeps its profiles, progress and My List in step with that TV on its own (issue #227, D-186): when the app opens, when it comes back to the front, and every 10 minutes while it is open, as long as the TV app is open on the same home network. The TV merges and answers with the merged lists, so two phones paired with the same TV also end up the same through it. Per title the newest progress wins. Removing a title from My List or Continue watching, or deleting a profile, carries over too; adding the title again later brings it back. A renamed profile keeps the name it was given last. Profile settings (languages, subtitles, hidden categories and the like) sync too, each keeping the choice made last (D-225), and so do watched series, guide reminders, recent channels and the parental PIN (D-229). When the router gives the TV a new address, the other devices find it again on the home network on their own (D-239). The computer works the same way (D-240): a phone or tablet that scans the desktop app's code keeps in step with that computer too, while the app is open or waits in the tray, so phone and computer stay the same with the TV off. A phone paired with both syncs with each, so the three end up the same. Two phones that share no TV or computer don't sync on their own (issue #268).
+
+![My List on a computer with a title added on the other device](media/staying-in-sync-with-the-tv.webp)
+
+![A title added on the other device appearing in My List when the window comes back](media/staying-in-sync-with-the-tv-demo.webp)
 
 **Apps:** TV ✅ (the other devices sync with it) · Phone ✅ · Desktop ✅ (syncs with the TV, and phones sync with it)
 
@@ -739,6 +759,10 @@ On a phone paired with a TV, Log → **Get TV log** fetches the TV's log over th
 
 The apps look for new versions in this repository's releases (D-062, D-073): TV and phone download the APK, check it and open the Android installer; the desktop app installs updates itself on Windows and with the AppImage, and points to the download on macOS and with the .deb. While an accepted update downloads, the TV and phone show its percentage in the update dialog, and the desktop app at the top right of the window and on its taskbar icon, until it asks to restart (D-073). Account menu → App → Check for updates. Each release says what is new (D-143). If an installed app cannot start at all (a broken build), it shows "The app could not start" with the error and an Update now button (the desktop app also has Download from GitHub), so the fixed version installs without reinstalling by hand (D-251). The web player in a browser has no installed copy to update.
 
+![The download percentage of an update at the top right of the window](media/app-updates.webp)
+
+![Checking for updates and the new version downloading](media/app-updates-demo.webp)
+
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅
 
 **Code:** `apps/tv-app/src/update/updates.ts`, `apps/tv-app/src/update/UpdateDialog.tsx`, `apps/tv-app/src/start/guardedRoot.tsx`, `apps/tv-app/src/start/StartFailedScreen.tsx`, `apps/tv-app/index.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/AppUpdater.kt`, `apps/desktop/main.mjs`, `apps/desktop/app.mjs`, `apps/desktop/rescue.mjs`, `apps/desktop/rescue-preload.cjs`, `apps/desktop/preload.cjs`, `apps/web-player/src/features/shell/UpdateProgress.tsx`, `scripts/release-notes.mjs`
@@ -762,6 +786,10 @@ Account menu → Close the app ends the app completely, like "Force stop" in the
 ### Start with the computer (desktop)
 
 Account menu → App → **Start with the computer** turns it on or off with **Save** (D-232). When on, the app opens in the tray (the menu bar on macOS) when you sign in to the computer, without a window, and closing the window keeps it there instead of quitting. Guide reminders then still show, as a system notification and the dialog, and downloads go on; clicking the notification or the tray icon opens the window, and **Quit** in the tray icon's menu ends the app (issue #309, D-226).
+
+![The Start with the computer dialog with its box ticked](media/start-with-the-computer-desktop.webp)
+
+![Ticking Start with the computer and saving](media/start-with-the-computer-desktop-demo.webp)
 
 **Apps:** TV ➖ (the TV app runs while the TV is on; Android TV shows notifications poorly) · Phone ➖ (Android alarms show reminders with the app closed, D-222) · Desktop ✅
 
