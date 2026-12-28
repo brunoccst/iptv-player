@@ -259,6 +259,25 @@ test('the channel guide stays open when the connection check answers after it (i
   await expect(panel).toBeVisible();
 });
 
+test('a reminder is set and cleared on a programme that has not started (issue #408)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Live TV' }).click();
+  const guide = page.getByTestId('live-main');
+  await guide.getByTestId('live-categories').getByRole('tab', { name: 'Sports', exact: true }).click();
+  await guide.getByTestId('live-channels').getByTestId('live-channel-0').click();
+  const schedule = guide.getByTestId('epg-schedule');
+  // The card after the one on now (●) has not started.
+  const cards = schedule.getByTestId(/^epg-programme-/);
+  await expect(cards.filter({ has: page.getByText('●') })).toBeVisible();
+  const labels = await cards.allInnerTexts();
+  const next = cards.nth(labels.findIndex((text) => text.includes('●')) + 1);
+  await next.click();
+  await schedule.getByRole('button', { name: 'Remind me' }).click();
+  await expect(next).toContainText('🔔');
+  await page.screenshot({ path: 'test-results/guide-reminder.png' });
+  await schedule.getByRole('button', { name: 'Cancel reminder' }).click();
+  await expect(next).not.toContainText('🔔');
+});
+
 test("catch-up: a past programme plays from the channel's recording, with seeking and no LIVE tag (issue #226)", async ({ page }) => {
   page.on('console', (msg) => console.log(`[BROWSER] ${msg.type()}: ${msg.text()}`));
   await page.getByRole('button', { name: 'Live TV' }).click();
