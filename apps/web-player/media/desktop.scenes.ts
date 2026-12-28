@@ -252,3 +252,25 @@ test('staying-in-sync-with-the-tv', async () => {
     await picture(page, 'staying-in-sync-with-the-tv');
   });
 });
+
+/** The TV's screens for the Play on TV mock (play-on-tv.py): a computer shows the same code, with its own words. */
+test('play-on-tv tv screens', async () => {
+  test.skip(!process.env.MOCK_OUT, 'run media/play-on-tv.sh');
+  const { page } = await launch();
+  await signIn(page);
+  await page.screenshot({ path: path.join(process.env.MOCK_OUT!, 'tv-home.png'), style: 'body ~ div { display: none !important }' });
+  await menu(page, 'Library & devices', 'Sync with another device');
+  await expect(page.getByTestId('pairing-qr')).toBeVisible();
+  await page
+    .getByRole('dialog')
+    .locator('p')
+    .first()
+    .evaluate((text) => {
+      text.textContent =
+        'Scan this code with the app on another phone or tablet: account menu → Sync with another device → Scan a code. Profiles, My List and watch progress are merged on both devices; playback settings stay on each device.';
+    });
+  await page.mouse.move(0, 0);
+  const code = (await page.getByTestId('pairing-qr').boundingBox())!;
+  await page.screenshot({ path: path.join(process.env.MOCK_OUT!, 'tv-code.png'), style: 'body ~ div { display: none !important }' });
+  console.log(`CODE ${code.x} ${code.y} ${code.width} ${code.height}`);
+});

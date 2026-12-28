@@ -172,7 +172,7 @@ A series is shown by the episode watched last. Once that episode is finished, th
 
 ### Continue watching on the TV home screen
 
-The Android TV home screen shows the active profile's Continue Watching in its "Play Next" row (Watch Next), up to 10 titles, newest first, with the provider's cover (else the app icon) and how far you got. Once a series' last watched episode is finished, the row offers the next one instead, like Home's "Next S1:E5" card; it needs the series' episode list to be on the device already, which Home and the series' page keep there. Choosing one opens the app and plays from where you stopped (a next episode from its start), over the title's details page, like the card on Home. The row follows a few seconds after playback stops; a finished movie, a series after its last episode, or a title removed from Continue Watching leaves it. The row is not per profile: switching profiles replaces the titles, the profile picker and signing out empty it. A title of another profile, or one no longer in Continue Watching, opens Home. A title removed in the home screen's own menu stays away until it is watched again. Live channels are not added. The Google TV home screen (Chromecast with Google TV, Google TV TVs) does not show the row: its "Continue watching" takes only apps Google onboards to its Engage SDK (issue #320). Google's "For you" and "Top picks" rows and the hero carousel are filled by Google from its catalog partners; apps cannot add to them (issue #165, D-147).
+The Android TV home screen shows the active profile's Continue Watching in its "Play Next" row (Watch Next), up to 10 titles, newest first, with the provider's cover (else the app icon) and how far you got. Once a series' last watched episode is finished, the row offers the next one instead, like Home's "Next S1:E5" card; it needs the series' episode list to be on the device already, which Home and the series' page keep there. Choosing one opens the app and plays from where you stopped (a next episode from its start), over the title's details page, like the card on Home. The row follows a few seconds after playback stops, or at once when you press Home; a finished movie, a series after its last episode, or a title removed from Continue Watching leaves it. The row is not per profile: switching profiles replaces the titles, the profile picker and signing out empty it. A title of another profile, or one no longer in Continue Watching, opens Home. A title removed in the home screen's own menu stays away until it is watched again. Live channels are not added. The Google TV home screen (Chromecast with Google TV, Google TV TVs) does not show the row: its "Continue watching" takes only apps Google onboards to its Engage SDK (issue #320). Google's "For you" and "Top picks" rows and the hero carousel are filled by Google from its catalog partners; apps cannot add to them (issue #165, D-147).
 
 ![The Play Next row of the Android TV home screen with a movie to resume](media/continue-watching-on-the-tv-home-screen.webp)
 
@@ -738,6 +738,12 @@ After a phone, tablet or computer has scanned the TV's code once, it keeps its p
 ### Play on TV
 
 After pairing, the phone app starts a title on the TV (D-061). When the TV got a new address from the router, the phone finds it again on the home network (D-239).
+
+![Mock-up, filmed as by hand: a phone beside a TV says "Playing on Living room TV" while the TV plays the film](media/play-on-tv.webp)
+
+![Animation, a mock-up: a phone scans the TV's QR code, its TV button is tapped and the film starts on the TV](media/play-on-tv-demo.webp)
+
+[▶ Watch with sound](https://brunoccst.github.io/iptv-player/?v=play-on-tv) (a mock-up around the app's screens, not a recording of a real TV).
 
 **Apps:** TV ✅ receives · Phone ✅ sends · Desktop ➖
 

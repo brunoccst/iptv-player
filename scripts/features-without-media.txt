@@ -1,3 +1,0 @@
-# Features in documentation/FEATURES.md that have no picture and animation yet (DECISIONS.md#d-276).
-# The list only shrinks: never add a line. The last backfill PR deletes this file.
-play-on-tv

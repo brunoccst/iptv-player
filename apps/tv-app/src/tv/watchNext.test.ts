@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import type { ProgressDto } from '@iptv/shared';
 import type { WatchNextEntry, WatchNextRow } from '../../modules/tv-media';
 import { api, navStore, stores } from '../appContext';
@@ -251,5 +252,46 @@ describe('Keeping the row in step', () => {
     await act(async () => stores.session.getState().selectProfile(null));
     await settle();
     expect(nativeState.watchNext).toEqual([]);
+  });
+
+  it('writes at once when Home is pressed, without waiting for a timer (issue #423)', async () => {
+    setupApp();
+    await stores.progress.getState().load('p1');
+    jest.useFakeTimers();
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      listeners.push(listener as (state: AppStateStatus) => void);
+      return { remove: jest.fn() };
+    });
+    const before = AppState.currentState as AppStateStatus;
+    const leave = (state: AppStateStatus) => Object.defineProperty(AppState, 'currentState', { value: state, configurable: true });
+    leave('active');
+    // No timer is advanced: in the background none would fire.
+    const flush = () =>
+      act(async () => {
+        for (let i = 0; i < 10; i++) await Promise.resolve();
+      });
+    const watched = (itemId: string) =>
+      act(async () =>
+        stores.progress.setState({
+          profileId: 'p1',
+          items: { data: [progress({ itemId })], status: 'success', error: null, updatedAt: 0 },
+        }),
+      );
+    nativeState.reset();
+    await renderHook(() => useWatchNextSync(true));
+
+    await watched('101');
+    expect(nativeState.watchNext).toEqual([]);
+    leave('background');
+    await act(async () => listeners.forEach((listener) => listener('background')));
+    await flush();
+    expect(nativeState.watchNext.map((r) => r.id)).toEqual([watchNextId('p1', movie)]);
+
+    // The player's last save can reach the store after the app left.
+    await watched('103');
+    await flush();
+    expect(nativeState.watchNext.map((r) => r.id)).toEqual([watchNextId('p1', { kind: 'movie', itemId: '103' })]);
+    leave(before);
   });
 });
