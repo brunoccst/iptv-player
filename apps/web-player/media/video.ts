@@ -16,30 +16,35 @@ interface Sound {
  */
 export async function listen(page: Page) {
   await page.addInitScript(() => {
+    let graph: { audio: AudioContext; output: MediaStreamAudioDestinationNode; source?: MediaStreamAudioSourceNode };
     addEventListener(
       'playing',
       (event) => {
         const element = event.target as HTMLVideoElement & { captureStream(): MediaStream };
         const state = window as unknown as { stopSound?: () => Promise<{ startedAt: number; base64: string }> };
-        if (state.stopSound) return;
-        // Through an audio graph, so pauses and seeks are recorded as silence and the timing holds.
-        const audio = new AudioContext();
-        const output = audio.createMediaStreamDestination();
-        audio.createMediaStreamSource(element.captureStream()).connect(output);
-        const recorder = new MediaRecorder(output.stream, { mimeType: 'audio/webm;codecs=opus' });
-        const chunks: Blob[] = [];
-        recorder.ondataavailable = (data) => chunks.push(data.data);
-        const startedAt = Date.now();
-        recorder.start();
-        state.stopSound = () =>
-          new Promise((resolve) => {
-            recorder.onstop = () => {
-              const reader = new FileReader();
-              reader.onload = () => resolve({ startedAt, base64: String(reader.result).split(',')[1]! });
-              reader.readAsDataURL(new Blob(chunks));
-            };
-            recorder.stop();
-          });
+        if (!graph) {
+          // One audio graph for the whole scene, so pauses, seeks and changes of episode are recorded as silence.
+          const audio = new AudioContext();
+          graph = { audio, output: audio.createMediaStreamDestination() };
+          const recorder = new MediaRecorder(graph.output.stream, { mimeType: 'audio/webm;codecs=opus' });
+          const chunks: Blob[] = [];
+          recorder.ondataavailable = (data) => chunks.push(data.data);
+          const startedAt = Date.now();
+          recorder.start();
+          state.stopSound = () =>
+            new Promise((resolve) => {
+              recorder.onstop = () => {
+                const reader = new FileReader();
+                reader.onload = () => resolve({ startedAt, base64: String(reader.result).split(',')[1]! });
+                reader.readAsDataURL(new Blob(chunks));
+              };
+              recorder.stop();
+            });
+        }
+        // A new source each time it starts: another episode brings another video element or audio track.
+        graph.source?.disconnect();
+        graph.source = graph.audio.createMediaStreamSource(element.captureStream());
+        graph.source.connect(graph.output);
       },
       true,
     );

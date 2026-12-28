@@ -45,3 +45,43 @@ test('playback-controls', async ({ page }) => {
     await pause(page, 1200);
   });
 });
+
+test('audio-subtitles-versions-and-episodes', async ({ page }) => {
+  await video(page, 'audio-subtitles-versions-and-episodes', async () => {
+    await click(page, page.getByRole('button', { name: 'Series', exact: true }));
+    await click(page, title(page, 'Signal North'));
+    await click(
+      page,
+      details(page)
+        .getByRole('button', { name: /^Play .*Pilot/ })
+        .first(),
+    );
+    await expectPlaying(page);
+    await pause(page, 2500);
+    await page.mouse.move(640, 420, { steps: 5 });
+    await click(page, page.getByRole('button', { name: 'Audio', exact: true }));
+    await pause(page, 1500);
+    const panel = page.getByRole('dialog', { name: /Audio, subtitles/ });
+    await click(page, panel.getByRole('button', { name: 'Episodes' }));
+    await pause(page, 1500);
+    await click(page, panel.getByRole('button', { name: /S01E02/ }));
+    await expectPlaying(page);
+    await pause(page, 3000);
+  });
+});
+
+test('picture-in-picture', async ({ page }) => {
+  await video(page, 'picture-in-picture', async () => {
+    await click(page, page.getByRole('button', { name: 'Movies', exact: true }));
+    await click(page, title(page, 'Night Freight'));
+    await click(page, details(page).getByRole('button', { name: 'Play' }));
+    await expectPlaying(page);
+    await pause(page, 2000);
+    await page.mouse.move(640, 420, { steps: 5 });
+    await click(page, page.getByRole('button', { name: 'Picture in picture' }));
+    await expect(page.getByRole('button', { name: 'Exit picture in picture' })).toBeVisible();
+    await pause(page, 3500);
+    await click(page, page.getByRole('button', { name: 'Exit picture in picture' }));
+    await pause(page, 1500);
+  });
+});
