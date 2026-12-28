@@ -9,6 +9,14 @@ Monorepo for an IPTV player: an Android TV and phone app and a desktop app (Wind
 the apps talk to your IPTV provider directly and keep everything on the device ([D-088](./documentation/DECISIONS.md#d-088)).
 Everything is TypeScript. The product name is configurable (`APP_NAME` in `.env`).
 
+## See it
+
+Pick a title and watch. All pictures use invented titles and our own music.
+
+![Animation: a movie is skipped ahead and the timeline shows a preview of the moment under the mouse](documentation/media/playback-controls-demo.webp)
+
+[▶ Watch with sound](https://brunoccst.github.io/iptv-player/?v=playback-controls) · what every part does: [FEATURES.md](documentation/FEATURES.md)
+
 ## Install the apps
 
 No repository or commands needed. The apps talk to your IPTV provider directly; sign in with its address, username and password.
@@ -100,6 +108,7 @@ Each app talks to the provider itself, groups the titles into one library on the
 | `apps/web-player/src/offline` | Desktop downloads: Service Worker serves AES-GCM encrypted chunks from the Cache API (D-024). |
 | `apps/web-player/src/ui` | View store with browser history, play/download targets, error text. |
 | `apps/web-player/e2e` | Playwright tests against a production build and the fake panel. |
+| `apps/web-player/media` | Takes the features' pictures and animations from the desktop app's screens (`npm run media --workspace=@iptv/web-player`, needs ffmpeg) and the videos with sound (`media/record.sh`, Linux with Xvfb). |
 | `apps/desktop` | Electron app; not an npm workspace (own lock file). `main.mjs` (start guard), `app.mjs` (main process), `preload.cjs` (`window.iptvDesktop`), `rescue.mjs`. |
 | `apps/desktop/lib` | Library database, FFmpeg conversion (D-189), VLC, Play on TV server, pure helpers. |
 | `packages/shared` | Shared TypeScript, source only. No DOM, no React Native. Import from `@iptv/shared`. |
@@ -116,7 +125,8 @@ Each app talks to the provider itself, groups the titles into one library on the
 | `packages/shared/src/testing` | Fake data and fake panel for unit tests. |
 | `packages/screens/src` | React Native screens and dialogs shared by every app; each app registers a `ScreenHost` (`host.tsx`). |
 | `packages/screens/src/ui` | Shared building blocks. `.web.tsx` files replace their namesake on the desktop. |
-| `tools/fake-xtream-server` | Fake Xtream panel with test media (Python standard library). |
+| `tools/fake-xtream-server` | Fake Xtream panel with test media (Python standard library). `FAKE_PANEL_DEMO=1` serves invented titles, covers and our own music for demos. |
+| `docs` | The GitHub Pages site: one player page for the videos with sound (`docs/video`). |
 | `scripts` | Dev start, e2e stack, lint checks, release notes, app versions, icons, signing key. |
 | `.github/workflows` | CI, listed below. |
 | `documentation` | [`FEATURES.md`](./documentation/FEATURES.md) (what the apps do and where each feature lives in the code), [`DECISIONS.md`](./documentation/DECISIONS.md) (why), [`RELEASE-NOTES.md`](./documentation/RELEASE-NOTES.md). Known issues and plans are [GitHub issues](https://github.com/brunoccst/iptv-player/issues) (D-174). |

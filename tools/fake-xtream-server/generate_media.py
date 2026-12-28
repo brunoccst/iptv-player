@@ -9,6 +9,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import demo_music
+
 HERE = Path(__file__).resolve().parent
 MEDIA = HERE / "media"
 
@@ -94,11 +96,28 @@ def progressive(ffmpeg: str, name: str, seconds: int, size: str, codec: str, ton
     run(ffmpeg, seconds, size, codec, [*args, str(MEDIA / f"{name}.{extension}")], tone)
 
 
+def demo_movie(ffmpeg: str) -> None:
+    """Ten minutes of slowly moving colours and our own music (demo_music.py): calmer in a picture than the test pattern (VP9, HLS)."""
+    target = MEDIA / "demo-movie"
+    target.mkdir(parents=True, exist_ok=True)
+    source = "gradients=s=640x360:r=10:d=600:n=3:c0=0x0b1d3a:c1=0xe0745a:c2=0xf7d59c:speed=0.02"
+    music = target / "music.wav"
+    demo_music.write(music, 600)
+    inputs = ["-f", "lavfi", "-i", source, "-i", str(music), "-t", "600"]
+    codec = ["-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-b:v", "150k", "-g", "20", "-c:a", "libopus"]
+    hls_options = ["-f", "hls", "-hls_time", "2", "-hls_playlist_type", "vod", "-hls_segment_type", "fmp4"]
+    names = ["-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", "seg_%03d.m4s", "index.m3u8"]
+    subprocess.run([ffmpeg, "-y", "-loglevel", "error", *inputs, *codec, *hls_options, *names], check=True, cwd=target)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--codec", choices=["vp9", "h264"], default="vp9")
+    parser.add_argument("--demo", action="store_true", help="only the demo library's video (D-276); keeps the rest")
     args = parser.parse_args()
     ffmpeg = find_ffmpeg()
+    if args.demo:
+        return demo_movie(ffmpeg)
     shutil.rmtree(MEDIA, ignore_errors=True)
 
     hls(ffmpeg, "movie-hls", 30, "640x360", args.codec, 440)
