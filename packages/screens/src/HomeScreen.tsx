@@ -21,6 +21,7 @@ import {
 } from '@iptv/shared';
 import { TitleMenu } from './CardMenu';
 import { useScreenHost, useTakesFocus } from './host';
+import { createFlag, type Flag } from './ui/flag';
 import { TitleCard } from './TitleCard';
 import { FocusButton } from './ui/FocusButton';
 import { FocusRow, RowFocus } from './ui/FocusRow';
@@ -33,6 +34,8 @@ import { Trailer } from './ui/Trailer';
 const WEB = Platform.OS === 'web';
 /** Movies the hero picks its featured title from. */
 const HERO_CANDIDATES = 30;
+/** Phones: scrolled this far down, the hero is mostly off the screen and its trailer stops (D-276). */
+const HERO_AWAY_Y = 200;
 /** Home rows show only the first titles; the "See all" card at the end opens the full list. */
 const ROW_SIZE = WEB ? 30 : 10;
 const MOVIE_ROWS = 6;
@@ -84,6 +87,8 @@ export function HomeScreen({ banner, overlay }: { banner?: ReactNode; overlay?: 
   const scroll = useRef<ScrollViewInstance>(null);
   const [shownRows, setShownRows] = useState(FIRST_ROWS);
   const [rowShown] = useState(firstRowLogger);
+  // TV and phone: the user moved down from the hero, so its trailer stops (D-276). Not state: Home would redraw.
+  const [heroAway] = useState(createFlag);
   // The row below the focused one always exists, so the D-pad can move down into it.
   const showThrough = (index: number) => setShownRows((count) => Math.max(count, index + 1 + ROWS_AHEAD));
   // Where each row sits in the page, so a focused row can be scrolled to the middle of the screen (TV).
@@ -140,6 +145,7 @@ export function HomeScreen({ banner, overlay }: { banner?: ReactNode; overlay?: 
         value={
           Platform.isTV
             ? () => {
+                heroAway.set(true);
                 showThrough(index);
                 centerRow(row.key);
               }
@@ -156,7 +162,7 @@ export function HomeScreen({ banner, overlay }: { banner?: ReactNode; overlay?: 
   if (WEB) {
     return (
       <View testID="home-screen">
-        {loading ? <LibraryLoading /> : <Hero candidates={featured} />}
+        {loading ? <LibraryLoading /> : <Hero candidates={featured} away={heroAway} />}
         <View style={firstRow}>
           {banner}
           {rows.slice(0, shownRows).map(renderRow)}
@@ -191,7 +197,14 @@ export function HomeScreen({ banner, overlay }: { banner?: ReactNode; overlay?: 
             <LibraryLoading />
           ) : (
             // Up from the first row lands on Play: show the whole banner, Android left it scrolled off (D-069).
-            <Hero candidates={featured} onFocus={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
+            <Hero
+              candidates={featured}
+              away={heroAway}
+              onFocus={() => {
+                heroAway.set(false);
+                scroll.current?.scrollTo({ y: 0, animated: true });
+              }}
+            />
           )}
           {banner}
           {rows.slice(0, shownRows).map(renderRow)}
@@ -212,7 +225,7 @@ export function HomeScreen({ banner, overlay }: { banner?: ReactNode; overlay?: 
         keyExtractor={(row) => row.key}
         ListHeaderComponent={
           <>
-            {loading ? <LibraryLoading /> : <Hero candidates={featured} />}
+            {loading ? <LibraryLoading /> : <Hero candidates={featured} away={heroAway} />}
             {banner}
           </>
         }
@@ -224,7 +237,10 @@ export function HomeScreen({ banner, overlay }: { banner?: ReactNode; overlay?: 
         maxToRenderPerBatch={2}
         windowSize={5}
         scrollEventThrottle={100}
-        onScroll={(event) => onScroll(event.nativeEvent.contentOffset.y)}
+        onScroll={(event) => {
+          heroAway.set(event.nativeEvent.contentOffset.y > HERO_AWAY_Y);
+          onScroll(event.nativeEvent.contentOffset.y);
+        }}
       />
       {overlay}
     </View>
@@ -385,8 +401,8 @@ function LibraryLoading() {
   );
 }
 
-/** Featured movie: backdrop with two shades, big title, plot, Play and More Info; on desktop a muted trailer (D-025). */
-function Hero({ candidates, onFocus }: { candidates: MasterCard[]; onFocus?(): void }) {
+/** Featured movie: backdrop with two shades, big title, plot, Play and More Info; then a muted trailer (D-025, D-276). */
+function Hero({ candidates, away, onFocus }: { candidates: MasterCard[]; away: Flag; onFocus?(): void }) {
   const { hooks, openDetails, play: playTarget } = useScreenHost();
   const { featured, meta, play, backdrop } = hooks.useHeroTitle(candidates);
   const takesFocus = useTakesFocus();
@@ -400,7 +416,7 @@ function Hero({ candidates, onFocus }: { candidates: MasterCard[]; onFocus?(): v
   return (
     <View style={[styles.hero, { height: heroHeight }]} role="region" accessibilityLabel={t('Featured')} testID="hero">
       {backdrop ? <Image source={{ uri: backdrop }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
-      <Trailer youtubeId={meta.data?.trailerYoutubeId} title={featured.title} />
+      <Trailer youtubeId={meta.data?.trailerYoutubeId} title={featured.title} away={away} />
       <Gradient
         angle={77}
         stops={[

@@ -100,6 +100,7 @@ Each app talks to the provider itself, groups the titles into one library on the
 | `apps/web-player/src/offline` | Desktop downloads: Service Worker serves AES-GCM encrypted chunks from the Cache API (D-024). |
 | `apps/web-player/src/ui` | View store with browser history, play/download targets, error text. |
 | `apps/web-player/e2e` | Playwright tests against a production build and the fake panel. |
+| `apps/web-player/demos` | Scripts that remake the pictures and animations in `documentation/media`. |
 | `apps/desktop` | Electron app; not an npm workspace (own lock file). `main.mjs` (start guard), `app.mjs` (main process), `preload.cjs` (`window.iptvDesktop`), `rescue.mjs`. |
 | `apps/desktop/lib` | Library database, FFmpeg conversion (D-189), VLC, Play on TV server, pure helpers. |
 | `packages/shared` | Shared TypeScript, source only. No DOM, no React Native. Import from `@iptv/shared`. |

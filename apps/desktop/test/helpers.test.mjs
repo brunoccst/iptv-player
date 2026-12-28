@@ -8,6 +8,7 @@ import {
   contentType,
   fillText,
   isNewer,
+  isYouTube,
   keyFile,
   lanAddress,
   pairingUrl,
@@ -47,6 +48,15 @@ test('lets the app read provider answers and sends them as a player', () => {
     Accept: '*/*',
     'User-Agent': 'VLC/3.0.21',
   });
+});
+
+test('leaves the YouTube trailer player requests alone', () => {
+  assert.equal(isYouTube({ url: 'https://www.youtube-nocookie.com/embed/abc' }), true);
+  assert.equal(isYouTube({ url: 'https://rr1---sn.googlevideo.com/videoplayback' }), true);
+  assert.equal(isYouTube({ url: 'https://www.gstatic.com/x.js', referrer: 'https://www.youtube-nocookie.com/embed/abc' }), true);
+  assert.equal(isYouTube({ url: 'https://play.google.com/log', frame: { url: 'https://www.youtube.com/embed/abc' } }), true);
+  assert.equal(isYouTube({ url: 'http://provider.example/live/1.ts', referrer: 'http://127.0.0.1:5000/', frame: null }), false);
+  assert.equal(isYouTube({ url: 'http://youtube.com.provider.example/a', referrer: '' }), false);
 });
 
 test('stores each key in its own file with a safe name', () => {

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -119,6 +120,11 @@ class TvMediaModule : Module() {
     /** The rows of a query as a JSON array of arrays; `params` is a JSON array (D-121). */
     AsyncFunction("dbQuery") { sql: String, params: String, promise: Promise ->
       LibraryDb.query(context, sql, params, promise)
+    }
+
+    /** True on mobile data and on Wi-Fi the user marked as metered (DECISIONS.md#d-276). */
+    Function("isNetworkMetered") {
+      (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
     }
 
     /** The native crash of the last run (stack trace), once; null when it ended normally (D-039). */
@@ -426,6 +432,17 @@ class TvMediaModule : Module() {
 
     // A second view, after the player (the module's default view): `requireNativeViewManager('TvMedia', 'HeldKeyView')`.
     View(HeldKeyView::class) {}
+
+    // The Home trailer's WebView (DECISIONS.md#d-276): `requireNativeViewManager('TvMedia', 'TrailerView')`.
+    View(TrailerView::class) {
+      Events("onTrailerState")
+
+      Prop("html") { view: TrailerView, html: String? ->
+        view.load(html)
+      }
+
+      OnViewDestroys { view: TrailerView -> view.release() }
+    }
   }
 
   companion object {

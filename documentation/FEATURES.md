@@ -106,6 +106,18 @@ A featured title at the top, then rows: Continue Watching, My List, the [channel
 
 **Code:** `packages/shared/src/hooks.ts`, `packages/shared/src/stores/libraryStore.ts`, `packages/screens/src/HomeScreen.tsx`, `packages/screens/src/ui/Row.tsx`, `apps/tv-app/src/screens/HomeScreen.tsx`, `apps/web-player/src/features/home/HomePage.tsx`
 
+### Home trailer
+
+When the featured movie has a trailer on YouTube (from the provider), it plays muted over the picture, 3 seconds after Home shows, and fades in once it really plays; a removed or blocked one leaves the picture. On TV and phone it plays once, and stops when you move down to the rows, scroll away, open details or the account menu, or leave the app; it starts over when you are back. Phones play it on Wi-Fi only. On desktop it loops (D-025, D-276).
+
+![The desktop Home with a muted trailer playing over the featured movie](media/trailer-home-desktop.webp)
+
+The trailer in the picture is a drawing that stands in for YouTube. Remake it with `apps/web-player/demos` (see its `playwright.config.ts`).
+
+**Apps:** TV ✅ · Phone ✅ · Desktop ✅.
+
+**Code:** `packages/screens/src/ui/Trailer.tsx`, `packages/screens/src/ui/Trailer.web.tsx`, `packages/screens/src/ui/trailerPage.ts`, `apps/tv-app/modules/tv-media/android/src/main/java/expo/modules/tvmedia/TrailerView.kt`, `packages/shared/src/direct/youtube.ts`, `apps/desktop/lib/helpers.mjs`
+
 ### Continue Watching
 
 Home's first row: movies and episodes started but not finished, with how far you got. A card plays from where you stopped, over the title's details page, so Back from the player shows the movie's or the series' details rather than Home (issue #166).

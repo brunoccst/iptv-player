@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { Platform } from 'react-native';
 import { BackupDialog, setScreenHost, type DownloadEntry, type ScreenHost, type TvPlayerViewComponent } from '@iptv/screens';
-import { TvPlayerView } from '../modules/tv-media';
+import { TrailerView, TvPlayerView } from '../modules/tv-media';
+import { currentRoute } from './navigation/navStore';
 
 const NO_NOTES: string[] = [];
 import { api, appContext, downloadsStore, navStore, stores } from './appContext';
@@ -165,6 +166,12 @@ const host: ScreenHost = {
   openedFromNav: () => navStore.getState().openedFromNav,
   useRemote,
   heldKeyView: HeldKeyView,
+  trailer: {
+    View: TrailerView,
+    // Phones play it on Wi-Fi only (DECISIONS.md#d-276).
+    allowed: () => Platform.isTV || !TvMedia.isNetworkMetered(),
+    useCovered: () => useNav((s) => currentRoute(s).name !== 'section' || s.menuOpen),
+  },
   useNavFocusTarget,
   Page: function Page({ children, testID }) {
     const navH = useNavHeight();

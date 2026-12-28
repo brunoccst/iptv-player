@@ -260,6 +260,21 @@ export interface ScreenHost {
   blurLiveChannel?(id: string): void;
   /** TV: the native TvPlayerView component (react-native-tvos); null on other platforms. */
   tvPlayerView?: TvPlayerViewComponent;
+  /**
+   * TV and phone: the Home trailer's native player (DECISIONS.md#d-276). None on the desktop, which plays it in an
+   * `iframe` of its own.
+   */
+  trailer?: {
+    View: React.ComponentType<{
+      style?: StyleProp<ViewStyle>;
+      html: string;
+      onTrailerState?(event: { nativeEvent: { state: string } }): void;
+    }>;
+    /** Read when a trailer is about to load: false on a phone on mobile data. */
+    allowed(): boolean;
+    /** True while something lies over Home: details, or the account menu. */
+    useCovered(): boolean;
+  };
   /** TV: a native view that slows a held ↑ or ↓ for what is inside it (DECISIONS.md#d-267). */
   heldKeyView?: React.ComponentType<{ children?: ReactNode; style?: StyleProp<ViewStyle> }>;
 }
