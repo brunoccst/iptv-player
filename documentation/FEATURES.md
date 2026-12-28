@@ -286,6 +286,22 @@ TV: while the details are open the focus stays in them; nothing on the page behi
 
 **Code:** `packages/shared/src/hooks.ts`, `packages/shared/src/playback/watched.ts`, `packages/screens/src/DetailsScreen.tsx`, `apps/tv-app/src/components/pageFocus.ts`, `apps/tv-app/src/App.tsx`, `apps/web-player/src/features/details/DetailsModal.tsx`
 
+### Trailer
+
+A movie or series with a trailer on YouTube (from the provider) has **Trailer** beside Play in its details. It plays full screen with sound and YouTube's controls; Back (desktop: Escape or ✕) closes it, and on the TV OK pauses and plays. A removed or blocked trailer says it is not available and returns to the details (D-278). On the [Home trailer](#home-trailer) there is no sound.
+
+![The details of a movie with the Trailer button beside Play](media/trailer.webp)
+
+![Animation: the Trailer button is pressed, the trailer plays full screen and is closed](media/trailer-demo.webp)
+
+[Watch it with sound](https://brunoccst.github.io/iptv-player/?v=trailer)
+
+The trailer in them is our own drawing and tune, standing in for YouTube.
+
+**Apps:** TV ✅ · Phone ✅ · Desktop ✅.
+
+**Code:** `packages/screens/src/ui/TrailerButton.tsx`, `packages/screens/src/ui/TrailerPlayer.tsx`, `packages/screens/src/ui/TrailerPlayer.web.tsx`, `packages/screens/src/ui/trailerPage.ts`, `packages/screens/src/DetailsScreen.tsx`
+
 ### Seasons and episodes
 
 Only one version of the series is loaded and only one season is shown (DECISIONS.md#d-272): the version picked for this title since the app started, else the one you are watching, else the usual starting version; the season is the one Play starts. Another version loads when you pick it and keeps the season if it has it; it lists only its own episodes. Progress and watched marks made in another version count here, matched by season and episode number. A very long season draws only what is near: on TV the episodes around the focus, on phones and desktop 50 at a time as you scroll (DECISIONS.md#d-273). A season choice with a "Watched" button on its left that marks the whole season watched or not (D-081, issue #159). Each episode row shows Play, "…" and, for an episode listed twice, its version; an episode the provider lists twice in one version (same title, or the same "S01E03" in it) is one row, the copy a choice in its version picker labelled "ENG #2"; its length and description stop after two lines with "…", and a touch or click on them shows the whole description, another folds it again (phone and desktop); on TV, once the focus has stayed on one of the episode's buttons for 1.5 s, the description rolls up a line at a time inside its two lines, rests at the end, then starts over; the description keeps its full length while it rolls, so nothing is cut off (issue #160); "…" (TV: hold OK on Play; phone: long touch; desktop: right-click) offers Mark as watched / not watched, Download, Play on TV and Open in another player (D-081, D-078). On TV, ↑/↓ move to the same button of the episode above or below (Play to Play, "…" to "…", version to version; to "…" when that episode has no version choice), and ←/→ move between the buttons of one episode (D-069).

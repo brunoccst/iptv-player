@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectPlaying } from '../e2e/helpers';
 import { click, pause } from './capture';
 import { details, start, title } from './demo';
+import { withTrailers } from './trailers';
 import { listen, video } from './video';
 
 /** Videos with sound need the virtual screen of record.sh. */
@@ -83,5 +84,17 @@ test('picture-in-picture', async ({ page }) => {
     await pause(page, 3500);
     await click(page, page.getByRole('button', { name: 'Exit picture in picture' }));
     await pause(page, 1500);
+  });
+});
+
+test('trailer', async ({ page }) => {
+  await withTrailers(page);
+  await video(page, 'trailer', async () => {
+    await click(page, page.getByRole('button', { name: 'Movies', exact: true }));
+    await click(page, title(page, 'Tidewalker'));
+    await pause(page);
+    await click(page, details(page).getByRole('button', { name: 'Trailer' }));
+    // Ends on the trailer: its sound is read from the player, which closing removes.
+    await pause(page, 6000);
   });
 });

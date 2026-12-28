@@ -441,6 +441,10 @@ class TvMediaModule : Module() {
         view.load(html)
       }
 
+      Prop("paused") { view: TrailerView, paused: Boolean? ->
+        view.setPaused(paused == true)
+      }
+
       OnViewDestroys { view: TrailerView -> view.release() }
     }
   }

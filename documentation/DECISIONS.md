@@ -183,6 +183,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-275](#d-275) | TV My Downloads is a FlatList |
 | [D-276](#d-276) | Pictures and animations for every feature and change |
 | [D-277](#d-277) | Home trailers on TV and phone |
+| [D-278](#d-278) | The details' Trailer button |
 
 ## Merged and retired IDs
 
@@ -1693,3 +1694,11 @@ The column uses `flexGrow: 1` (`flex: 1` counts as no height in Yoga, so buttons
 - Desktop keeps its looping `iframe` (D-025). Requests of YouTube and of its frame pass through untouched; the VLC User-Agent and stripped Referer stay for the provider.
 - `youtube_trailer` may be an id or a YouTube link (`youtubeId`).
 - YouTube's terms forbid anything drawn over its player; the hero's title and shades are over it, as on the desktop before. Accepted by the maintainer.
+
+## D-278
+
+**The details' Trailer button** — 2026-12-28 (trailers in every app)
+
+- Beside Play, only for a title with a trailer (`TrailerButton`). Full screen with sound and YouTube's controls; nothing is drawn over the player, so the desktop's and phone's close button sits above it.
+- TV and phone: the same WebView as Home (D-277) in a `Modal`, so Back closes it and the focus stays on the button. TV: an unseen button over it keeps the focus, and OK pauses or plays (the WebView takes no focus).
+- Left the app: paused. Failed, or not started in 15 s: "not available" for 3 s, then the details again.

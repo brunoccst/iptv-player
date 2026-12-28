@@ -58,6 +58,7 @@ import { MoreRows, onScrollNearEnd, useMoreRows } from './ui/moreRows';
 import { Gradient } from './ui/Gradient';
 import { IconButton } from './ui/IconButton';
 import { RegroupButton } from './ui/RegroupButton';
+import { TrailerButton } from './ui/TrailerButton';
 import { Select } from './ui/Select';
 import { colors, fonts, radius, useCompact } from './ui/theme';
 import { WatchedButton } from './ui/WatchedButton';
@@ -178,14 +179,17 @@ function MovieDetails({ master }: { master: MasterDetails }) {
       title={master.title}
       watched={watched}
       play={
-        <FocusButton
-          label={canResume ? t('Resume') : t('Play')}
-          icon="play"
-          variant="primary"
-          hasTVPreferredFocus
-          testID="details-play"
-          onPress={() => host.play(play)}
-        />
+        <>
+          <FocusButton
+            label={canResume ? t('Resume') : t('Play')}
+            icon="play"
+            variant="primary"
+            hasTVPreferredFocus
+            testID="details-play"
+            onPress={() => host.play(play)}
+          />
+          <TrailerButton youtubeId={meta.data?.trailerYoutubeId} title={master.title} />
+        </>
       }
       actions={
         <>
@@ -234,15 +238,18 @@ function SeriesDetailsView({ master }: { master: MasterDetails }) {
       title={master.title}
       watched={allWatched}
       play={
-        <FocusButton
-          label={playLabel}
-          icon="play"
-          variant="primary"
-          hasTVPreferredFocus
-          disabled={!series.data}
-          onPress={play}
-          testID="details-play"
-        />
+        <>
+          <FocusButton
+            label={playLabel}
+            icon="play"
+            variant="primary"
+            hasTVPreferredFocus
+            disabled={!series.data}
+            onPress={play}
+            testID="details-play"
+          />
+          <TrailerButton youtubeId={series.data?.trailerYoutubeId} title={master.title} />
+        </>
       }
       actions={
         <>
@@ -812,7 +819,7 @@ function DetailsLayout({
   backdrop: string | null | undefined;
   title: string;
   watched?: boolean;
-  /** The Play/Resume button. */
+  /** The Play/Resume button, and Trailer where there is one. */
   play: ReactNode;
   /** The icon buttons beside it. */
   actions: ReactNode;
@@ -856,7 +863,7 @@ function SplitDetails({
   backdrop: string | null | undefined;
   title: string;
   watched?: boolean;
-  /** The Play/Resume button. */
+  /** The Play/Resume button, and Trailer where there is one. */
   play: ReactNode;
   /** The icon buttons beside it. */
   actions: ReactNode;
