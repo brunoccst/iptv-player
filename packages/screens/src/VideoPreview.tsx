@@ -385,7 +385,8 @@ function WebVideoPlayer({ channel, api, _providerUserAgent, onError, style }: We
     <View style={[styles.videoPlayer, style]} pointerEvents="none">
       <video
         ref={videoRef}
-        style={Platform.OS === 'web' ? { ...StyleSheet.absoluteFill, pointerEvents: 'none' } : StyleSheet.absoluteFill}
+        // A <video> keeps its own size under absoluteFill, so it needs a width and height.
+        style={{ ...StyleSheet.absoluteFill, width: '100%', height: '100%', pointerEvents: 'none' }}
         muted
         playsInline
         autoPlay
@@ -436,6 +437,7 @@ const styles = StyleSheet.create({
   errorText: { color: colors.muted, fontSize: fonts.small, textAlign: 'center', marginBottom: 12 },
   previewPlayButton: { width: 180 },
   videoOverlay: {
+    zIndex: 2, // over the video (zIndex 1)
     position: 'absolute',
     bottom: 0,
     left: 0,

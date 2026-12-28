@@ -119,6 +119,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 
 #### Latest
 
+- **Live TV preview stays in its box** (2026-12-28, issue #414): the preview video no longer covers the Earlier, Favorite and Later buttons or the top of the programme list, and the channel name shows over it.
 - **Trailer button** (2026-12-28, D-278): a movie's or series' details show **Trailer** beside Play when there is one. It plays full screen with sound; Escape closes it.
 - **Guide reminders are back** (2026-12-28, D-184, issue #408): since the new TV guide nothing could set one. Choose a programme that has not started and press **Remind me** under it.
 - **Home trailers** (2026-12-28, D-277): YouTube's requests are no longer changed like the provider's, which likely made the Home trailer fail; providers that give a whole YouTube link instead of an id now get a trailer too.
