@@ -510,6 +510,60 @@ describe('LiveScreen (three-column guide)', () => {
     });
   });
 
+  it.each([
+    ['TV: holding OK on a programme that has not started', true],
+    ['phone: Remind me under the chosen programme', false],
+  ])('sets and clears a reminder (issue #408): %s', async (_, isTV) => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV);
+    const backend = setupApp();
+    navStore.getState().goSection('live');
+    stores.session.setState({ activeProfileId: 'p1' });
+    stores.profilePrefs.setState({ prefs: { p1: {} } } as never);
+    backend.on('GET', '/api/catalog/live/categories', { body: [{ id: '1', name: 'News', kind: 'live' }] });
+    backend.on('GET', '/api/catalog/live/channels', { body: [channel('1', 'News HD')] });
+    backend.on('GET', '/api/epg', ({ url }) => ({
+      body: {
+        status: 'ready',
+        updatedAt: at(0),
+        from: url.searchParams.get('from'),
+        to: at(120),
+        totalChannels: 1,
+        channels: [
+          {
+            channel: channel('1', 'News HD'),
+            programmes: [
+              { start: at(-30), end: at(30), title: 'Morning Briefing', description: null },
+              { start: at(30), end: at(60), title: 'Match Day', description: null },
+            ],
+          },
+        ],
+      },
+    }));
+
+    await render(<LiveScreen />);
+    await flush();
+    const card = () => screen.getByTestId(`epg-programme-${at(30)}`);
+    const reminders = () => stores.profilePrefs.getState().prefs.p1?.reminders ?? [];
+    const toggle = async () => {
+      if (isTV) await fireEvent(card(), 'longPress');
+      else await fireEvent.press(screen.getByTestId('guide-remind'));
+      await flush();
+    };
+
+    // Not on the programme on now.
+    expect(screen.getByTestId(`epg-programme-${at(-30)}`).props.onLongPress).toBeUndefined();
+    await fireEvent(card(), isTV ? 'focus' : 'press');
+    await flush();
+    await toggle();
+    expect(reminders()).toMatchObject([{ title: 'Match Day', channel: { id: '1' }, start: at(30) }]);
+    expect(screen.getByText('🔔')).toBeTruthy();
+    expect(screen.getByText(isTV ? 'Hold OK to cancel the reminder' : 'Cancel reminder')).toBeTruthy();
+
+    await toggle();
+    expect(reminders()).toEqual([]);
+    expect(screen.queryByText('🔔')).toBeNull();
+  });
+
   it('shows loading state while EPG downloads', async () => {
     const backend = setupApp();
     backend.on('GET', '/api/catalog/live/categories', { body: [{ id: '1', name: 'News', kind: 'live' }] });
