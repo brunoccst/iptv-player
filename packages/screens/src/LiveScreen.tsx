@@ -10,6 +10,7 @@ import {
   catchupTarget,
   programmeAt,
   programmeProgress,
+  canRemind,
   useEpgGuide,
   useNow,
   type EpgListing,
@@ -21,6 +22,7 @@ import {
 import { useScreenHost, type ScreenHost } from './host';
 import { CenteringScrollView, CenterFocus, useCenterFocus, useCenterPage, type Measurable } from './ui/CenterScroll';
 import { Loading } from './ui/Feedback';
+import { FocusButton } from './ui/FocusButton';
 import { VideoPreview } from './VideoPreview';
 import { moveFocus, useFocusGrid } from './ui/focusGrid';
 import { colors, fonts, radius, useCompact, useNavHeight, useSizes, spacing } from './ui/theme';
@@ -587,12 +589,21 @@ function EpgProgrammeCard({ programme, channel, now, isCurrent, isSelected, onPr
   const reminders = host.hooks.useReminders();
   const reminded = useMemo(() => reminders.has(channel.id, programme.start), [reminders, channel.id, programme.start]);
 
-  return (
+  const remindable = canRemind(programme, now);
+  const toggleReminder = () => {
+    if (!remindable) return;
+    if (!reminded) host.allowReminders?.();
+    reminders.toggle(channel, programme);
+  };
+
+  const card = (
     <Pressable
       testID={`epg-programme-${programme.start}`}
       accessibilityRole={isCurrent ? 'button' : undefined}
       accessibilityLabel={`${programme.title}, ${formatProgrammeTime(programme)}`}
       onPress={onPress}
+      // TV: OK held on a programme that has not started sets or clears its reminder (issue #239, DECISIONS.md#d-184).
+      onLongPress={Platform.isTV && remindable ? toggleReminder : undefined}
       onFocus={onFocus}
       style={[styles.epgCard, isCurrent && styles.epgCardCurrent, isSelected && styles.epgCardSelected, past && styles.epgCardPast]}
     >
@@ -632,7 +643,25 @@ function EpgProgrammeCard({ programme, channel, now, isCurrent, isSelected, onPr
           {programme.description}
         </Text>
       )}
+      {Platform.isTV && isSelected && remindable && (
+        <Text style={styles.epgCardHint}>{reminded ? t('Hold OK to cancel the reminder') : t('Hold OK for a reminder')}</Text>
+      )}
     </Pressable>
+  );
+
+  // Phone and desktop: the chosen programme's button sits under its card, not inside it (no button in a button).
+  if (Platform.isTV || !isSelected || !remindable) return card;
+  return (
+    <View>
+      {card}
+      <FocusButton
+        testID="guide-remind"
+        label={reminded ? t('Cancel reminder') : t('Remind me')}
+        variant="secondary"
+        style={styles.remindButton}
+        onPress={toggleReminder}
+      />
+    </View>
   );
 }
 
@@ -1229,6 +1258,8 @@ const styles = StyleSheet.create({
   epgCardTitleCurrent: { color: colors.text },
   epgCardTimeRow: { flexDirection: 'row', justifyContent: 'space-between' },
   epgCardTime: { color: colors.muted, fontSize: fonts.tiny },
+  epgCardHint: { color: colors.blue, fontSize: fonts.tiny, marginTop: 4 },
+  remindButton: { alignSelf: 'flex-start', marginTop: 4, marginBottom: 8 },
   epgCardDescription: { color: colors.muted, fontSize: fonts.tiny, marginTop: spacing.xs, lineHeight: 16 },
   epgProgressContainer: { marginTop: spacing.xs, gap: spacing.xs },
   epgProgressBar: { height: 3, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 2, overflow: 'hidden' },

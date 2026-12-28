@@ -12,7 +12,6 @@ pause-when-the-headphones-go-away
 stop-on-standby
 audio-decoder-tv-and-phone
 open-in-another-player
-guide-reminders
 better-quality-on-my-list
 new-seasons-of-watched-series
 offline-downloads
