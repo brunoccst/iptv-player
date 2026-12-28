@@ -48,7 +48,7 @@ async function showTrailer({ covered = false, allowed = true } = {}) {
 /** A boolean: a failed match on the element would print the whole app, which takes forever. */
 const shown = () => screen.queryByTestId('trailer', { includeHiddenElements: true }) !== null;
 
-describe('Home trailer (D-276)', () => {
+describe('Home trailer (D-277)', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     trailerView.props = null;
@@ -122,7 +122,7 @@ describe('Home trailer (D-276)', () => {
   });
 });
 
-describe('Home trailer in the app (D-276)', () => {
+describe('Home trailer in the app (D-277)', () => {
   it('TV: stops when the focus moves to the rows or details open', async () => {
     const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
     await openHome();

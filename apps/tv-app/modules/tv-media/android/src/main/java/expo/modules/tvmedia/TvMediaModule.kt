@@ -122,7 +122,7 @@ class TvMediaModule : Module() {
       LibraryDb.query(context, sql, params, promise)
     }
 
-    /** True on mobile data and on Wi-Fi the user marked as metered (DECISIONS.md#d-276). */
+    /** True on mobile data and on Wi-Fi the user marked as metered (DECISIONS.md#d-277). */
     Function("isNetworkMetered") {
       (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
     }
@@ -433,7 +433,7 @@ class TvMediaModule : Module() {
     // A second view, after the player (the module's default view): `requireNativeViewManager('TvMedia', 'HeldKeyView')`.
     View(HeldKeyView::class) {}
 
-    // The Home trailer's WebView (DECISIONS.md#d-276): `requireNativeViewManager('TvMedia', 'TrailerView')`.
+    // The Home trailer's WebView (DECISIONS.md#d-277): `requireNativeViewManager('TvMedia', 'TrailerView')`.
     View(TrailerView::class) {
       Events("onTrailerState")
 

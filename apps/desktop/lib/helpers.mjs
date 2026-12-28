@@ -74,7 +74,7 @@ const isYouTubeUrl = (url) => {
 
 /**
  * A request of the trailer's YouTube player (to YouTube, or made by its frame): it stays as the browser sends it
- * (DECISIONS.md#d-276). YouTube refuses a player without a Referer (error 153), and `withCors`'s `*` would break the
+ * (DECISIONS.md#d-277). YouTube refuses a player without a Referer (error 153), and `withCors`'s `*` would break the
  * player's own requests that carry cookies.
  */
 export const isYouTube = (details) => [details.url, details.referrer, details.frame?.url].some((url) => isYouTubeUrl(url));

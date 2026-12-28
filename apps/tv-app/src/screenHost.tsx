@@ -168,7 +168,7 @@ const host: ScreenHost = {
   heldKeyView: HeldKeyView,
   trailer: {
     View: TrailerView,
-    // Phones play it on Wi-Fi only (DECISIONS.md#d-276).
+    // Phones play it on Wi-Fi only (DECISIONS.md#d-277).
     allowed: () => Platform.isTV || !TvMedia.isNetworkMetered(),
     useCovered: () => useNav((s) => currentRoute(s).name !== 'section' || s.menuOpen),
   },

@@ -18,7 +18,7 @@ import expo.modules.kotlin.views.ExpoView
 private val STATES = setOf("playing", "ended", "failed")
 
 /**
- * The Home trailer (DECISIONS.md#d-276): a WebView with YouTube's player, the only player YouTube allows. The page comes
+ * The Home trailer (DECISIONS.md#d-277): a WebView with YouTube's player, the only player YouTube allows. The page comes
  * from JavaScript (packages/screens) and is loaded as `https://<application id>`, because YouTube refuses a player
  * without a Referer. It takes no focus and no input. A dead renderer (low memory) reports `failed`, never a crash.
  */

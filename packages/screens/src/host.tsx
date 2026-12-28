@@ -261,7 +261,7 @@ export interface ScreenHost {
   /** TV: the native TvPlayerView component (react-native-tvos); null on other platforms. */
   tvPlayerView?: TvPlayerViewComponent;
   /**
-   * TV and phone: the Home trailer's native player (DECISIONS.md#d-276). None on the desktop, which plays it in an
+   * TV and phone: the Home trailer's native player (DECISIONS.md#d-277). None on the desktop, which plays it in an
    * `iframe` of its own.
    */
   trailer?: {

@@ -1,7 +1,7 @@
 // node --test scripts/check-features.test.mjs (part of npm run lint:features)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkFeatures } from './check-features.mjs';
+import { checkFeatures, checkMedia, featureSlug } from './check-features.mjs';
 
 const ALL = '**Apps:** TV ✅ · Phone ✅ · Desktop ✅';
 const CODE = '**Code:** `src/player.ts`';
@@ -37,4 +37,33 @@ test('⏳ needs the issue that adds it', () => {
 test('a feature without a Code line or with a missing path fails', () => {
   assert.deepEqual(errorsOf(features(ALL, '')), ['has no **Code:** line with a path']);
   assert.deepEqual(errorsOf(features(ALL, '**Code:** `src/gone.ts`')), ['`src/gone.ts` does not exist']);
+});
+
+const PICTURES = '![Picture](media/playback-controls.webp)\n![Demo](media/playback-controls-demo.webp)';
+const files = () => ({
+  'playback-controls.webp': { kb: 100, animated: false },
+  'playback-controls-demo.webp': { kb: 400, animated: true },
+});
+const mediaErrors = (body, found = files(), missing = []) =>
+  checkMedia(features(body), found, missing).map((error) => error.replace(/^.*?\): /, ''));
+
+test('a feature needs its picture and animation unless it is listed as missing', () => {
+  assert.equal(featureSlug('Version choice and "(best)"'), 'version-choice-and-best');
+  assert.deepEqual(mediaErrors(PICTURES), []);
+  assert.match(mediaErrors('No pictures.', {})[0], /needs media/);
+  assert.deepEqual(mediaErrors('No pictures.', {}, ['playback-controls']), []);
+});
+
+test('the missing list only holds features without pictures', () => {
+  assert.match(mediaErrors(PICTURES, files(), ['playback-controls'])[0], /remove "playback-controls"/);
+  assert.match(mediaErrors(PICTURES, files(), ['gone'])[0], /"gone" is not a feature/);
+});
+
+test('missing, unused, big, still or unlabelled pictures fail', () => {
+  const [picture, demo] = Object.keys(files());
+  assert.match(mediaErrors(PICTURES, { [picture]: files()[picture] })[0], /does not exist/);
+  assert.match(mediaErrors(PICTURES, { ...files(), 'old.webp': { kb: 1 } })[0], /no feature shows it/);
+  assert.match(mediaErrors(PICTURES, { ...files(), [picture]: { kb: 151 } })[0], /over 150 KB/);
+  assert.match(mediaErrors(PICTURES, { ...files(), [demo]: { kb: 9, animated: false } })[0], /not animated/);
+  assert.match(mediaErrors(PICTURES.replace('Picture', ''))[0], /no alt text/);
 });

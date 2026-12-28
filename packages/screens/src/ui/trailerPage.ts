@@ -1,5 +1,5 @@
 /**
- * The page the TV and phone trailer's WebView shows (DECISIONS.md#d-276): YouTube's IFrame API playing one video muted,
+ * The page the TV and phone trailer's WebView shows (DECISIONS.md#d-277): YouTube's IFrame API playing one video muted,
  * without controls, covering the box like the backdrop (a little larger, so YouTube's title and logo fall outside).
  * It tells the app `playing`, `ended` or `failed`. `videoId` must be a checked id (`youtubeId`).
  */

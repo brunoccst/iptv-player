@@ -34,7 +34,7 @@ import { Trailer } from './ui/Trailer';
 const WEB = Platform.OS === 'web';
 /** Movies the hero picks its featured title from. */
 const HERO_CANDIDATES = 30;
-/** Phones: scrolled this far down, the hero is mostly off the screen and its trailer stops (D-276). */
+/** Phones: scrolled this far down, the hero is mostly off the screen and its trailer stops (D-277). */
 const HERO_AWAY_Y = 200;
 /** Home rows show only the first titles; the "See all" card at the end opens the full list. */
 const ROW_SIZE = WEB ? 30 : 10;
@@ -87,7 +87,7 @@ export function HomeScreen({ banner, overlay }: { banner?: ReactNode; overlay?: 
   const scroll = useRef<ScrollViewInstance>(null);
   const [shownRows, setShownRows] = useState(FIRST_ROWS);
   const [rowShown] = useState(firstRowLogger);
-  // TV and phone: the user moved down from the hero, so its trailer stops (D-276). Not state: Home would redraw.
+  // TV and phone: the user moved down from the hero, so its trailer stops (D-277). Not state: Home would redraw.
   const [heroAway] = useState(createFlag);
   // The row below the focused one always exists, so the D-pad can move down into it.
   const showThrough = (index: number) => setShownRows((count) => Math.max(count, index + 1 + ROWS_AHEAD));
@@ -401,7 +401,7 @@ function LibraryLoading() {
   );
 }
 
-/** Featured movie: backdrop with two shades, big title, plot, Play and More Info; then a muted trailer (D-025, D-276). */
+/** Featured movie: backdrop with two shades, big title, plot, Play and More Info; then a muted trailer (D-025, D-277). */
 function Hero({ candidates, away, onFocus }: { candidates: MasterCard[]; away: Flag; onFocus?(): void }) {
   const { hooks, openDetails, play: playTarget } = useScreenHost();
   const { featured, meta, play, backdrop } = hooks.useHeroTitle(candidates);

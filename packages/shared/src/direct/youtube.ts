@@ -2,7 +2,7 @@
 const ID = /^[A-Za-z0-9_-]{11}$/;
 
 /**
- * The video id in a provider's `youtube_trailer` (DECISIONS.md#d-276): panels send the plain id or a whole YouTube link
+ * The video id in a provider's `youtube_trailer` (DECISIONS.md#d-277): panels send the plain id or a whole YouTube link
  * (watch?v=, youtu.be, embed, shorts). Anything else means no trailer; the id also goes into the player's page, so
  * nothing but an id may pass.
  */

@@ -16,6 +16,6 @@ test('Home trailer', async ({ page }) => {
   await waitForLibrary(page);
   await page.getByRole('button', { name: 'Home', exact: true }).click();
   await expect(page.getByTestId('hero')).toBeVisible();
-  await animation(page, 'trailer-home-desktop', 8);
-  await still(page, 'trailer-home-desktop-still');
+  await animation(page, 'home-trailer-demo', 8);
+  await still(page, 'home-trailer');
 });

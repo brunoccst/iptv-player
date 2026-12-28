@@ -10,7 +10,7 @@ const TRAILER_DELAY_MS = 3000;
 const START_TIMEOUT_MS = 15_000;
 
 /**
- * TV and phone: the muted trailer over the hero's backdrop (DECISIONS.md#d-276), once. It stops, and gives the backdrop
+ * TV and phone: the muted trailer over the hero's backdrop (DECISIONS.md#d-277), once. It stops, and gives the backdrop
  * back, when the user moves down from the hero, something lies over Home or the app is left.
  */
 export function Trailer(props: TrailerProps) {

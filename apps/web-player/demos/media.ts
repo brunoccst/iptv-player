@@ -12,16 +12,16 @@ function ffmpeg(args: string[]) {
   if (result.status !== 0) throw new Error('ffmpeg failed');
 }
 
-/** documentation/media/<name>.webp: the page as it is now. */
+/** documentation/media/<name>.webp: the page as it is now, 960 px wide (AGENTS.md section 5, item 7). */
 export async function still(page: Page, name: string) {
   mkdirSync(OUT, { recursive: true });
   const dir = mkdtempSync(path.join(os.tmpdir(), 'demo-'));
   await page.screenshot({ path: path.join(dir, 'still.png') });
-  ffmpeg(['-i', path.join(dir, 'still.png'), '-c:v', 'libwebp', '-quality', '80', path.join(OUT, `${name}.webp`)]);
+  ffmpeg(['-i', path.join(dir, 'still.png'), '-vf', 'scale=960:-2', '-c:v', 'libwebp', '-quality', '80', path.join(OUT, `${name}.webp`)]);
   rmSync(dir, { recursive: true });
 }
 
-/** documentation/media/<name>.webp, animated: `seconds` of the page, 640 px wide. */
+/** documentation/media/<name>.webp, animated: `seconds` of the page, 960 px wide. */
 export async function animation(page: Page, name: string, seconds: number) {
   mkdirSync(OUT, { recursive: true });
   const dir = mkdtempSync(path.join(os.tmpdir(), 'demo-'));
@@ -37,7 +37,7 @@ export async function animation(page: Page, name: string, seconds: number) {
   const list = frames.map((frame, i) => `file '${frame.file}'\nduration ${((frames[i + 1]?.at ?? frame.at + 1500) - frame.at) / 1000}`);
   writeFileSync(path.join(dir, 'list.txt'), list.join('\n'));
   ffmpeg([
-    ...['-f', 'concat', '-safe', '0', '-i', path.join(dir, 'list.txt'), '-vf', 'fps=10,scale=640:-2'],
+    ...['-f', 'concat', '-safe', '0', '-i', path.join(dir, 'list.txt'), '-vf', 'fps=8,scale=960:-2'],
     ...['-c:v', 'libwebp_anim', '-quality', '82', '-compression_level', '5', '-loop', '0', path.join(OUT, `${name}.webp`)],
   ]);
   rmSync(dir, { recursive: true });

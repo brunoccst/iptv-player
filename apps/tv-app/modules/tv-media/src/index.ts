@@ -42,7 +42,7 @@ declare class TvMediaModule extends NativeModule<TvMediaEvents> {
   releasePreview(): void;
   /** The native crash of the last run (stack trace), once; null when it ended normally (D-039). */
   takeLastCrash(): string | null;
-  /** True on mobile data and on Wi-Fi the user marked as metered (D-276). */
+  /** True on mobile data and on Wi-Fi the user marked as metered (D-277). */
   isNetworkMetered(): boolean;
   /** Java heap limit and use, and the device's RAM, in MB (D-039). */
   memoryInfo(): MemoryInfo;
@@ -154,7 +154,7 @@ export const HeldKeyView = requireNativeViewManager('TvMedia', 'HeldKeyView') as
 }>;
 
 /**
- * A WebView that shows the given page and reports what the page tells `TrailerBridge` (DECISIONS.md#d-276). It never
+ * A WebView that shows the given page and reports what the page tells `TrailerBridge` (DECISIONS.md#d-277). It never
  * takes the focus or a touch; unmounting destroys it.
  */
 export const TrailerView = requireNativeViewManager('TvMedia', 'TrailerView') as ComponentType<{

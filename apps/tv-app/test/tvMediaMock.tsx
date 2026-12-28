@@ -38,7 +38,7 @@ export const nativeState = {
   pairingReplies: new Map<string, (reply: { status: number; body: string }) => void>(),
   scanResult: null as string | null,
   hasCamera: true,
-  /** Phones: on mobile data (D-276). */
+  /** Phones: on mobile data (D-277). */
   metered: false,
   canPickFiles: true,
   /** Remote play (D-061): the TV's remote server. */
