@@ -52,7 +52,7 @@ The TV APK and the Android emulator tests run only in GitHub Actions. When a tes
 
 ## 4. How to do a task
 
-**Plan first** for a feature, a change in UI behaviour, or anything touching sync, data or many files: post the plan and wait for the maintainer's OK before changing anything. Small fixes (a typo, a one-line bug, a test tweak) go straight to a pull request. A question such as "can you…?" is a question, not a request to do it.
+**Plan first** for a feature, a change in UI behaviour, or anything touching sync, data or many files: post the plan, with a mockup of how the change will look (and an animation where it helps), and wait for the maintainer's OK before changing anything. Small fixes (a typo, a one-line bug, a test tweak) go straight to a pull request. A question such as "can you…?" is a question, not a request to do it.
 
 1. Find or create the GitHub issue. Read it and any decision (`D-…`) it cites.
 2. Create a branch from the latest `main`. One task per branch.
@@ -67,7 +67,7 @@ The TV APK and the Android emulator tests run only in GitHub Actions. When a tes
 
 ## 5. Every change MUST include
 
-`npm run lint` checks items 1 to 3. Items 4 to 6 are on you.
+`npm run lint` checks items 1 to 3 and 7. Items 4 to 6 are on you.
 
 1. **Release notes.** A change people see or use adds a line at the top of **Latest** in `documentation/RELEASE-NOTES.md`, under each app it reaches ("TV and phone app", "Desktop app"). Newest first, with the date and the decision or issue. Example:
    `- **Back goes to Home first** (2026-11-22, D-248): on the TV and on phones, Back on Live TV … now goes to Home, and only Back on Home closes the app.`
@@ -82,6 +82,9 @@ The TV APK and the Android emulator tests run only in GitHub Actions. When a tes
    - A rule every change must follow: add it to this file, short.
    - Why the code is the way it is: add the next `## D-…` entry at the bottom of `documentation/DECISIONS.md` and a row in its index table, and cite it in the code as `DECISIONS.md#d-123`. Copy the shape of the last entry: a bold title with date and reason, then short bullets. Look up entries by ID; don't read the whole file.
    - Two branches can take the same number: renumber yours when you merge `main` in.
+7. **Pictures and animations** (DECISIONS.md#d-276). Real screenshots of the running app with invented titles: never drawings, real films or channels, or provider data.
+   - **FEATURES.md:** every feature section shows a picture and a short animation (3 to 10 s), above its Apps line: `documentation/media/<feature>.webp` (at most 150 KB) and `<feature>-demo.webp` (animated, at most 500 KB), 960 px wide, with alt text. A new or visibly changed feature adds or updates them in the same pull request. `<feature>` is the heading in lower case, punctuation removed, spaces as `-`. Never add to `scripts/features-without-media.txt`.
+   - **Pull requests:** the "Pictures" section shows screenshots and an animation of the change, or says nothing visible changes. You cannot upload images to GitHub: commit them and link `https://raw.githubusercontent.com/brunoccst/iptv-player/<commit>/<path>`. Files that are only for the pull request are deleted again in the next commit, so `main` does not collect them.
 
 ## 6. Product rules
 
@@ -110,6 +113,7 @@ These are settled. Do not propose or implement changes against them.
 - [ ] `npm run lint && npm run typecheck && npm run test` pass locally.
 - [ ] `npm run test:e2e` passes if UI or navigation changed.
 - [ ] Release notes, FEATURES.md (with Apps and Code lines) updated if people see the change.
+- [ ] Pictures and animations in the PR, and in FEATURES.md for a new or visibly changed feature.
 - [ ] New texts in `t('…')` and translated in every catalog.
 - [ ] Remaining problems filed as `known issue` issues; new decisions recorded.
 - [ ] PR opened from your own branch, issue linked, short plain explanation. Not merged.

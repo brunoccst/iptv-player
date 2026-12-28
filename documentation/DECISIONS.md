@@ -181,6 +181,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-273](#d-273) | A long season is drawn in parts |
 | [D-274](#d-274) | A dialog's button column counts in the dialog's height |
 | [D-275](#d-275) | TV My Downloads is a FlatList |
+| [D-276](#d-276) | Pictures and animations for every feature and change |
 
 ## Merged and retired IDs
 
@@ -1670,3 +1671,12 @@ The column uses `flexGrow: 1` (`flex: 1` counts as no height in Yoga, so buttons
 - TV only (`TvDownloads`): `scrollToIndex` centring, own D-pad scrolling off, `HeldKeyView` slows held keys.
 - Downloads within 8 of focus stay drawn and the first and last of them trap it, so held keys never skip to the start (D-266); jumps are logged.
 - Debug builds' Log page adds 60 fake downloads; `14-downloads-hold.yaml` and `run.sh` use them.
+
+## D-276
+
+**Pictures and animations for every feature and change** — 2026-12-28 (Bruno's rule)
+
+- Real screenshots of the running app with invented titles; drawings only in plans.
+- Animated WebP, not GIF: about a quarter of the size (7 s: 90 KB against 373 KB), and the files stay in the repository.
+- Files in `documentation/media/`, named after the feature heading; `scripts/check-features.mjs` checks them.
+- `scripts/features-without-media.txt` lists the features still to do while they are filled in. It only shrinks, and goes away with the last one.
