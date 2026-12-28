@@ -1208,6 +1208,26 @@ describe('PlayerScreen', () => {
       });
     });
 
+    it('hold OK on the programme on now plays it from its start (issue #413)', async () => {
+      stubGuide(10, true);
+      await render(<PlayerScreen target={news} />);
+      await flush();
+      await act(async () => pressRemote('up', 'down'));
+      await flush();
+      await fireEvent(screen.getByTestId('guide-channel-8'), 'focus');
+      await act(async () => pressRemote('right', 'down'));
+      await flush();
+      const live = screen.getAllByTestId(/^guide-programme-/).find((row) => row.props.accessibilityLabel?.endsWith('Live'))!;
+      await fireEvent(live, 'focus');
+      expect(screen.getByText('Hold OK to watch from the start')).toBeTruthy();
+      await fireEvent(live, 'longPress');
+      expect(screen.queryByTestId('guide-overlay')).toBeNull();
+      expect(navStore.getState().stack.at(-1)).toMatchObject({
+        name: 'player',
+        target: { kind: 'live', streamId: '8', catchup: { start: expect.any(String) } },
+      });
+    });
+
     it('Back goes from a programme to the channel list, then closes', async () => {
       stubGuide();
       await render(<PlayerScreen target={news} />);

@@ -511,6 +511,46 @@ describe('LiveScreen (three-column guide)', () => {
   });
 
   it.each([
+    ['TV: holding OK on it', true],
+    ['phone: From the start under it', false],
+  ])('plays the programme on now from its start (issue #413): %s', async (_, isTV) => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV);
+    const backend = setupApp();
+    navStore.getState().goSection('live');
+    const sports = { ...channel('1', 'Sports HD'), hasCatchup: true, catchupDays: 3 };
+    backend.on('GET', '/api/catalog/live/categories', { body: [{ id: '1', name: 'Sports', kind: 'live' }] });
+    backend.on('GET', '/api/catalog/live/channels', { body: [sports] });
+    backend.on('GET', '/api/epg', ({ url }) => ({
+      body: {
+        status: 'ready',
+        updatedAt: at(0),
+        from: url.searchParams.get('from'),
+        to: at(120),
+        totalChannels: 1,
+        channels: [{ channel: sports, programmes: [{ start: at(-30), end: at(30), title: 'Studio Talk', description: null }] }],
+      },
+    }));
+
+    await render(<LiveScreen />);
+    await flush();
+
+    const card = screen.getByTestId(`epg-programme-${at(-30)}`);
+    if (isTV) {
+      await fireEvent(card, 'focus');
+      expect(screen.getByText('Hold OK to watch from the start')).toBeTruthy();
+      await fireEvent(card, 'longPress');
+    } else {
+      await fireEvent.press(screen.getByTestId('guide-restart'));
+    }
+    await flush();
+
+    expect(navStore.getState().stack.at(-1)).toMatchObject({
+      name: 'player',
+      target: { kind: 'live', streamId: '1', title: 'Studio Talk', catchup: { start: at(-30), end: at(30) } },
+    });
+  });
+
+  it.each([
     ['TV: holding OK on a programme that has not started', true],
     ['phone: Remind me under the chosen programme', false],
   ])('sets and clears a reminder (issue #408): %s', async (_, isTV) => {
