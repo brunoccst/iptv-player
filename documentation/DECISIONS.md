@@ -184,6 +184,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-276](#d-276) | Pictures and animations for every feature and change |
 | [D-277](#d-277) | Home trailers on TV and phone |
 | [D-278](#d-278) | The details' Trailer button |
+| [D-279](#d-279) | Details: one line of buttons, else a "…" menu |
 
 ## Merged and retired IDs
 
@@ -1702,3 +1703,12 @@ The column uses `flexGrow: 1` (`flex: 1` counts as no height in Yoga, so buttons
 - Beside Play, only for a title with a trailer (`TrailerButton`). Full screen with sound and YouTube's controls; nothing is drawn over the player, so the desktop's and phone's close button sits above it.
 - TV and phone: the same WebView as Home (D-277) in a `Modal`, so Back closes it and the focus stays on the button. TV: an unseen button over it keeps the focus, and OK pauses or plays (the WebView takes no focus).
 - Left the app: paused. Failed, or not started in 15 s: "not available" for 3 s, then the details again.
+
+## D-279
+
+**Details: one line of buttons, else a "…" menu** — 2026-12-28 (replaces D-183; the header was packed once Trailer joined it)
+
+- Play/Resume, Trailer, then the round buttons. Where the round buttons would not all fit (and always on a phone held upright), "…" lists them in the version picker's panel (`OptionList`). The width check assumes a Trailer button, so the layout does not change from title to title.
+- Play's text too long for Trailer to stay: Trailer is the list's first line.
+- Upright: the picture has a minimum height, not a fixed one, a darker lower part, a shadow on the title and a dark disc behind the close button.
+- TV: the Red key still adds to My List while the menu stands in for the button.

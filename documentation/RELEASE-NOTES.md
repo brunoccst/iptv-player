@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **One line of buttons in the details** (2026-12-28, D-279): where the round buttons do not fit (a phone held upright, a series on the TV), **…** beside Play and Trailer lists them: My List, Watched, Download and the rest. The title is easier to read on bright pictures, and a long one is no longer cut.
 - **Home during playback updates the TV home screen** (2026-12-28, D-147, issue #423): pressing Home while something played left the Android TV "Play Next" row as it was until the app was opened again. It now updates at once.
 - **Watch from the start is back** (2026-12-28, D-032, issue #413): on channels with recordings, the programme on now can be started from the beginning again. TV: hold OK on it, on Live TV or in the channel list over the video. Phone: **From the start** under it. A channel's programme list over the video opens at what is on now again.
 - **Trailer button** (2026-12-28, D-278): a movie's or series' details show **Trailer** beside Play when there is one. It plays full screen with sound; Back closes it. On the TV, OK pauses and plays.
@@ -121,6 +122,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 
 #### Latest
 
+- **One line of buttons in the details** (2026-12-28, D-279): in a narrow window, **…** beside Play lists the buttons that do not fit. The title is easier to read on bright pictures, and a long one is no longer cut.
 - **Live TV preview stays in its box** (2026-12-28, issue #414): the preview video no longer covers the Earlier, Favorite and Later buttons or the top of the programme list, and the channel name shows over it.
 - **Watch from the start is back** (2026-12-28, D-032, issue #413): on channels with recordings, **From the start** under the programme on now plays it from the beginning, on Live TV and in the channel list over the video. A channel's programme list over the video opens at what is on now again.
 - **Trailer button** (2026-12-28, D-278): a movie's or series' details show **Trailer** beside Play when there is one. It plays full screen with sound; Escape closes it.

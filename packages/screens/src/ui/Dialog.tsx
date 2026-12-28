@@ -10,6 +10,25 @@ import { colors, fonts } from './theme';
 /** Dialogs open now, last on top: on the desktop Escape closes only the top one. */
 const open: object[] = [];
 
+/** Desktop: Escape closes what was opened last, and nothing under it (D-204). Back does it on TV and phone. */
+export function useEscape(onClose: () => void, active = true) {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !active) return;
+    const token = {};
+    open.push(token);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || open[open.length - 1] !== token) return;
+      event.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      open.splice(open.indexOf(token), 1);
+    };
+  }, [onClose, active]);
+}
+
 /** Width of the button column beside a dialog's content (DECISIONS.md#d-233). */
 const ACTIONS_WIDTH = 180;
 const ACTIONS_GAP = 20;
@@ -49,21 +68,7 @@ export function Dialog({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const token = {};
-    open.push(token);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || open[open.length - 1] !== token) return;
-      event.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      window.removeEventListener('keydown', onKey, true);
-      open.splice(open.indexOf(token), 1);
-    };
-  }, [onClose]);
+  useEscape(onClose);
   const { width: windowWidth, height } = useWindowDimensions();
   const side = !!actions && windowWidth >= SIDE_MIN_WINDOW;
   // TV: Left from the buttons goes back to the row last focused in the content, not to whichever sits beside Save;

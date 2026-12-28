@@ -105,6 +105,8 @@ play_first_movie() {
 }
 
 scene() {
+  # ONLY: film just these (the workflow's "only" input).
+  [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]] || return 0
   SCENE="$1"
   echo "::group::$SCENE"
   restart && "${SCENE//-/_}" || echo "FAILED $SCENE"
@@ -216,6 +218,33 @@ pause_when_the_headphones_go_away() {
   record_stop
 }
 
+buttons_in_the_details() {
+  SIZE=1080x2280
+  tap nav-movies && wait_for "card-Night Freight" || return 1
+  tap "card-Night Freight" && wait_for details-more || return 1
+  sleep 3
+  picture
+  record_start
+  tap details-more && wait_for details-menu || { record_stop; return 1; }
+  sleep 2
+  adb exec-out screencap -p > "$LOG/menu.png"
+  tap details-menu-mylist
+  sleep 1
+  tap details-more
+  sleep 2
+  record_stop
+}
+# The same menu where a series' buttons have the narrow left column; for the pull request only.
+buttons_in_the_details_tv() {
+  tap nav-series && wait_for "card-Signal North" && tap "card-Signal North" && wait_for details-more || return 1
+  sleep 3
+  adb exec-out screencap -p > "$LOG/series.png"
+  # Right from Play passes Trailer to "…".
+  key $RIGHT $RIGHT $OK
+  sleep 2
+  adb exec-out screencap -p > "$LOG/series-menu.png"
+}
+
 if [ "$KIND" = tv ]; then
   SIZE=1920x1080
 else
@@ -227,10 +256,11 @@ SCENE=sign-in
 sign_in || { echo "FAILED to sign in"; exit 1; }
 if [ "$KIND" = tv ]; then
   for name in focus-in-the-middle-tv back-to-home-tv-and-phone colour-keys-tv stop-on-standby \
-    continue-watching-on-the-tv-home-screen audio-decoder-tv-and-phone close-the-app-tv-and-phone; do
+    continue-watching-on-the-tv-home-screen audio-decoder-tv-and-phone close-the-app-tv-and-phone buttons-in-the-details-tv; do
     scene "$name"
   done
 else
+  scene buttons-in-the-details
   scene full-screen-phone-and-tablet
   scene pause-when-the-headphones-go-away
 fi

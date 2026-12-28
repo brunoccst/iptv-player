@@ -25,6 +25,8 @@ MEDIA = HERE / "media"
 DEMO = os.environ.get("FAKE_PANEL_DEMO") == "1"
 # FAKE_PANEL_PNG=1 serves those covers as PNG (Android shows no SVG); needs rsvg-convert.
 PNG = os.environ.get("FAKE_PANEL_PNG") == "1"
+# FAKE_PANEL_TRAILERS=1 gives every movie and series a YouTube trailer id (not a real one), so the Trailer button shows.
+TRAILERS = os.environ.get("FAKE_PANEL_TRAILERS") == "1"
 CATALOG = demo.catalog() if DEMO else json.loads((HERE / "catalog.json").read_text())
 
 
@@ -219,7 +221,7 @@ class Handler(BaseHTTPRequestHandler):
                         "rating": str(movie["rating"]),
                         "releasedate": "2020-01-01",
                         "duration_secs": movie["duration"],
-                        "youtube_trailer": "",
+                        "youtube_trailer": "demoTrailer" if TRAILERS else "",
                         "cast": "Ada Norberg, Milo Reyes" if DEMO else "Test Pattern, Sine Wave",
                         "director": "Ines Larsen" if DEMO else "ffmpeg",
                     },
@@ -258,6 +260,7 @@ class Handler(BaseHTTPRequestHandler):
                 {
                     "seasons": [{"season_number": s["number"], "name": f"Season {s['number']}"} for s in series["seasons"]],
                     "info": {
+                        "youtube_trailer": "demoTrailer" if TRAILERS else "",
                         "name": series["name"],
                         "cover": base + image("poster", series["id"]),
                         "plot": series["plot"],

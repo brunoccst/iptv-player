@@ -304,7 +304,7 @@ Titles on My List (its Home row and its page) carry the same tag: it is read fro
 
 ### Movie and series details
 
-Poster, description, versions, Play, My List and a Watched toggle for the movie or the whole series (D-081). A movie's rating is the provider's score for the open version, else the title's from the list (the highest of its versions, as Top rated ranks it); a provider's 0 means no rating and is not shown (D-049). A series' Play button continues where you are: the episode in progress, or the next one not watched yet ("Play S1:E5") (D-131). Movies have Download and [Open in another player](#open-in-another-player) next to Play. The small buttons sit in their own block beside Play: when they do not all fit on one line (a long "Resume" or "Play S1:E5" on a phone), the rest go under the other small buttons, not under Play (D-183).
+Poster, description, versions, Play, My List and a Watched toggle for the movie or the whole series (D-081). A movie's rating is the provider's score for the open version, else the title's from the list (the highest of its versions, as Top rated ranks it); a provider's 0 means no rating and is not shown (D-049). A series' Play button continues where you are: the episode in progress, or the next one not watched yet ("Play S1:E5") (D-131). Movies have Download and [Open in another player](#open-in-another-player) next to Play. The buttons beside Play are described under [Buttons in the details](#buttons-in-the-details).
 
 On a landscape screen (TV, a phone on its side, a desktop window wider than tall and at least 700 px wide) the details fill the screen in two columns (issue #186, D-158): the title, the buttons right under it, the facts, description and version stay on the left; a series' episodes scroll on the right, under the season choice, which stays put. A movie has one column, 2/3 of the screen wide: its cast, genres, director and source follow under the version and the backdrop fills the rest, so everything fits without scrolling (D-158). The episodes there look like on the phone: a smaller still, the title on two lines at most, the buttons under the text (D-158). TV: → from a series' last button goes to the episodes, ← from an episode comes back. Portrait screens and narrower windows keep the panel that scrolls as a whole; resizing the desktop window switches between the two.
 
@@ -317,6 +317,18 @@ TV: while the details are open the focus stays in them; nothing on the page behi
 **Apps:** TV ✅ · Phone ✅ · Desktop ✅. Two columns on TV, phones on their side and desktop windows wider than tall and at least 700 px wide. The focus rules are TV only.
 
 **Code:** `packages/shared/src/hooks.ts`, `packages/shared/src/playback/watched.ts`, `packages/screens/src/DetailsScreen.tsx`, `apps/tv-app/src/components/pageFocus.ts`, `apps/tv-app/src/App.tsx`, `apps/web-player/src/features/details/DetailsModal.tsx`
+
+### Buttons in the details
+
+Play/Resume, Trailer and the small round buttons stay on one line. Where the round buttons would not all fit (always on a phone held upright; a series on the TV or a phone on its side; a narrow desktop window), **…** takes their place and opens the same kind of list as the version picker, with what applies to the title: My List, Watched, Download, Play on TV, Open in another player and Split or merge. A ring around **…** shows a download's progress. If Play's text is long, Trailer is the first line of that list. The title stays readable on bright pictures, and a long one makes the picture higher instead of being cut (D-279).
+
+![A movie's details on a phone: Play, Trailer and the … button on one line](media/buttons-in-the-details.webp)
+
+![Animation: … opens the list and the movie is added to My List](media/buttons-in-the-details-demo.webp)
+
+**Apps:** TV ✅ · Phone ✅ · Desktop ✅
+
+**Code:** `packages/screens/src/TitleActions.tsx`, `packages/screens/src/ui/OptionList.tsx`, `packages/shared/src/playback/watched.ts`, `packages/screens/src/DetailsScreen.tsx`
 
 ### Trailer button
 

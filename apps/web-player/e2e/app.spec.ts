@@ -903,16 +903,33 @@ test('short window: the content language filter keeps Save and Cancel in view in
   await expect(dialog.getByRole('button', { name: '✓ All languages' })).toBeVisible();
 });
 
-test('narrow window: details icon buttons that do not fit wrap under the other icons, not under Play (D-183)', async ({ page }) => {
-  await page.setViewportSize({ width: 340, height: 800 });
+test('details: a narrow window has "…" on one line, a wide one the round buttons (D-279)', async ({ page }) => {
   await page.getByRole('button', { name: 'Big Test Movie' }).first().click();
-  const dialog = page.getByRole('dialog');
-  const play = await dialog.getByRole('button', { name: 'Play' }).boundingBox();
-  const icons = dialog.getByTestId('details-icon-actions').getByRole('button');
-  const boxes = await Promise.all((await icons.all()).map((icon) => icon.boundingBox()));
-  // They do wrap at this width, and every icon, wrapped or not, is right of Play.
-  expect(new Set(boxes.map((box) => Math.round(box!.y))).size).toBeGreaterThan(1);
-  for (const box of boxes) expect(box!.x).toBeGreaterThanOrEqual(play!.x + play!.width);
+  const dialog = page.getByRole('dialog', { name: 'Big Test Movie' });
+  await expect(dialog.getByTestId('details-icon-actions')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'More options' })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 340, height: 800 });
+  await expect(dialog.getByTestId('details-icon-actions')).toHaveCount(0);
+  const more = dialog.getByRole('button', { name: 'More options' });
+  const play = (await dialog.getByRole('button', { name: 'Play' }).boundingBox())!;
+  const dots = (await more.boundingBox())!;
+  expect(Math.abs(play.y + play.height / 2 - (dots.y + dots.height / 2))).toBeLessThan(4);
+  // The title is all on the picture.
+  const hero = (await dialog.getByTestId('details-hero').boundingBox())!;
+  expect((await dialog.getByRole('heading', { name: 'Big Test Movie' }).boundingBox())!.y).toBeGreaterThanOrEqual(hero.y);
+
+  await more.click();
+  await expect(page.getByRole('menuitem', { name: 'Add to My List' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Mark as watched' })).toBeVisible();
+  // Escape closes the list only.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menuitem')).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Add to My List' }).click();
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Remove from My List' }).click();
 });
 
 test('a reload keeps the page and the open details; Back then shows the page under them (issue #221)', async ({ page }) => {
