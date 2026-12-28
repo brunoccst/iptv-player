@@ -323,7 +323,7 @@ export const playerState = {
 
 /** The mounted Home trailer: its page and how to report what it plays. */
 export const trailerView = {
-  props: null as null | { html: string; onTrailerState?(event: { nativeEvent: { state: string } }): void },
+  props: null as null | { html: string; paused?: boolean; onTrailerState?(event: { nativeEvent: { state: string } }): void },
 };
 export function TrailerView(props: NonNullable<typeof trailerView.props>) {
   trailerView.props = props;

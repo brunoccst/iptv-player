@@ -907,3 +907,22 @@ test('a reload keeps the page and the open details; Back then shows the page und
   await expect(page).toHaveURL(/#\/movies$/);
   await expect(titleGrid(page).getByRole('button', { name: 'Big Test Movie' })).toBeVisible();
 });
+
+test('details: Trailer plays full screen; Escape closes only it and the focus returns (D-278)', async ({ page }) => {
+  // The fake panel has no trailers, and YouTube is answered here.
+  await page.route(/action=get_vod_info/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.info.youtube_trailer = 'demoTrailer';
+    await route.fulfill({ response, json: body });
+  });
+  await page.route(/youtube-nocookie\.com\/embed\//, (route) => route.fulfill({ contentType: 'text/html', body: '<p>player</p>' }));
+  await page.reload();
+  await page.getByRole('button', { name: 'Big Test Movie' }).click();
+  const button = page.getByRole('dialog').getByRole('button', { name: 'Trailer', exact: true });
+  await button.click();
+  await expect(page.locator('iframe[aria-label="Big Test Movie trailer"]')).toHaveAttribute('src', /demoTrailer\?autoplay=1/);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('trailer-player')).toHaveCount(0);
+  await expect(button).toBeFocused();
+});

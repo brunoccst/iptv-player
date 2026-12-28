@@ -91,7 +91,12 @@ export async function video(page: Page, name: string, scene: () => Promise<void>
   if ((await ended) !== 0) throw new Error(`ffmpeg could not record the screen:\n${log}`);
   const firstFrame = Number(/start: ([\d.]+)/.exec(log)![1]) * 1000;
 
-  const sound = await page.evaluate(() => (window as unknown as { stopSound?: () => Promise<Sound> }).stopSound?.());
+  // The page or a frame of it (the trailer's player) played.
+  let sound: Sound | undefined;
+  for (const frame of page.frames()) {
+    sound = await frame.evaluate(() => (window as unknown as { stopSound?: () => Promise<Sound> }).stopSound?.()).catch(() => undefined);
+    if (sound) break;
+  }
   if (!sound) throw new Error('No video played, so there is no sound');
   const audio = path.join(directory, 'sound.webm');
   writeFileSync(audio, Buffer.from(sound.base64, 'base64'));

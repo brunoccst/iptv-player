@@ -3,6 +3,7 @@ import { AppState, Platform, type AppStateStatus } from 'react-native';
 import { ScreenHostProvider, useScreenHost, type ScreenHost } from '@iptv/screens';
 import { createFlag } from '../../../packages/screens/src/ui/flag';
 import { Trailer } from '../../../packages/screens/src/ui/Trailer';
+import { TrailerButton } from '../../../packages/screens/src/ui/TrailerButton';
 import { navStore } from './appContext';
 import { nativeState, TrailerView, trailerView } from '../test/tvMediaMock';
 import { setupApp, variant } from '../test/utils';
@@ -119,6 +120,59 @@ describe('Home trailer (D-277)', () => {
     nativeState.metered = false;
     expect(result.current.allowed()).toBe(true);
     isTV.mockRestore();
+  });
+});
+
+describe('Trailer button (D-278)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    trailerView.props = null;
+  });
+  afterEach(() => jest.useRealTimers());
+
+  async function open() {
+    const host = { trailer: { View: TrailerView, allowed: () => true, useCovered: () => false } } as unknown as ScreenHost;
+    await render(
+      <ScreenHostProvider value={host}>
+        <TrailerButton youtubeId="dQw4w9WgXcQ" title="Big Test Movie" />
+      </ScreenHostProvider>,
+    );
+    await fireEvent.press(screen.getByTestId('details-trailer'));
+  }
+  const playerShown = () => screen.queryByTestId('trailer-player', { includeHiddenElements: true }) !== null;
+
+  it('plays with sound and controls, and closes at the end', async () => {
+    await open();
+    expect(trailerView.props?.html).toContain('controls: 1');
+    expect(trailerView.props?.html).not.toContain('mute: 1');
+    await tell('playing');
+    await advance(60_000);
+    expect(playerShown()).toBe(true);
+    await tell('ended');
+    expect(playerShown()).toBe(false);
+  });
+
+  it('TV: OK pauses and plays', async () => {
+    const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+    await open();
+    await fireEvent.press(screen.getByTestId('trailer-ok'));
+    expect(trailerView.props?.paused).toBe(true);
+    await fireEvent.press(screen.getByTestId('trailer-ok'));
+    expect(trailerView.props?.paused).toBe(false);
+    isTV.mockRestore();
+  });
+
+  it('says a removed one is not available, then goes back to the details', async () => {
+    await open();
+    await tell('failed');
+    expect(screen.queryByText('This trailer is not available.') !== null).toBe(true);
+    await advance(3000);
+    expect(playerShown()).toBe(false);
+  });
+
+  it('is not there without a trailer', async () => {
+    await render(<TrailerButton youtubeId={null} title="x" />);
+    expect(screen.queryByTestId('details-trailer') !== null).toBe(false);
   });
 });
 

@@ -268,6 +268,7 @@ export interface ScreenHost {
     View: React.ComponentType<{
       style?: StyleProp<ViewStyle>;
       html: string;
+      paused?: boolean;
       onTrailerState?(event: { nativeEvent: { state: string } }): void;
     }>;
     /** Read when a trailer is about to load: false on a phone on mobile data. */

@@ -5,7 +5,7 @@ import type { TrailerProps } from './flag';
 const TRAILER_DELAY_MS = 3000;
 /** A trailer that has not started playing by then (slow network, blocked) is given up; the backdrop stays. */
 const START_TIMEOUT_MS = 15_000;
-const YOUTUBE_ORIGIN = 'https://www.youtube-nocookie.com';
+export const YOUTUBE_ORIGIN = 'https://www.youtube-nocookie.com';
 
 /**
  * What the YouTube player posts to the page (its IFrame API, `enablejsapi=1`): `playing` once the video plays,

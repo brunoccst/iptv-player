@@ -160,6 +160,7 @@ export const HeldKeyView = requireNativeViewManager('TvMedia', 'HeldKeyView') as
 export const TrailerView = requireNativeViewManager('TvMedia', 'TrailerView') as ComponentType<{
   style?: StyleProp<ViewStyle>;
   html: string;
+  paused?: boolean;
   onTrailerState?(event: { nativeEvent: { state: string } }): void;
 }>;
 

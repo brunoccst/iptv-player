@@ -25,6 +25,7 @@ private val STATES = setOf("playing", "ended", "failed")
 class TrailerView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   private val onTrailerState by EventDispatcher()
   private var web: WebView? = null
+  private var paused = false
 
   // React Native does not measure or lay out children it did not create.
   override val shouldUseAndroidLayout = true
@@ -53,6 +54,10 @@ class TrailerView(context: Context, appContext: AppContext) : ExpoView(context, 
         // Nothing but the page itself: a link in the player never leaves it.
         override fun shouldOverrideUrlLoading(page: WebView, request: WebResourceRequest) = request.isForMainFrame
 
+        override fun onPageFinished(page: WebView, url: String?) {
+          if (page === web && paused) setPaused(true)
+        }
+
         override fun onRenderProcessGone(page: WebView, detail: RenderProcessGoneDetail?): Boolean {
           if (page === web) {
             release()
@@ -69,6 +74,12 @@ class TrailerView(context: Context, appContext: AppContext) : ExpoView(context, 
       release()
       onTrailerState(mapOf("state" to "failed"))
     }
+  }
+
+  fun setPaused(value: Boolean) {
+    paused = value
+    // Before the page's script ran there is no setPaused yet: onPageFinished says it again.
+    web?.evaluateJavascript("window.setPaused && setPaused($paused)", null)
   }
 
   fun release() {

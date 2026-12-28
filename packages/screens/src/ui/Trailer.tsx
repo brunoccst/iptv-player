@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Animated, AppState, StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { t } from '@iptv/shared';
 import { useScreenHost, type ScreenHost } from '../host';
 import type { TrailerProps } from './flag';
 import { trailerPage } from './trailerPage';
+import { useForeground } from './useForeground';
 
 const TRAILER_DELAY_MS = 3000;
 /** A trailer that has not started playing by then (slow network, blocked) is given up; the backdrop stays. */
@@ -17,15 +18,6 @@ export function Trailer(props: TrailerProps) {
   const { trailer } = useScreenHost();
   if (!trailer || !props.youtubeId) return null;
   return <Player key={props.youtubeId} {...props} youtubeId={props.youtubeId} player={trailer} />;
-}
-
-function useForeground() {
-  const [foreground, setForeground] = useState(AppState.currentState !== 'background');
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => setForeground(state === 'active'));
-    return () => subscription.remove();
-  }, []);
-  return foreground;
 }
 
 function Player({ youtubeId, title, away, player }: TrailerProps & { youtubeId: string; player: NonNullable<ScreenHost['trailer']> }) {

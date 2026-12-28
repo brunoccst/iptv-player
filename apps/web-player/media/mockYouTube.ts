@@ -44,4 +44,20 @@ function draw() {
 }
 draw();
 addEventListener('message', () => parent.postMessage(JSON.stringify({ event: 'onStateChange', info: 1 }), '*'));
+// The details' Trailer button: a short tune of our own. Home's trailer is muted.
+if (!location.search.includes('mute=1')) {
+  const rate = 8000, notes = [262, 330, 392, 523, 392, 330, 294, 370], samples = rate * 12;
+  const wav = new DataView(new ArrayBuffer(44 + samples * 2));
+  const text = (at, value) => [...value].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); wav.setUint32(4, 36 + samples * 2, true); text(8, 'WAVEfmt '); wav.setUint32(16, 16, true);
+  wav.setUint16(20, 1, true); wav.setUint16(22, 1, true); wav.setUint32(24, rate, true); wav.setUint32(28, rate * 2, true);
+  wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); text(36, 'data'); wav.setUint32(40, samples * 2, true);
+  for (let i = 0; i < samples; i++) {
+    const t = i / rate, beat = (t % 0.4) / 0.4;
+    wav.setInt16(44 + i * 2, 9000 * Math.sin(2 * Math.PI * notes[Math.floor(t / 0.4) % notes.length] * t) * (1 - beat), true);
+  }
+  const sound = new Audio(URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })));
+  document.body.append(sound);
+  sound.play();
+}
 </script>`;
