@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '@iptv/shared';
+import type { TrailerProps } from './flag';
 
 const TRAILER_DELAY_MS = 3000;
 /** A trailer that has not started playing by then (slow network, blocked) is given up; the backdrop stays. */
@@ -33,7 +34,7 @@ export function trailerEvent(data: unknown): 'playing' | 'failed' | null {
  * sight and fades in only once YouTube says it plays, so a removed video, no internet or a blocked YouTube leave the
  * backdrop alone instead of YouTube's black "Video unavailable" box (issue #222).
  */
-export function Trailer({ youtubeId, title }: { youtubeId: string | null | undefined; title: string }) {
+export function Trailer({ youtubeId, title }: TrailerProps) {
   const [phase, setPhase] = useState<'waiting' | 'loading' | 'playing' | 'failed'>('waiting');
   const frame = useRef<HTMLIFrameElement | null>(null);
 

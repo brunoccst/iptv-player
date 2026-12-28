@@ -182,6 +182,7 @@ A new decision gets the next free number at the bottom and a row in the index. W
 | [D-274](#d-274) | A dialog's button column counts in the dialog's height |
 | [D-275](#d-275) | TV My Downloads is a FlatList |
 | [D-276](#d-276) | Pictures and animations for every feature and change |
+| [D-277](#d-277) | Home trailers on TV and phone |
 
 ## Merged and retired IDs
 
@@ -1682,3 +1683,13 @@ The column uses `flexGrow: 1` (`flex: 1` counts as no height in Yoga, so buttons
 - `scripts/features-without-media.txt` lists the features still to do while they are filled in. It only shrinks, and goes away with the last one.
 - Sound: a link to an MP4 in the repository does not play on a phone, so `docs/index.html` on GitHub Pages plays `docs/video`.
 - Desktop demos are Playwright scenes (`apps/web-player/media`) against the demo library (`FAKE_PANEL_DEMO=1`: invented titles, drawn covers, music written by `demo_music.py`), not part of CI. A video films a virtual screen; its sound is recorded from the video element, so no sound card is needed.
+
+## D-277
+
+**Home trailers on TV and phone** — 2026-12-28 (trailers in every app)
+
+- YouTube allows only its own player, so TV and phone show it in a WebView (`TrailerView`, no new library), loaded as `https://<application id>`: without a Referer YouTube refuses it (error 153). The page is `trailerPage` in `packages/screens`.
+- Muted, after 3 s, faded in once it reports playing, given up after 15 s. It plays once (a loop would hold off the screensaver) and stops when the user moves down from the hero, details or the account menu open, or the app is left. Phones: unmetered networks only.
+- Desktop keeps its looping `iframe` (D-025). Requests of YouTube and of its frame pass through untouched; the VLC User-Agent and stripped Referer stay for the provider.
+- `youtube_trailer` may be an id or a YouTube link (`youtubeId`).
+- YouTube's terms forbid anything drawn over its player; the hero's title and shades are over it, as on the desktop before. Accepted by the maintainer.

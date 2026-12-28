@@ -17,6 +17,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 #### Latest
 
 - **Guide reminders are back** (2026-12-28, D-184, issue #408): since the new TV guide nothing could set one. TV: hold OK on a programme that has not started; phone: choose it and press **Remind me** under it.
+- **Trailers on Home** (2026-12-28, D-277): when the featured movie has a trailer, it plays muted over its picture, 3 seconds after Home shows, once. It stops when you move down to the rows, open details or leave the app. Phones play it on Wi-Fi only.
 - **No more "0% rating"** (2026-12-25, D-049): a movie's details showed 0 % when the provider sent no score for the version opened, even for titles in Top rated. They now show the title's rating from the list, or nothing.
 - **Lighter My Downloads** (2026-12-24, D-275, issue #230): on the TV, My Downloads now draws only the downloads near the focus, so a long list stays quick. The focused download stays in the middle, and holding ↑ or ↓ moves one download at a time without jumping to the top bar.
 - **Home, My List and My Downloads leave the focus on the top bar** (2026-12-23, D-271): on the TV, picking them there no longer jumps to the first button or cover; press ↓ to go in. Starting the app still lands on Play.
@@ -118,6 +119,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): phones sync with this co
 #### Latest
 
 - **Guide reminders are back** (2026-12-28, D-184, issue #408): since the new TV guide nothing could set one. Choose a programme that has not started and press **Remind me** under it.
+- **Home trailers** (2026-12-28, D-277): YouTube's requests are no longer changed like the provider's, which likely made the Home trailer fail; providers that give a whole YouTube link instead of an id now get a trailer too.
 - **No more "0% rating"** (2026-12-25, D-049): a movie's details showed 0 % when the provider sent no score for the version opened, even for titles in Top rated. They now show the title's rating from the list, or nothing.
 - **The channel guide stays open right after a channel starts** (2026-12-24, issue #392): opened in the first moment, it could close by itself once the stream loaded.
 - **Buttons stay inside their box** (2026-12-23, D-274): in a box with little text the buttons beside it no longer hang below it, and a long label takes a second line.
