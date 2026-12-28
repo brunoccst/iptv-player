@@ -9,6 +9,7 @@ import base64
 import json
 import os
 import re
+import subprocess
 import time
 from html import escape
 from http import HTTPStatus
@@ -22,6 +23,8 @@ HERE = Path(__file__).resolve().parent
 MEDIA = HERE / "media"
 # FAKE_PANEL_DEMO=1 serves invented titles and drawn covers, for the documentation's pictures (D-276).
 DEMO = os.environ.get("FAKE_PANEL_DEMO") == "1"
+# FAKE_PANEL_PNG=1 serves those covers as PNG (Android shows no SVG); needs rsvg-convert.
+PNG = os.environ.get("FAKE_PANEL_PNG") == "1"
 CATALOG = demo.catalog() if DEMO else json.loads((HERE / "catalog.json").read_text())
 
 
@@ -113,7 +116,7 @@ def xmltv_time(seconds: int) -> str:
 
 
 def image(kind: str, item_id: str) -> str:
-    return f"/img/{kind}/{item_id}.svg"
+    return f"/img/{kind}/{item_id}.{'png' if PNG else 'svg'}"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -151,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.live_playlist(match.group(1))
         if match := re.fullmatch(r"/live-media/(\w+)/seg_(\d+)\.m4s", path):
             return self.live_segment(int(match.group(2)))
-        if match := re.fullmatch(r"/img/(\w+)/([\w-]+)\.svg", path):
+        if match := re.fullmatch(r"/img/(\w+)/([\w-]+)\.(?:svg|png)", path):
             return self.svg(match.group(1), match.group(2))
         if path.startswith("/media/"):
             return self.static(MEDIA / path.removeprefix("/media/"))
@@ -396,7 +399,7 @@ class Handler(BaseHTTPRequestHandler):
             episode = episode_by_id(item_id)
             title = episode["series"]["name"] if episode else title
             title = re.sub(r"^[A-Z]{2} - | \(\d{4}\).*", "", title)
-            return self.body(demo.art(kind, width, height, item_id, title).encode(), CONTENT_TYPES[".svg"])
+            return self.picture(demo.art(kind, width, height, item_id, title))
         svg = (
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
             f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{color}"/>'
@@ -404,7 +407,13 @@ class Handler(BaseHTTPRequestHandler):
             f'<text x="50%" y="50%" fill="#fff" fill-opacity="0.35" font-family="sans-serif" font-size="{max(12, min(width // 14, 36))}" text-anchor="middle">'
             f"{escape(title)}</text></svg>"
         )
-        self.body(svg.encode(), CONTENT_TYPES[".svg"])
+        self.picture(svg)
+
+    def picture(self, svg: str) -> None:
+        if not PNG:
+            return self.body(svg.encode(), CONTENT_TYPES[".svg"])
+        png = subprocess.run(["rsvg-convert"], input=svg.encode(), capture_output=True, check=True).stdout
+        self.body(png, "image/png")
 
     def static(self, file: Path) -> None:
         try:
