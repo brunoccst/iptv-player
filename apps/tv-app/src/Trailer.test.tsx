@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react-native';
-import { AppState, Platform, type AppStateStatus } from 'react-native';
+import { AppState, Dimensions, Platform, StatusBar, StyleSheet, type AppStateStatus } from 'react-native';
 import { ScreenHostProvider, useScreenHost, type ScreenHost } from '@iptv/screens';
 import { createFlag } from '../../../packages/screens/src/ui/flag';
 import { Trailer } from '../../../packages/screens/src/ui/Trailer';
@@ -170,6 +170,31 @@ describe('Trailer button (D-278)', () => {
     expect(playerShown()).toBe(false);
   });
 
+  it.each([
+    // A phone upright and sideways, and a tablet sideways, whose strips beside the video are too narrow.
+    ['upright', 412, 915, { width: 412, height: 231.75 }],
+    ['sideways', 915, 412, { width: 732.4, height: 412 }],
+    ['tablet', 1280, 800, { width: 1137.8, height: 640 }],
+  ])('phones: the video is 16:9 and the close button never covers it (%s)', async (_, width, height, video) => {
+    const inset = 24;
+    Object.defineProperty(StatusBar, 'currentHeight', { value: inset, configurable: true });
+    const setHidden = jest.spyOn(StatusBar, 'setHidden');
+    await open();
+    expect(setHidden).toHaveBeenLastCalledWith(true);
+    await fireEvent(screen.getByTestId('trailer-player'), 'layout', { nativeEvent: { layout: { width, height } } });
+    const box = StyleSheet.flatten(screen.getByTestId('trailer-video').props.style);
+    expect(box.width).toBeCloseTo(video.width, 0);
+    expect(box.height).toBeCloseTo(video.height, 0);
+    const close = StyleSheet.flatten(screen.getByTestId('trailer-close-place').props.style);
+    expect(close.top).toBeGreaterThanOrEqual(inset);
+    const beside = width - close.right - 40 >= (width + box.width) / 2;
+    const above = close.top + 40 <= (height - box.height) / 2;
+    expect(beside || above).toBe(true);
+    await fireEvent.press(screen.getByTestId('trailer-close'));
+    expect(setHidden).toHaveBeenLastCalledWith(false);
+    setHidden.mockRestore();
+  });
+
   it('is not there without a trailer', async () => {
     await render(<TrailerButton youtubeId={null} title="x" />);
     expect(screen.queryByTestId('details-trailer') !== null).toBe(false);
@@ -177,6 +202,29 @@ describe('Trailer button (D-278)', () => {
 });
 
 describe('Home trailer in the app (D-277)', () => {
+  it('phones: turning the phone on the details keeps the trailer open (D-278)', async () => {
+    const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false);
+    const before = Dimensions.get('window');
+    const turn = (width: number, height: number) =>
+      act(() => Dimensions.set({ window: { ...before, width, height }, screen: { ...before, width, height } }));
+    await turn(412, 915);
+    await openHome();
+    await act(() => navStore.getState().push({ name: 'details', section: 'movies', masterId: 'm1' }));
+    await waitFor(() => expect(screen.queryByTestId('details-trailer') !== null).toBe(true), { timeout: 8000 });
+    await fireEvent.press(screen.getByTestId('details-trailer'));
+    const open = () => screen.queryByTestId('trailer-player', { includeHiddenElements: true }) !== null;
+    expect(open()).toBe(true);
+    await turn(915, 412);
+    expect(screen.queryByTestId('details-split') !== null).toBe(true);
+    expect(open()).toBe(true);
+    await turn(412, 915);
+    expect(open()).toBe(true);
+    await fireEvent.press(screen.getByTestId('trailer-close', { includeHiddenElements: true }));
+    expect(open()).toBe(false);
+    await act(() => Dimensions.set({ window: before, screen: before }));
+    isTV.mockRestore();
+  });
+
   it('TV: stops when the focus moves to the rows or details open', async () => {
     const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
     await openHome();

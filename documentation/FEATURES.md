@@ -332,11 +332,17 @@ Play/Resume, Trailer and the small round buttons stay on one line. Where the rou
 
 ### Trailer button
 
-A movie or series with a trailer on YouTube (from the provider) has **Trailer** beside Play in its details. It plays full screen with sound and YouTube's controls; Back (desktop: Escape or ✕) closes it, and on the TV OK pauses and plays. A removed or blocked trailer says it is not available and returns to the details (D-278). On the [Home trailer](#home-trailer) there is no sound.
+A movie or series with a trailer on YouTube (from the provider) has **Trailer** beside Play in its details. It plays full screen with sound and YouTube's controls; Back (desktop: Escape or ✕) closes it, and on the TV OK pauses and plays. A removed or blocked trailer says it is not available and returns to the details (D-278). On phones and tablets the trailer fills a 16:9 box with the status bar hidden, YouTube's controls stay on the video, and ✕ sits above it (phone upright, tablet) or beside it (phone sideways). On the [Home trailer](#home-trailer) there is no sound.
 
 ![The details of a movie with the Trailer button beside Play](media/trailer-button.webp)
 
 ![Animation: the Trailer button is pressed, the trailer plays full screen and is closed](media/trailer-button-demo.webp)
+
+![The trailer on a phone held upright, with ✕ above the video](media/trailer-button-phone.webp)
+
+![The trailer on a phone held sideways, with ✕ beside the video](media/trailer-button-phone-sideways.webp)
+
+![Animation: the phone is turned while the trailer plays on](media/trailer-button-phone-demo.webp)
 
 [Watch it with sound](https://brunoccst.github.io/iptv-player/?v=trailer-button)
 

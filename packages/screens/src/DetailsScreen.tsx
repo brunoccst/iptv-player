@@ -47,6 +47,7 @@ import {
 } from '@iptv/shared';
 import { CardMenu } from './CardMenu';
 import { TitleActions, type TitleActionsProps } from './TitleActions';
+import { TrailerHeldBy, useHeldTrailer } from './ui/TrailerButton';
 import { useScreenHost } from './host';
 import { TvLines } from './TitleGrid';
 import { CenteringScrollView } from './ui/CenterScroll';
@@ -97,6 +98,8 @@ export function DetailsScreen({ section, masterId }: { section: LibrarySection; 
   }, [host, section, masterId, revision]);
 
   const close = host.details.close;
+  // Above the two layouts below, which a turned phone swaps.
+  const trailer = useHeldTrailer();
   const split = width > height && width >= SPLIT_MIN_WIDTH;
   // A focused part (version, season, an episode) scrolls to the middle of the screen, not just into view at the edge.
   const scroll = useRef<ScrollViewInstance>(null);
@@ -129,38 +132,41 @@ export function DetailsScreen({ section, masterId }: { section: LibrarySection; 
         <SplitLayout.Provider value={split}>{split ? <View style={{ height }}>{content}</View> : content}</SplitLayout.Provider>
       </Frame>
     );
-  if (split)
-    return (
-      <FocusTrap style={styles.overlay} testID="details-screen">
-        <View style={styles.splitScreen} testID="details-split">
-          <SplitLayout.Provider value>{content}</SplitLayout.Provider>
-          <View style={[styles.close, styles.closeOnPicture]}>
-            <IconButton icon="close" label={t('Close')} iconSize={24} onPress={close} testID="details-close" />
-          </View>
-        </View>
-      </FocusTrap>
-    );
   return (
-    // TV: the D-pad stays in the panel; the page behind it is never reached (D-069).
-    <FocusTrap style={styles.overlay} testID="details-screen">
-      <Pressable style={StyleSheet.absoluteFill} onPress={close} focusable={false} accessibilityLabel={t('Close details')} />
-      <ScrollView
-        ref={scroll}
-        testID="details-scroll"
-        contentContainerStyle={styles.scroll}
-        onScroll={onScrollNearEnd(moreRows)}
-        scrollEventThrottle={100}
-      >
-        <View ref={panel} style={[styles.panel, { width: Math.min(850, width - 32) }]}>
-          <CenterFocus.Provider value={Platform.isTV ? center : null}>
-            <MoreRows.Provider value={moreRows}>{content}</MoreRows.Provider>
-          </CenterFocus.Provider>
-          <View style={[styles.close, styles.closeOnPicture]}>
-            <IconButton icon="close" label={t('Close')} iconSize={24} onPress={close} testID="details-close" />
+    <TrailerHeldBy value={trailer.hold}>
+      {split ? (
+        <FocusTrap style={styles.overlay} testID="details-screen">
+          <View style={styles.splitScreen} testID="details-split">
+            <SplitLayout.Provider value>{content}</SplitLayout.Provider>
+            <View style={[styles.close, styles.closeOnPicture]}>
+              <IconButton icon="close" label={t('Close')} iconSize={24} onPress={close} testID="details-close" />
+            </View>
           </View>
-        </View>
-      </ScrollView>
-    </FocusTrap>
+        </FocusTrap>
+      ) : (
+        // TV: the D-pad stays in the panel; the page behind it is never reached (D-069).
+        <FocusTrap style={styles.overlay} testID="details-screen">
+          <Pressable style={StyleSheet.absoluteFill} onPress={close} focusable={false} accessibilityLabel={t('Close details')} />
+          <ScrollView
+            ref={scroll}
+            testID="details-scroll"
+            contentContainerStyle={styles.scroll}
+            onScroll={onScrollNearEnd(moreRows)}
+            scrollEventThrottle={100}
+          >
+            <View ref={panel} style={[styles.panel, { width: Math.min(850, width - 32) }]}>
+              <CenterFocus.Provider value={Platform.isTV ? center : null}>
+                <MoreRows.Provider value={moreRows}>{content}</MoreRows.Provider>
+              </CenterFocus.Provider>
+              <View style={[styles.close, styles.closeOnPicture]}>
+                <IconButton icon="close" label={t('Close')} iconSize={24} onPress={close} testID="details-close" />
+              </View>
+            </View>
+          </ScrollView>
+        </FocusTrap>
+      )}
+      {trailer.player}
+    </TrailerHeldBy>
   );
 }
 

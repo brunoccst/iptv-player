@@ -18,8 +18,7 @@ import { IconButton } from './ui/IconButton';
 import { OptionList } from './ui/OptionList';
 import { ProgressRing } from './ui/ProgressRing';
 import { RegroupButton, useRegroupMenu } from './ui/RegroupButton';
-import { TrailerButton } from './ui/TrailerButton';
-import { TrailerPlayer } from './ui/TrailerPlayer';
+import { TrailerButton, useTrailer } from './ui/TrailerButton';
 import { colors, fonts } from './ui/theme';
 import { WatchedButton } from './ui/WatchedButton';
 import { WatchlistButton } from './ui/WatchlistButton';
@@ -70,7 +69,7 @@ export function TitleActions(props: TitleActionsProps) {
   const watchedToggle = useWatchedToggle(watchedKind, watched, props.onWatched);
   const regroup = useRegroupMenu(section, master, variant);
   const [menu, setMenu] = useState(false);
-  const [trailerOpen, setTrailerOpen] = useState(false);
+  const trailer = useTrailer(trailerId, master.title);
   const { width: windowWidth, height } = useWindowDimensions();
   const [measured, setMeasured] = useState<number | null>(null);
   const [playWidth, setPlayWidth] = useState<number | null>(null);
@@ -88,7 +87,7 @@ export function TitleActions(props: TitleActionsProps) {
   const fill = compactRow && !split;
 
   const run: Record<TitleActionId, () => void> = {
-    trailer: () => setTrailerOpen(true),
+    trailer: trailer.open,
     mylist: myList.toggle,
     watched: watchedToggle.toggle,
     unwatched: watchedToggle.toggle,
@@ -160,7 +159,7 @@ export function TitleActions(props: TitleActionsProps) {
         testID="details-menu"
       />
       {compactRow ? regroup.dialogs : null}
-      {trailerOpen && trailerId ? <TrailerPlayer youtubeId={trailerId} title={master.title} onClose={() => setTrailerOpen(false)} /> : null}
+      {trailer.player}
     </View>
   );
 }
