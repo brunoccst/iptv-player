@@ -1703,7 +1703,7 @@ The column uses `flexGrow: 1` (`flex: 1` counts as no height in Yoga, so buttons
 - Beside Play, only for a title with a trailer (`TrailerButton`). Full screen with sound and YouTube's controls; nothing is drawn over the player, so the desktop's and phone's close button sits above it.
 - TV and phone: the same WebView as Home (D-277) in a `Modal`, so Back closes it and the focus stays on the button. TV: an unseen button over it keeps the focus, and OK pauses or plays (the WebView takes no focus).
 - Left the app: paused. Failed, or not started in 15 s: "not available" for 3 s, then the details again.
-- Phone and tablet (2027-01-01: the close button was under the status bar, and YouTube spread its controls over the whole screen): status bar hidden, a centred 16:9 box, the button below the status bar's height beside the video, or above it where the strip is too narrow (`trailerLayout`). Rotating changes styles only, so the trailer does not restart.
+- Phone and tablet (2027-01-01: the close button was under the status bar, and YouTube spread its controls over the whole screen): status bar hidden, a centred 16:9 box, the button below the status bar's height beside the video, or above it where the strip is too narrow (`trailerLayout`). The details page swaps layouts when a phone is turned, which closed the trailer, so the open one is kept above both (`useHeldTrailer`); the player itself only changes styles, so it does not restart.
 
 ## D-279
 

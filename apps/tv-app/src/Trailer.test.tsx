@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react-native';
-import { AppState, Platform, StatusBar, StyleSheet, type AppStateStatus } from 'react-native';
+import { AppState, Dimensions, Platform, StatusBar, StyleSheet, type AppStateStatus } from 'react-native';
 import { ScreenHostProvider, useScreenHost, type ScreenHost } from '@iptv/screens';
 import { createFlag } from '../../../packages/screens/src/ui/flag';
 import { Trailer } from '../../../packages/screens/src/ui/Trailer';
@@ -202,6 +202,29 @@ describe('Trailer button (D-278)', () => {
 });
 
 describe('Home trailer in the app (D-277)', () => {
+  it('phones: turning the phone on the details keeps the trailer open (D-278)', async () => {
+    const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false);
+    const before = Dimensions.get('window');
+    const turn = (width: number, height: number) =>
+      act(() => Dimensions.set({ window: { ...before, width, height }, screen: { ...before, width, height } }));
+    await turn(412, 915);
+    await openHome();
+    await act(() => navStore.getState().push({ name: 'details', section: 'movies', masterId: 'm1' }));
+    await waitFor(() => expect(screen.queryByTestId('details-trailer') !== null).toBe(true), { timeout: 8000 });
+    await fireEvent.press(screen.getByTestId('details-trailer'));
+    const open = () => screen.queryByTestId('trailer-player', { includeHiddenElements: true }) !== null;
+    expect(open()).toBe(true);
+    await turn(915, 412);
+    expect(screen.queryByTestId('details-split') !== null).toBe(true);
+    expect(open()).toBe(true);
+    await turn(412, 915);
+    expect(open()).toBe(true);
+    await fireEvent.press(screen.getByTestId('trailer-close', { includeHiddenElements: true }));
+    expect(open()).toBe(false);
+    await act(() => Dimensions.set({ window: before, screen: before }));
+    isTV.mockRestore();
+  });
+
   it('TV: stops when the focus moves to the rows or details open', async () => {
     const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
     await openHome();
