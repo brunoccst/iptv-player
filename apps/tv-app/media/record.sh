@@ -245,6 +245,26 @@ buttons_in_the_details_tv() {
   adb exec-out screencap -p > "$LOG/series-menu.png"
 }
 
+# Upright, turned on its side while it plays, upright again; the time in the video runs on.
+trailer_button_phone() {
+  SIZE=1080x2280
+  adb shell settings put system user_rotation 0
+  tap nav-movies && wait_for "card-Night Freight" || return 1
+  tap "card-Night Freight" && wait_for details-trailer && tap details-trailer && wait_for trailer-close || return 1
+  sleep 4
+  picture
+  record_start
+  sleep 2
+  adb shell settings put system user_rotation 1
+  sleep 4
+  adb exec-out screencap -p > /tmp/side.png
+  convert /tmp/side.png "$MEDIA/$SCENE-sideways.webp" 150 -vf scale=960:-2:flags=lanczos -c:v libwebp
+  adb shell settings put system user_rotation 0
+  sleep 3
+  record_stop
+  tap trailer-close
+}
+
 if [ "$KIND" = tv ]; then
   SIZE=1920x1080
 else
@@ -261,6 +281,7 @@ if [ "$KIND" = tv ]; then
   done
 else
   scene buttons-in-the-details
+  scene trailer-button-phone
   scene full-screen-phone-and-tablet
   scene pause-when-the-headphones-go-away
 fi

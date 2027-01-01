@@ -44,6 +44,8 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
+      # The Trailer button plays our own drawing here: YouTube cannot be reached, and its films are not ours to show.
+      - run: python3 apps/tv-app/media/mock-trailer.py
       - name: Prebuild Android project
         working-directory: apps/tv-app
         run: CI=1 npx expo prebuild --platform android --no-install
