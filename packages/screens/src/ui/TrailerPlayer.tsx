@@ -25,7 +25,8 @@ export function trailerLayout(width: number, height: number, inset: number) {
   const beside = (width - full.width) / 2 >= CLOSE_SIZE + 2 * GAP;
   return {
     video: beside ? full : fit(height - 2 * (inset + CLOSE_SIZE + 2 * GAP)),
-    close: { top: inset + GAP, right: GAP },
+    // Beside the video the status bar is hidden and the camera is at a side, so the button goes to the very top.
+    close: { top: beside ? GAP : inset + GAP, right: GAP },
   };
 }
 
