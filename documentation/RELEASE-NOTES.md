@@ -16,6 +16,7 @@ A new version line from 2026-10-31 (3.1.0, 3.1.1, …): guide reminders open the
 
 #### Latest
 
+- **Trailer close button higher on a phone held sideways** (2027-01-02, D-278): ✕ now sits at the top of the screen.
 - **Trailer screen on phones** (2027-01-01, D-278): the close button is no longer under the status bar or on another icon. The status bar is hidden, YouTube's controls stay on the video, and turning the phone keeps the trailer playing.
 - **One line of buttons in the details** (2026-12-28, D-279): where the round buttons do not fit (a phone held upright, a series on the TV), **…** beside Play and Trailer lists them: My List, Watched, Download and the rest. The title is easier to read on bright pictures, and a long one is no longer cut.
 - **Home during playback updates the TV home screen** (2026-12-28, D-147, issue #423): pressing Home while something played left the Android TV "Play Next" row as it was until the app was opened again. It now updates at once.

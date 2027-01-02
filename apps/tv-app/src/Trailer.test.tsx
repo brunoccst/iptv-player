@@ -186,10 +186,13 @@ describe('Trailer button (D-278)', () => {
     expect(box.width).toBeCloseTo(video.width, 0);
     expect(box.height).toBeCloseTo(video.height, 0);
     const close = StyleSheet.flatten(screen.getByTestId('trailer-close-place').props.style);
-    expect(close.top).toBeGreaterThanOrEqual(inset);
     const beside = width - close.right - 40 >= (width + box.width) / 2;
     const above = close.top + 40 <= (height - box.height) / 2;
     expect(beside || above).toBe(true);
+    // Beside: at the very top. Above: below the status bar or camera.
+    // Only a video beside the button fills the height.
+    if (Math.round(box.height) === height) expect(close.top).toBe(8);
+    else expect(close.top).toBeGreaterThanOrEqual(inset);
     await fireEvent.press(screen.getByTestId('trailer-close'));
     expect(setHidden).toHaveBeenLastCalledWith(false);
     setHidden.mockRestore();
