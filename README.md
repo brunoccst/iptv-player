@@ -9,6 +9,16 @@ Monorepo for an IPTV player: an Android TV and phone app and a desktop app (Wind
 the apps talk to your IPTV provider directly and keep everything on the device ([D-088](./documentation/DECISIONS.md#d-088)).
 Everything is TypeScript. The product name is configurable (`APP_NAME` in `.env`).
 
+## Download
+
+[<img src="documentation/buttons/android-tv.png" alt="Download for Android TV" width="168">](https://github.com/brunoccst/iptv-player/releases/download/tv-apk/tv.apk)
+[<img src="documentation/buttons/android-phone.png" alt="Download for Android phones" width="168">](https://github.com/brunoccst/iptv-player/releases/download/tv-apk/tv.apk)
+[<img src="documentation/buttons/windows.png" alt="Download for Windows" width="168">](https://github.com/brunoccst/iptv-player/releases/download/desktop/iptv-player-setup.exe)
+[<img src="documentation/buttons/macos.png" alt="Download for macOS" width="168">](https://github.com/brunoccst/iptv-player/releases/download/desktop/iptv-player.dmg)
+[<img src="documentation/buttons/linux.png" alt="Download for Linux" width="168">](https://github.com/brunoccst/iptv-player/releases/download/desktop/iptv-player.AppImage)
+
+Each button always downloads the latest version. Help with the first start: [Install the apps](#install-the-apps).
+
 ## See it
 
 Pick a title and watch. All pictures use invented titles and our own music.
@@ -127,8 +137,9 @@ Each app talks to the provider itself, groups the titles into one library on the
 | `packages/screens/src/ui` | Shared building blocks. `.web.tsx` files replace their namesake on the desktop. |
 | `tools/fake-xtream-server` | Fake Xtream panel with test media (Python standard library). `FAKE_PANEL_DEMO=1` serves invented titles, covers and our own music for demos. |
 | `docs` | The GitHub Pages site: one player page for the videos with sound (`docs/video`). |
-| `scripts` | Dev start, e2e stack, lint checks, release notes, app versions, icons, signing key. |
+| `scripts` | Dev start, e2e stack, lint checks, release notes, app versions, icons, README download buttons, signing key. |
 | `.github/workflows` | CI, listed below. |
+| `documentation/buttons` | The download buttons at the top of this file (`node scripts/render-download-buttons.mjs`). |
 | `documentation` | [`FEATURES.md`](./documentation/FEATURES.md) (what the apps do and where each feature lives in the code), [`DECISIONS.md`](./documentation/DECISIONS.md) (why), [`RELEASE-NOTES.md`](./documentation/RELEASE-NOTES.md). Known issues and plans are [GitHub issues](https://github.com/brunoccst/iptv-player/issues) (D-174). |
 
 ## Development
